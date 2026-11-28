@@ -1,6 +1,6 @@
 ---
 title: Supported Platforms and Verification Limits
-description: Understand SurfaceLoom's verified browser, Windows, and macOS capabilities, experimental APIs, and the difference between contract tests and live product evidence.
+description: SurfaceLoom is experimental. See which browser, Windows, and macOS capabilities are live-fixture-tested, contract-tested, or only declared.
 ---
 
 # Supported platforms and verification limits

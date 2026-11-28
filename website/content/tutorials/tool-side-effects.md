@@ -1,6 +1,6 @@
 ---
 title: How to Detect Duplicate AI Agent Tool Effects
-description: Test duplicate tool execution, missing ledgers, and interrupted agent operations using SurfaceLoom's real-browser fault matrix and independent side-effect probes.
+description: Test duplicate tool execution, missing ledgers, and interrupted agent operations with a real-browser fault matrix and independent side-effect probes.
 ---
 
 # How to detect duplicate AI agent tool effects

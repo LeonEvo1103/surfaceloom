@@ -1,11 +1,12 @@
-import { defineConfig } from 'vitepress';
+import { defineConfig, type HeadConfig } from 'vitepress';
 
+const siteName = 'SurfaceLoom';
 const origin = 'https://leonevo1103.github.io';
 const base = '/surfaceloom/';
 const repository = 'https://github.com/LeonEvo1103/surfaceloom';
 
 export default defineConfig({
-  title: 'SurfaceLoom',
+  title: siteName,
   description: 'Test AI agent approvals, tool calls, and side effects with repeatable browser workflows and verifiable evidence.',
   lang: 'en-US',
   base,
@@ -18,19 +19,34 @@ export default defineConfig({
     ['meta', { name: 'google-site-verification', content: 'kJm0XCNSoEba193mtntaH2z8gjJCrr_J-z0Ec3G6sPA' }],
   ],
   sitemap: { hostname: `${origin}${base}` },
-  transformHead({ pageData }) {
+  // `title` and `description` are the values VitePress renders into <title> and the meta description.
+  transformHead({ pageData, title, description }) {
     if (pageData.relativePath === '404.md') return [['meta', { name: 'robots', content: 'noindex' }]];
-    const path = pageData.relativePath.replace(/index\.md$/, '').replace(/\.md$/, '.html');
+    const path = pageData.relativePath.replace(/(^|\/)index\.md$/, '$1').replace(/\.md$/, '.html');
     const url = `${origin}${base}${path}`;
-    return [
+    const head: HeadConfig[] = [
       ['link', { rel: 'canonical', href: url }],
       ['meta', { property: 'og:type', content: 'website' }],
-      ['meta', { property: 'og:site_name', content: 'SurfaceLoom' }],
-      ['meta', { property: 'og:title', content: `${pageData.title} | SurfaceLoom` }],
-      ['meta', { property: 'og:description', content: pageData.description }],
+      ['meta', { property: 'og:site_name', content: siteName }],
+      ['meta', { property: 'og:title', content: title }],
+      ['meta', { property: 'og:description', content: description }],
       ['meta', { property: 'og:url', content: url }],
       ['meta', { name: 'twitter:card', content: 'summary' }],
     ];
+    if (path === '') {
+      const sourceCode = {
+        '@context': 'https://schema.org',
+        '@type': 'SoftwareSourceCode',
+        name: siteName,
+        description,
+        url,
+        codeRepository: repository,
+        license: 'https://opensource.org/license/mit',
+        programmingLanguage: ['TypeScript', 'Swift', 'C#'],
+      };
+      head.push(['script', { type: 'application/ld+json' }, JSON.stringify(sourceCode).replace(/</g, '\\u003c')]);
+    }
+    return head;
   },
   themeConfig: {
     logo: { light: '/brand/surfaceloom-symbol.svg', dark: '/brand/surfaceloom-symbol-dark.svg', alt: '' },

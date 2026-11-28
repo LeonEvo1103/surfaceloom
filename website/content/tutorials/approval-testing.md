@@ -1,6 +1,6 @@
 ---
 title: How to Test AI Agent Approval Rejection
-description: Prove that an AI agent did not execute a rejected tool by checking a complete tool ledger and an independent resource probe with SurfaceLoom and Playwright.
+description: Prove an AI agent did not execute a rejected tool by checking a complete tool ledger and an independent resource probe with SurfaceLoom and Playwright.
 ---
 
 # How to test AI agent approval rejection
