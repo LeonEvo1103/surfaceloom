@@ -1,7 +1,7 @@
 import type { ExecutionClock } from "./deadline-contracts.js";
 
 const maximumTimerDelay = 2_147_483_647;
-const systemClock: ExecutionClock = Object.freeze({
+export const systemClock: ExecutionClock = Object.freeze({
   now: () => performance.now(),
   schedule: (callback: () => void, delayMs: number) => {
     const timer = setTimeout(callback, delayMs);

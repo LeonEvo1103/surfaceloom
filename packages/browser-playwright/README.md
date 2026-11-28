@@ -158,7 +158,11 @@ The legacy session API accepts an optional screenshot operation budget as
 `session.screenshot(path, fullPage, { timeoutMs })` and passes it to Playwright.
 This is useful for bounded diagnostics. An explicit `timeoutMs` must be positive;
 zero is rejected instead of disabling Playwright's timeout. This does not add a v3
-screenshot action or automatic failure screenshots.
+screenshot action. Separately, while its cleanup budget lasts, the v3 runner asks an
+acquired browser surface for one viewport PNG through the v3 port's `captureScreenshot`
+before closing it. Under the default `on-failure` screenshot evidence policy it does so
+only when the Case has already failed or been aborted at that point; `always` also
+captures passing Cases and `off` captures nothing.
 
 This package remains private to npm publication. Consumers can check out a pinned
 framework commit, run `npm ci && npm run build && npm pack` in this package, and
