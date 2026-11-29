@@ -7,7 +7,9 @@ import {
   type InteractiveSessionLeaseClaim, type InteractiveSessionLeaseMetadata,
   type InteractiveSessionReleaseReceipt,
 } from "./interactive-session-contracts.js";
-import { currentProcessCreationMarker, observeProcessIdentity } from "./interactive-session-process.js";
+import {
+  currentProcessCreationMarker, observeProcessIdentity, provesPidReuse,
+} from "./interactive-session-process.js";
 import {
   ensureLeaseDirectory, metadataFromClaim, moveLeaseToProof, publishLease, readLease,
   sameOwner, validateLeaseLocation,
@@ -125,7 +127,7 @@ function createLease(directory: string, name: string, lockPath: string,
 async function isDefinitelyStale(metadata: InteractiveSessionLeaseMetadata): Promise<boolean> {
   const observation = await observeProcessIdentity(metadata.pid);
   return observation.status === "absent"
-    || observation.status === "present" && observation.creationMarker !== metadata.processCreationMarker;
+    || observation.status === "present" && provesPidReuse(metadata.processCreationMarker, observation.creationMarker);
 }
 
 function snapshotOptions(options: AcquireInteractiveSessionLeaseOptions) {

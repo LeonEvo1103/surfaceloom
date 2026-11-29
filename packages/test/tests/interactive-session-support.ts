@@ -78,9 +78,11 @@ export class LeaseChild {
     child.stdout.on("data", (chunk: string) => this.consume(chunk));
   }
 
-  static async start(directory: string, name = "interactive-session"): Promise<LeaseChild> {
+  /** `environment` is laid over this process's environment for the child only. */
+  static async start(directory: string, name = "interactive-session",
+    environment: Readonly<Record<string, string>> = {}): Promise<LeaseChild> {
     const child = spawn(process.execPath, ["--input-type=module", "--eval", ownerProgram, directory, name], {
-      shell: false, stdio: ["pipe", "pipe", "pipe"],
+      shell: false, stdio: ["pipe", "pipe", "pipe"], env: { ...process.env, ...environment },
     });
     const harness = new LeaseChild(child);
     try {
