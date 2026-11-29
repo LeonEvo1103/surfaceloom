@@ -9,6 +9,7 @@
     "preview": "vitepress preview"
   },
   "devDependencies": {
+    "@resvg/resvg-wasm": "2.6.2",
     "vitepress": "1.6.4"
   },
   "overrides": {

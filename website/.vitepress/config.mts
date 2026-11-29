@@ -4,6 +4,9 @@ const siteName = 'SurfaceLoom';
 const origin = 'https://leonevo1103.github.io';
 const base = '/surfaceloom/';
 const repository = 'https://github.com/LeonEvo1103/surfaceloom';
+// Link-preview image, rendered from public/mark.svg by buildEnd; see website/README.md.
+const socialImageSize = 512;
+const socialImage = `mark-${socialImageSize}.png`;
 
 export default defineConfig({
   title: siteName,
@@ -17,7 +20,28 @@ export default defineConfig({
     ['link', { rel: 'icon', type: 'image/svg+xml', href: `${base}mark.svg` }],
     ['meta', { name: 'theme-color', content: '#0d1b27' }],
     ['meta', { name: 'google-site-verification', content: 'kJm0XCNSoEba193mtntaH2z8gjJCrr_J-z0Ec3G6sPA' }],
+    ['meta', { property: 'og:image', content: `${origin}${base}${socialImage}` }],
+    ['meta', { property: 'og:image:width', content: String(socialImageSize) }],
+    ['meta', { property: 'og:image:height', content: String(socialImageSize) }],
+    ['meta', { property: 'og:image:alt', content: siteName }],
+    ['meta', { name: 'twitter:image:alt', content: siteName }],
   ],
+  async buildEnd({ srcDir, outDir }) {
+    // Loaded here so the dev server never loads the renderer.
+    const { readFile, writeFile } = await import('node:fs/promises');
+    const { createRequire } = await import('node:module');
+    const { initWasm, Resvg } = await import('@resvg/resvg-wasm');
+    await initWasm(readFile(createRequire(import.meta.url).resolve('@resvg/resvg-wasm/index_bg.wasm')));
+    const image = new Resvg(await readFile(`${srcDir}/public/mark.svg`), {
+      fitTo: { mode: 'width', value: socialImageSize },
+      font: { loadSystemFonts: false },
+    }).render();
+    // resvg silently ignores all options when one is invalid; never publish a size the head misstates.
+    if (image.width !== socialImageSize || image.height !== socialImageSize) {
+      throw new Error(`${socialImage} rendered at ${image.width}x${image.height}, expected ${socialImageSize}x${socialImageSize}`);
+    }
+    await writeFile(`${outDir}/${socialImage}`, image.asPng());
+  },
   sitemap: { hostname: `${origin}${base}` },
   // `title` and `description` are the values VitePress renders into <title> and the meta description.
   transformHead({ pageData, title, description }) {
