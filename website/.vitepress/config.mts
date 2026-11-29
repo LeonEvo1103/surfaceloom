@@ -23,8 +23,8 @@ export default defineConfig({
     ['meta', { property: 'og:image', content: `${origin}${base}${socialImage}` }],
     ['meta', { property: 'og:image:width', content: String(socialImageSize) }],
     ['meta', { property: 'og:image:height', content: String(socialImageSize) }],
-    ['meta', { property: 'og:image:alt', content: 'SurfaceLoom' }],
-    ['meta', { name: 'twitter:image:alt', content: 'SurfaceLoom' }],
+    ['meta', { property: 'og:image:alt', content: siteName }],
+    ['meta', { name: 'twitter:image:alt', content: siteName }],
   ],
   async buildEnd({ srcDir, outDir }) {
     // Loaded here so the dev server never loads the renderer.
