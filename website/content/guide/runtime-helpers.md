@@ -1,6 +1,6 @@
 ---
 title: Bound Agent Test Waits and Diagnostics
-description: Use SurfaceLoom's runtime helpers for bounded observation, diagnostic collection, and Playwright configuration without hiding unknown execution or cleanup failures.
+description: Use SurfaceLoom runtime helpers for bounded waits, diagnostic capture, and Playwright configuration without hiding unknown execution or cleanup failures.
 ---
 
 # Bound agent test waits and diagnostics

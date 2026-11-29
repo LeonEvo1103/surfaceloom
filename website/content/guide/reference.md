@@ -1,5 +1,5 @@
 ---
-title: SurfaceLoom API and Architecture Reference
+title: API and Architecture Reference
 description: Find SurfaceLoom's execution contracts, Playwright backend, native platform guides, reporting schema, runtime helpers, and contribution documentation.
 ---
 

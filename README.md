@@ -16,12 +16,13 @@ combines approval decisions, tool execution, actual side effects, UI state,
 cleanup, and retained evidence in one repeatable Case and one conservative
 verdict.
 
-Use SurfaceLoom when a workflow crosses boundaries that ordinary UI assertions
-do not cover—for example, when a denied tool must execute zero times, an
-approved tool must execute exactly once, or browser and native observations
-must agree with the tool ledger. Playwright, macOS Accessibility, Windows UI
-Automation, and trace adapters remain replaceable backends; SurfaceLoom owns
-the orchestration and verification semantics around them.
+Use SurfaceLoom when you build or test an AI agent whose workflow crosses
+boundaries that ordinary UI assertions do not cover—for example, when a denied
+tool must execute zero times, an approved tool must execute exactly once, or
+browser and native observations must agree with the tool ledger. Playwright,
+macOS Accessibility, Windows UI Automation, and trace adapters remain
+replaceable backends; SurfaceLoom owns the orchestration and verification
+semantics around them.
 
 ## Typical use cases
 
