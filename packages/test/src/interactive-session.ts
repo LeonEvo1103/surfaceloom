@@ -88,9 +88,11 @@ export async function releaseInteractiveSessionLease(
   const claim = snapshotClaim(input);
   const location = validateLeaseLocation(claim.directory, claim.name);
   validateClaim(claim);
+  const notOwner = "Only the process identity that acquired the lease may release it.";
+  if (claim.pid !== process.pid) throw new InteractiveSessionLeaseError("notOwner", notOwner);
   const marker = await currentProcessCreationMarker();
-  if (claim.pid !== process.pid || marker === null || marker !== claim.processCreationMarker) {
-    throw new InteractiveSessionLeaseError("notOwner", "Only the process identity that acquired the lease may release it.");
+  if (marker === null || marker !== claim.processCreationMarker) {
+    throw new InteractiveSessionLeaseError("notOwner", notOwner);
   }
   const expected = metadataFromClaim(claim);
   const existing = await readLease(location.lockPath);
