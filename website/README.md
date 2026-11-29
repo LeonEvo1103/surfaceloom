@@ -7,6 +7,14 @@ default Vite 5 dependency retains development-server security advisories. The
 Vue plugin supports Vite 6; validate build, preview, and development mode when
 changing this override.
 
+`@resvg/resvg-wasm` (MPL-2.0, WebAssembly, no platform binaries) is used only
+at build time: the `buildEnd` hook in `.vitepress/config.mts` renders
+`content/public/mark.svg` into the build output as the PNG that every page
+declares as `og:image`. Link previews do not accept SVG, and the publication
+audit rejects checked-in binaries, so the PNG is never committed and does not
+exist in development mode. The build fails if the rendered size differs from
+the size declared in the page head.
+
 ```bash
 npm --prefix website ci
 npm --prefix website run dev
