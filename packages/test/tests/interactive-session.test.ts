@@ -8,8 +8,9 @@ import {
   acquireInteractiveSessionLease, InteractiveSessionLeaseError, releaseInteractiveSessionLease,
   type InteractiveSessionLease, type InteractiveSessionLeaseClaim,
 } from "../src/interactive-session.js";
+import { INTERACTIVE_SESSION_LEASE_SCHEMA } from "../src/interactive-session-contracts.js";
 import { ResourceScope } from "../src/resources.js";
-import { readLease } from "../src/interactive-session-storage.js";
+import { readLease, validateLeaseLocation } from "../src/interactive-session-storage.js";
 import { attemptForeignRelease, LeaseChild } from "./interactive-session-support.js";
 
 async function leaseDirectory(t: TestContext): Promise<string> {
@@ -93,6 +94,8 @@ test("dead PID and PID-reuse markers are reclaimable, while the new fencing toke
   const stale = { ...await metadata(seed) };
   await seed.release();
   stale.pid = 2_147_483_647;
+  // Even under a marker scheme this build does not produce, an absent owner alone makes a lease stale.
+  stale.processCreationMarker = "darwin:Mon Nov 30 03:37:46 2026";
   stale.ownerNonce = randomUUID();
   stale.leaseToken = randomUUID();
   stale.acquiredAt = new Date().toISOString();
@@ -107,6 +110,38 @@ test("dead PID and PID-reuse markers are reclaimable, while the new fencing toke
   const afterReuse = await acquireInteractiveSessionLease({ directory, timeoutMs: 2_000 });
   assert.notEqual(afterReuse.leaseToken, reused.leaseToken);
   await afterReuse.release();
+});
+
+// Only macOS reads a start time through a program that renders it in its own zone and locale. The
+// Linux and Windows markers never see the environment, so there this could not fail for that reason
+// and would only repeat the contention above at the price of several probe launches.
+if (process.platform === "darwin") {
+  test("a holder started under another time zone and locale is not mistaken for a reused PID", async (t) => {
+    const directory = await leaseDirectory(t);
+    // A zone whose UTC offset differs from this process's, so a start time rendered in each
+    // process's own zone could not agree.
+    const zone = new Date().getTimezoneOffset() === -480 ? "America/New_York" : "Asia/Shanghai";
+    const child = await LeaseChild.start(directory, undefined, { TZ: zone, LC_ALL: "zh_CN.UTF-8" });
+    t.after(async () => { await child.terminate(); });
+    const held = await child.next() as { claim: InteractiveSessionLeaseClaim & { path: string } };
+    await expectCode(acquireInteractiveSessionLease({ directory, timeoutMs: 30, retryIntervalMs: 5 }), "timedOut");
+    assert.equal((await readLease(held.claim.path))?.leaseToken, held.claim.leaseToken);
+    child.send("release");
+    assert.equal((await child.next() as { type: string }).type, "released");
+  });
+}
+
+test("a live PID recorded under a marker scheme this build does not produce is never reclaimed as reuse", async (t) => {
+  const directory = await leaseDirectory(t);
+  await mkdir(directory, { recursive: true });
+  const { lockPath } = validateLeaseLocation(directory, "interactive-session");
+  // The form earlier macOS builds wrote: ps start-time text in the writer's own zone and locale.
+  const earlier = { schema: INTERACTIVE_SESSION_LEASE_SCHEMA, resource: "interactive-session", pid: process.pid,
+    processCreationMarker: "darwin:Mon Nov 30 03:37:46 2026", ownerNonce: randomUUID(),
+    leaseToken: randomUUID(), acquiredAt: new Date().toISOString() };
+  await writeLeaseDirectory(lockPath, earlier);
+  await expectCode(acquireInteractiveSessionLease({ directory, timeoutMs: 30, retryIntervalMs: 5 }), "timedOut");
+  assert.equal((await readLease(lockPath))?.leaseToken, earlier.leaseToken);
 });
 
 test("foreign, stale, and repeated release attempts cannot remove another lease", async (t) => {
