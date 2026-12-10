@@ -8,6 +8,7 @@ struct NativeHostSubprocessTests {
     @Test("Host process redacts hostile unknown keys and emits one terminal frame")
     func hostileUnknownKeys() throws {
         let executable = try buildFixture()
+        defer { try? FileManager.default.removeItem(at: executable.deletingLastPathComponent()) }
         let hostileKeys = [
             "unknown\\nfield",
             "unknown\\u0000field",
@@ -83,6 +84,7 @@ struct NativeHostSubprocessTests {
         exit(NativeStdioHost(dispatcher: dispatcher).run())
         """
         let executable = try buildFixture(mainSource: main)
+        defer { try? FileManager.default.removeItem(at: executable.deletingLastPathComponent()) }
         let marker = FileManager.default.temporaryDirectory
             .appendingPathComponent("surfaceloom-shutdown-\(UUID().uuidString)")
         defer { try? FileManager.default.removeItem(at: marker) }

@@ -156,3 +156,10 @@ if [ -n "${DESKTOP_TEST_EXPECTED_SWIFT_TEST_SPECIFIER:-}" ]; then
 fi
 
 swift "${SWIFT_ARGS[@]}"
+
+if [ -z "${DESKTOP_TEST_FILTER:-}" ]; then
+	swift build \
+		--package-path "$PACKAGE_PATH" \
+		--scratch-path "$SCRATCH" \
+		--product surfaceloom-macos-host
+fi
