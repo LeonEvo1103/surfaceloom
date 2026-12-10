@@ -25,7 +25,9 @@
     "developerName": "LeonEvo1103",
     "category": "Testing & Verification",
     "capabilities": [
-      "skills"
+      "Interactive",
+      "Read",
+      "Write"
     ],
     "defaultPrompt": "Use surfaceloom-author to add deterministic approval and zero-side-effect tests for our AI agent's tool calls.",
     "websiteURL": "https://leonevo1103.github.io/surfaceloom/"

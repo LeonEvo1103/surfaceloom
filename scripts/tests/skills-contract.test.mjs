@@ -4,7 +4,7 @@ import { lstat, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promis
 import { tmpdir } from "node:os";
 import path from "node:path";
 import test from "node:test";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { promisify } from "node:util";
 
 import { parseStrictJson } from "../release/strict-json.mjs";
@@ -108,7 +108,7 @@ async function typecheckTemplateSource(sourceText) {
           ],
         },
       },
-      include: [templateFile],
+      files: ["./browser-approval-template.ts"],
     };
     await writeFile(tsconfigFile, JSON.stringify(tsconfig, null, 2), "utf8");
     return await execFileAsync(process.execPath, [tscCli, "-p", tsconfigFile], {
@@ -122,10 +122,9 @@ async function typecheckTemplateSource(sourceText) {
 
 test("official skills declare valid SKILL.md frontmatter, version parity, and <=250 lines", async () => {
   const expectedVersion = await readExpectedVersion();
-  const entries = (await readdir(skillsRoot, { withFileTypes: true }))
-    .filter((entry) => entry.isDirectory())
-    .map((entry) => entry.name)
-    .sort();
+  const directEntries = await readdir(skillsRoot, { withFileTypes: true });
+  for (const entry of directEntries) assert.ok(entry.isDirectory(), entry.name);
+  const entries = directEntries.map((entry) => entry.name).sort();
   assert.deepEqual(entries, expectedSkills);
 
   const allFiles = await walkRegularFiles(skillsRoot);
@@ -202,4 +201,29 @@ test("template typecheck rejects drifted @surfaceloom/* API identifiers", async 
   const drifted = source.replace("toHaveNoExternalEffect", "toHaveZeroExternalSideEffects");
   assert.notEqual(drifted, source);
   await assert.rejects(() => typecheckTemplateSource(drifted));
+});
+
+test("API import map runtime exports exist in built packages", async () => {
+  const markdown = await readFile(path.join(skillsRoot, "surfaceloom-author/references/api-cheatsheet.md"), "utf8");
+  const section = markdown.split("## Package Import Map")[1].split("\n## ")[0];
+  let module;
+  let packageName;
+  let checked = 0;
+  for (const line of section.split("\n")) {
+    const heading = /^- \*\*`(@surfaceloom\/[^`]+)`/u.exec(line);
+    if (heading) {
+      packageName = heading[1];
+      const [name, ...subpath] = packageName.slice("@surfaceloom/".length).split("/");
+      const directory = path.join(repoRoot, "packages", name);
+      const pkg = JSON.parse(await readFile(path.join(directory, "package.json"), "utf8"));
+      const entry = pkg.exports[subpath.length ? `./${subpath.join("/")}` : "."].import;
+      module = await import(pathToFileURL(path.join(directory, entry)).href);
+    } else if (line.trimStart().startsWith("- ") && !line.trimStart().startsWith("- Types:")) {
+      for (const [, symbol] of line.matchAll(/`(\w+)`/gu)) {
+        assert.ok(Object.hasOwn(module, symbol), `${packageName}: ${symbol}`);
+        checked++;
+      }
+    }
+  }
+  assert.ok(checked > 0);
 });

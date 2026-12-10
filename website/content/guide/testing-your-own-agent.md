@@ -15,7 +15,7 @@ The built-in showcase runs `examples/reference-agent`, a deterministic local fix
 All nine `@surfaceloom/*` TypeScript packages are published on npm as experimental alpha releases (`0.2.0-alpha.1`) with no stable API guarantee:
 
 ```bash
-npm install -D @surfaceloom/test @surfaceloom/browser-playwright playwright-core
+npm install -D @surfaceloom/core @surfaceloom/test @surfaceloom/browser-playwright playwright-core
 ```
 
 (Add `@surfaceloom/native`, `@surfaceloom/service`, or `@surfaceloom/llm-judge` as needed; native desktop host binaries `surfaceloom-macos-host` and `SurfaceLoom.WindowsHost` currently build from a repository clone.)
@@ -35,15 +35,19 @@ npx skills add LeonEvo1103/surfaceloom
 import {
   bindAgentRun,
   type AgentObservationProvider,
+  type BrowserSurfaceAuthor,
   type ObservationCompleteness,
 } from "@surfaceloom/test";
 
 export class MyAgentProvider implements AgentObservationProvider {
-  constructor(private readonly apiBaseUrl: string) {}
+  constructor(private readonly page: BrowserSurfaceAuthor, private readonly apiBaseUrl: string) {}
 
   async readRunState({ runId }: { runId: string }) {
-    const snap = await this.fetchJson(`/test-hooks/runs/${encodeURIComponent(runId)}`);
-    return { state: "available" as const, value: { runId, state: snap.status } };
+    const state = String(await this.page.perform({
+      kind: "readText", locator: { kind: "testId", key: "run.status", value: "run.status" },
+    })).trim();
+    if (!state) return { state: "unknown" as const, reason: "ui_status_empty" };
+    return { state: "available" as const, value: { runId, state } };
   }
 
   async readApproval({ runId, callId }: { runId: string; callId: string }) {
@@ -105,6 +109,8 @@ export class MyAgentProvider implements AgentObservationProvider {
 }
 ```
 
+`readRunState` reads the live DOM (`browser.readText`, included in the effects below), `readToolCall` reads the closed backend ledger, and `readExternalEffects` reads the independent SMTP outbox probe. These provide three independent sources for the denial criteria.
+
 ### Why `completeness` matters for zero-execution proofs
 
 Proving that a tool ran once is an existential check; proving that a denied tool ran **zero times** requires knowing that your background queue or worker has actually drained. SurfaceLoom rejects `negative-value` assertions (`toHaveNoExternalEffect` or `started === 0`) unless the provider returns `completeness: { kind: "barrier", id, complete: true }` matching your assertion barrier. Never synthesize `complete: true` from a fixed `sleep()`.
@@ -140,7 +146,7 @@ export function createDenyEmailCase(spec: CaseSpec, agentUrl: string) {
     run: async (context) => {
       const page = context.surface("page");
       if (page.kind !== "browser") throw new Error("Expected browser surface.");
-      const provider = new MyAgentProvider(agentUrl);
+      const provider = new MyAgentProvider(page, agentUrl);
 
       await page.perform({ kind: "navigate", url: `${agentUrl}/chat` });
       await page.perform({ kind: "click", locator: { kind: "testId", key: "draft.send", value: "draft.send" } });
@@ -227,7 +233,7 @@ const result = await runCaseV3(
 // result.bundle.aiReviewPath points to failure-first ai-review.md
 ```
 
-For native desktop agents or hybrid flows, swap or add a native surface (`createMacOSNativeSurfaceBackend` from `@surfaceloom/native/macos/v3` paired with `acquireInteractiveSessionLease` from `@surfaceloom/test`, or `createWindowsNativeSurfaceBackend` from `@surfaceloom/native/windows/v3` paired with `acquireWindowsExecutionGuiGate` from `@surfaceloom/test`). To let coding agents trigger your registered Cases over `stdio` or loopback HTTP MCP without holding verdict authority, register your Cases in `SurfaceLoomV3Executor` via `@surfaceloom/service/mcp`.
+For native desktop agents or hybrid flows, swap or add a native surface (`createMacOSNativeSurfaceBackend` from `@surfaceloom/native/macos/v3` paired with `acquireInteractiveSessionLease` from `@surfaceloom/test`, or `createWindowsNativeSurfaceBackend` from `@surfaceloom/native/windows/v3` paired with `acquireWindowsExecutionGuiGate` from `@surfaceloom/test`). To let coding agents trigger your registered Cases over `stdio` or loopback HTTP MCP without holding verdict authority, register your Cases in `SurfaceLoomV3Executor` from `@surfaceloom/service`; import MCP transports `serveSurfaceLoomMcpStdio` and `listenSurfaceLoomMcp` from `@surfaceloom/service/mcp`.
 
 ## Detailed contracts and working templates
 

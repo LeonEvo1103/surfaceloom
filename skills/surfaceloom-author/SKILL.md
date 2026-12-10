@@ -20,7 +20,7 @@ Before writing code, consult:
 ## Core Invariants (Never Violate)
 
 1. **Three-way agreement, never UI-only assertions.** Every approval or side-effect Case must cross-check:
-   - **UI state** (`readRunState` / `readApproval`),
+   - **UI surface state** (live DOM/AX/UIA status read by `readRunState` plus visible approval controls),
    - **Closed tool-call ledger** (`readToolCall` tracking `requested`, `started`, `completed`), and
    - **Independent read-only resource probe** (`readExternalEffects` for `boundary: "external"` or `assertObservation` over a local DB/file/outbox reader).
 2. **Real completion barriers for zero-execution proofs.** SurfaceLoom rejects `negative-value` assertions (`toHaveNoExternalEffect` or `started === 0`) unless the observation declares `completeness: { kind: "barrier", id, complete: true }` matching `{ kind: "barrier", id }`. Never synthesize `complete: true` from `setTimeout` / `sleep()`; wire it to actual worker/queue drain + closed ledger state.
@@ -42,7 +42,7 @@ Add `@surfaceloom/native@0.2.0-alpha.1` for macOS Accessibility (`/macos`, `/mac
 
 Locate three seams in the user's application:
 1. **UI surface selectors:** Prefer stable `data-testid` attributes (`{ kind: "testId", key: "approval.deny", value: "approval.deny" }`). Avoid `{ kind: "role", value: "Deny" }` in v3 `DomLocator`—in `@surfaceloom/browser-playwright/v3`, `kind: "role"` maps `value` to the ARIA role name (such as `"button"`), not the accessible label.
-2. **Authoritative run & tool ledger endpoint/store:** Must expose `runId`, `callId`, `status`, `approvalRequested`, `requested`/`started`/`completed` counts, and a boolean proving the ledger is closed and background workers for that `runId` have settled.
+2. **Authoritative run & tool ledger endpoint/store:** Must expose `runId`, `callId`, `approvalRequested`, `requested`/`started`/`completed` counts, and a boolean proving the ledger is closed and background workers for that `runId` have settled.
 3. **Independent resource probe:** Read the actual database table, local file, queue, or mock SMTP/webhook outbox directly—do not trust the agent's own tool ledger as proof that no side effect occurred.
 
 ### Step 3: Implement `AgentObservationProvider` and `defineCaseV3`
@@ -55,6 +55,6 @@ Copy and adapt `references/browser-approval-template.ts`:
 ### Step 4: Execute and inspect Reporter v3 output
 
 Run the Case via `runCaseV3(myCase, options)`:
-- Exit code `0` (`result.exitCode === 0`) means every declared criterion and owned-surface cleanup succeeded, and `complete.json` was published alongside `report.json`, `index.html`, and failure-first `ai-review.md`.
-- Exit code `1` means a deterministic business criterion failed (with `complete.json` still published when cleanup succeeded).
-- Any thrown `RunCaseV3Error` (or missing `complete.json`) indicates an infrastructure, policy, evidence-completeness, or unconfirmed-cleanup failure—fix the harness or resource leak rather than masking the error.
+- `result.exitCode === 0` means every criterion passed and `ResourceScope.close()` cleanup succeeded: `result.failureOrigin === null`, `result.cleanup.status === "passed"`, and `!result.cleanup.tainted`. `complete.json` is published alongside `report.json`, `index.html`, and failure-first `ai-review.md`.
+- `result.exitCode === 1` means execution and `ResourceScope.close()` settled with a failure. Inspect `result.failureOrigin`: `"business"` for criterion/Judge non-pass, `"insufficient"` for Judge insufficiency, or `"infrastructure"`. Inspect `result.cleanup` too: unconfirmed resource cleanup sets `cleanup.tainted === true` / `cleanup.status === "failed"`.
+- Thrown `RunCaseV3Error` (with no `complete.json`) indicates preflight/plan/policy rejection or an unrecoverable runner/publication failure.

@@ -90,7 +90,8 @@ for path in "$ROOT/packages" "$ROOT/native"; do
 		[ ! -f "$file" ] || SHARED_SOURCE_FILES+=("$file")
 	done < <(walk_source_tree "$path")
 done
-for path in "$ROOT/Sources" "$ROOT/Tests" "$ROOT/Templates"; do
+for path in "$ROOT/Sources" "$ROOT/Tests" "$ROOT/Templates" \
+  "$ROOT/skills" "$ROOT/.claude-plugin" "$ROOT/.cursor-plugin" "$ROOT/.codex-plugin"; do
 	[ ! -d "$path" ] || while IFS= read -r -d '' file; do
 		if [ -L "$file" ]; then reject_source_symlink "$file"; fi
 		[ ! -f "$file" ] || SHARED_SOURCE_FILES+=("$file")

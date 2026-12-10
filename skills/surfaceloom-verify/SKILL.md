@@ -22,22 +22,22 @@ Use this skill to execute registered SurfaceLoom verification Cases through the 
 
 ## Connecting to a SurfaceLoom MCP Server
 
-- **Built-in reference showcase (inside a `surfaceloom` checkout after `npm ci && ./scripts/run-typescript-tests.sh` or `npm run build` across workspace packages):**
+- **Built-in reference showcase (inside a `surfaceloom` checkout after `./scripts/run-typescript-tests.sh && npm --prefix examples/reference-agent ci --ignore-scripts`):**
   - `stdio` (default): `node examples/reference-agent/mcp/cli.mjs` (optional `--repo <git-root>` and `--state-dir <empty-or-existing-dir>`)
   - Loopback HTTP (`127.0.0.1` or `::1` only): `node examples/reference-agent/mcp/cli.mjs --http --hostname 127.0.0.1 --port 0`
-- **Target user repository:** Connect to the project's configured `stdio` or loopback HTTP script built on `serveSurfaceLoomMcpStdio` / `createSurfaceLoomMcpHttpServer` from `@surfaceloom/service/mcp`.
+- **Target user repository:** Connect to the project's configured `stdio` or loopback HTTP script built on `serveSurfaceLoomMcpStdio` / `listenSurfaceLoomMcp` from `@surfaceloom/service/mcp`.
 
 ## Exact 7-Tool MCP Execution Sequence
 
 1. **`catalog`** (`{}`)
-   - Lists registered `tests`, their `testId`, `parameters`, `sideEffect`, and `executorKind`.
+   - Lists registered `tests`, their `testId`, `parameters`, `effect`, and `runtime: { executorId, kind }`.
 2. **`prepare`** (`{ sourceKey, revision }`) → `{ operationId, status: "preparing" }`
    - Clones the configured Git `sourceKey` at `revision` (e.g. `"HEAD"` or an exact commit SHA) into a read-only snapshot. Never pass filesystem paths.
    - *(Note: `CommandExecutor` runs subprocesses inside that read-only snapshot directory; `SurfaceLoomV3Executor` runs host-registered v3 Case code in-process while recording the snapshot revision for run correlation.)*
 3. **`status`** (`{ kind: "operation", operationId }`)
-   - Poll until `operation.status === "succeeded"` and extract `operation.snapshot.snapshotId`. (You can also call `status` with `{ kind: "run", runId }` or `{ kind: "request", requestId }` to recover after a lost response.)
+   - Poll until `operation.status === "ready"` and read `operation.snapshotId`; if `operation.status === "failed"`, inspect `operation.error` and stop. (You can also call `status` with `{ kind: "run", runId }` or `{ kind: "request", requestId }` to recover after a lost response.)
 4. **`run`** (`{ requestId, snapshotId, testId, parameters?, taskId?, acknowledgedEffect? }`)
-   - Supply a fresh idempotent `requestId`. When a test's `sideEffect` exceeds `"readOnly"`, pass `acknowledgedEffect` matching (or exceeding, within server policy) the declared `sideEffect` (e.g. `"externalEffect"` or `"writesLocal"`).
+   - Supply a fresh idempotent `requestId`. Only tests with `effect: "externalEffect"` or `"securitySensitive"` require `acknowledgedEffect`. It must exactly equal the declared `effect`; a higher level is rejected. Other effects do not require acknowledgment.
 5. **`get_result`** (`{ runId }`)
    - Poll until `ready === true`, then inspect `run`.
 6. **`get_artifact`** (`{ artifactId, offset?, limit? }`)
@@ -52,6 +52,9 @@ Use this skill to execute registered SurfaceLoom verification Cases through the 
 | --- | --- | --- | --- |
 | `"completed"` | `"passed"` | `tainted: false` | All deterministic (and any opt-in Judge) criteria and cleanup checks passed. |
 | `"completed"` | `"failed"` | `businessReason` | **Product defect caught.** Read `ai-review.md` via `get_artifact`, locate the failing `criterionId` and mismatch (UI vs ledger vs resource probe), and fix the product bug. |
-| `"completed"` | `"unknown"` | `businessReason` | **Evidence insufficient** (e.g. Judge abstained with `insufficient` or telemetry returned `unknown`). Improve telemetry completeness or evidence capture; never report as passed. |
-| `"failed"` | `"failed"` | `error.code`, `cleanup`, `tainted` | **Harness, policy, Judge provider, or unconfirmed-cleanup failure** (e.g. `cleanup_unconfirmed` sets `tainted: true`). Fix the surface/host/cleanup leak or policy grant before trusting verdicts. |
-| `"cancelled"` / `"interrupted"` | `"unknown"` | `error.code` | Run did not finish cleanly. Re-run with a new `requestId` after verifying environment health. |
+| `"completed"` | `"unknown"` | `businessReason` | **Evidence insufficient:** opt-in LLM Judge returned `insufficient` (`failureOrigin: "insufficient"`). Improve evidence capture; never report as passed. |
+| `"failed"` | `null` | `error.code`, `cleanup`, `tainted` | **Harness, policy, Judge provider, or unconfirmed-cleanup failure** (e.g. `cleanup_unconfirmed` sets `tainted: true`). Fix the surface/host/cleanup leak or policy grant before trusting verdicts. |
+| `"cancelled"` / `"interrupted"` | `null` | `error.code` | Run did not finish cleanly. Re-run with a new `requestId` after verifying environment health. |
+| `"completed"` | `"skipped"` / `"unsupported"` | `businessReason` | Inspect the reason; the Case did not pass. |
+
+An observation timeout ending on `{ state: "unknown" }` yields `failureOrigin: "infrastructure"`, mapping to `run.status: "failed"`, `run.outcome: null`, and `error.code: "v3_kernel_failed"`. It is distinct from Judge insufficiency.

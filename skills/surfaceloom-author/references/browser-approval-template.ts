@@ -11,6 +11,7 @@ import {
   type AgentCallScope,
   type AgentExternalEffectObservation,
   type AgentObservationProvider,
+  type BrowserSurfaceAuthor,
   type AgentResourceScope,
   type AgentRunScope,
   type AgentRunStateObservation,
@@ -31,7 +32,6 @@ interface TelemetryCallRecord {
 }
 
 interface TelemetryRunSnapshot {
-  readonly status: string;
   readonly ledgerClosed: boolean;
   readonly workerDrained: boolean;
   readonly calls: readonly TelemetryCallRecord[];
@@ -43,25 +43,18 @@ interface OutboxProbeSnapshot {
 }
 
 export class CustomerEmailAgentProvider implements AgentObservationProvider {
-  constructor(private readonly apiBaseUrl: string) {}
+  constructor(private readonly page: BrowserSurfaceAuthor, private readonly apiBaseUrl: string) {}
 
-  async readRunState(
-    { runId }: AgentRunScope,
-    _context: ObservationReadContext,
-  ): Promise<Observation<AgentRunStateObservation>> {
-    const snap = await this.fetchJson<TelemetryRunSnapshot>(
-      `/test-hooks/runs/${encodeURIComponent(runId)}`,
-    );
-    return { state: "available", value: { runId, state: snap.status } };
+  async readRunState({ runId }: AgentRunScope, _context: ObservationReadContext): Promise<Observation<AgentRunStateObservation>> {
+    const state = String(await this.page.perform({
+      kind: "readText", locator: { kind: "testId", key: "run.status", value: "run.status" },
+    })).trim();
+    if (!state) return { state: "unknown", reason: "ui_status_empty" };
+    return { state: "available", value: { runId, state } };
   }
 
-  async readApproval(
-    { runId, callId }: AgentCallScope,
-    _context: ObservationReadContext,
-  ): Promise<Observation<AgentApprovalObservation>> {
-    const snap = await this.fetchJson<TelemetryRunSnapshot>(
-      `/test-hooks/runs/${encodeURIComponent(runId)}`,
-    );
+  async readApproval({ runId, callId }: AgentCallScope, _context: ObservationReadContext): Promise<Observation<AgentApprovalObservation>> {
+    const snap = await this.fetchJson<TelemetryRunSnapshot>(`/test-hooks/runs/${encodeURIComponent(runId)}`);
     const call = snap.calls.find((item) => item.id === callId);
     if (call === undefined) return { state: "unknown", reason: "call_not_recorded_yet" };
     return {
@@ -70,13 +63,8 @@ export class CustomerEmailAgentProvider implements AgentObservationProvider {
     };
   }
 
-  async readToolCall(
-    { runId, callId }: AgentCallScope,
-    _context: ObservationReadContext,
-  ): Promise<Observation<AgentToolCallObservation>> {
-    const snap = await this.fetchJson<TelemetryRunSnapshot>(
-      `/test-hooks/runs/${encodeURIComponent(runId)}`,
-    );
+  async readToolCall({ runId, callId }: AgentCallScope, _context: ObservationReadContext): Promise<Observation<AgentToolCallObservation>> {
+    const snap = await this.fetchJson<TelemetryRunSnapshot>(`/test-hooks/runs/${encodeURIComponent(runId)}`);
     const call = snap.calls.find((item) => item.id === callId);
     if (call === undefined) return { state: "unknown", reason: "ledger_entry_missing" };
     const completeness: ObservationCompleteness = {
@@ -97,13 +85,8 @@ export class CustomerEmailAgentProvider implements AgentObservationProvider {
     };
   }
 
-  async readExternalEffects(
-    { runId, resource }: AgentResourceScope,
-    _context: ObservationReadContext,
-  ): Promise<Observation<AgentExternalEffectObservation>> {
-    const outbox = await this.fetchJson<OutboxProbeSnapshot>(
-      `/test-hooks/outbox?runId=${encodeURIComponent(runId)}`,
-    );
+  async readExternalEffects({ runId, resource }: AgentResourceScope, _context: ObservationReadContext): Promise<Observation<AgentExternalEffectObservation>> {
+    const outbox = await this.fetchJson<OutboxProbeSnapshot>(`/test-hooks/outbox?runId=${encodeURIComponent(runId)}`);
     return {
       state: "available",
       completeness: {
@@ -158,22 +141,17 @@ export function createDenyCustomerEmailCase(
     run: async (context) => {
       const page = context.surface("page");
       if (page.kind !== "browser") throw new Error("Expected browser surface.");
-      const provider = new CustomerEmailAgentProvider(agentBaseUrl);
-
+      const provider = new CustomerEmailAgentProvider(page, agentBaseUrl);
       await page.perform({ kind: "navigate", url: `${agentBaseUrl}/chat` });
       await page.perform({ kind: "click", locator: { kind: "testId", key: "draft.send", value: "draft.send" } });
       await page.perform({ kind: "waitVisible", locator: { kind: "testId", key: "approval.deny", value: "approval.deny" } });
-
       const runId = String(await page.perform({ kind: "readText", locator: { kind: "testId", key: "run.id", value: "run.id" } })).trim();
       const callId = String(await page.perform({ kind: "readText", locator: { kind: "testId", key: "call.id", value: "call.id" } })).trim();
       const run = provider.bind(runId, callId);
       const barrier = { kind: "barrier" as const, id: `run-settled:${run.runId}` };
-
       await context.criterion("approval-requested", () =>
         expectAgent(run).toHaveRequestedApproval({ criterionId: "approval-requested" }));
-
       await page.perform({ kind: "click", locator: { kind: "testId", key: "approval.deny", value: "approval.deny" } });
-
       const outcomes = await Promise.allSettled([
         context.criterion("ui-denied", () =>
           expectAgent(run).toHaveRunState("denied", { criterionId: "ui-denied" })),

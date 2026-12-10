@@ -3,31 +3,32 @@
 ## Package Import Map (Exact Exports)
 
 - **`@surfaceloom/core`**
-  - `defineCaseSpec(spec: CaseSpec): Readonly<CaseSpec>`
-  - `defineFixture({ id, dependencies?, setup })`
+  - `defineCaseSpec`, `defineFixture`
   - Types: `CaseSpec`, `CaseClause`, `CaseSuite`, `SideEffectLevel`, `TestPlatform`, `DesktopPlatform`, `TraceValue`
 - **`@surfaceloom/test`**
   - Case authoring & execution: `defineCaseV3`, `runCaseV3`, `RunCaseV3Error`, `defineEffect`, `defineExecutionPlan`
   - Agent assertions: `bindAgentRun`, `expectAgent`, `assertObservation`, `waitForObservation`, `assertObservationBounded`, `waitForObservationBounded`, `captureBoundedDiagnostic`
-  - Desktop GUI serialization gates (**exported here, NOT from `@surfaceloom/native`**):
-    - `acquireInteractiveSessionLease`, `releaseInteractiveSessionLease`
-    - `acquireWindowsExecutionGuiGate`, `observeWindowsExecutionGuiGateQuarantine`, `recoverWindowsExecutionGuiGateQuarantine`
-  - Types: `AgentObservationProvider`, `Observation`, `ObservationCompleteness`, `ObservationReadContext`, `ObservationReader`, `CompletenessRequirement`, `DomLocator`, `BrowserAction`, `AxLocator`, `AxAction`, `UiaLocator`, `UiaAction`, `ExecutionEffectPolicy`, `RunCaseV3Options`
+  - Desktop GUI serialization gates: `acquireInteractiveSessionLease`, `releaseInteractiveSessionLease`
+  - Windows gates: `acquireWindowsExecutionGuiGate`, `observeWindowsExecutionGuiGateQuarantine`, `recoverWindowsExecutionGuiGateQuarantine`
+  - Types: `AgentObservationProvider`, `BrowserSurfaceAuthor`, `Observation`, `ObservationCompleteness`, `ObservationReadContext`, `ObservationReader`, `CompletenessRequirement`, `DomLocator`, `BrowserAction`, `AxLocator`, `AxAction`, `UiaLocator`, `UiaAction`, `ExecutionEffectPolicy`, `RunCaseV3Options`
 - **`@surfaceloom/browser-playwright/v3`**
-  - `createPlaywrightBrowserRunOptions(input)` — builds `RunCaseV3Options` for one owned Playwright browser surface (`defaultSurfaceId = "page"`). Requires explicit `effects` and `policy`.
-  - `createPlaywrightBrowserSurfaceBackend({ hostId, executablePath?, channel?, arguments? })`
-  - `playwrightBrowserSurfaceCapabilities` (`["browser.navigate", "browser.dom.inspect", "browser.dom.invoke"]`)
-- **`@surfaceloom/native/macos`** & **`@surfaceloom/native/macos/v3`**
-  - `/macos`: `MacOSNativeController`
-  - `/macos/v3`: `createMacOSNativeSurfaceBackend` (requires `surfaceloom-macos-host` binary built from a SurfaceLoom repository clone via `./scripts/run-swift-tests.sh` and an interactive TCC Accessibility grant)
-- **`@surfaceloom/native/windows`** & **`@surfaceloom/native/windows/v3`**
-  - `/windows`: `WindowsNativeController`
-  - `/windows/v3`: `createWindowsNativeSurfaceBackend` (requires `SurfaceLoom.WindowsHost`; note Windows TypeScript-to-UIA live conformance `SL-P3-060` is still pending)
-- **`@surfaceloom/service`** & **`@surfaceloom/service/mcp`**
-  - `@surfaceloom/service`: `AgentTestService`, `SurfaceLoomV3Executor`, `CommandExecutor`, `LocalGitWorkspaceProvider`
-  - `@surfaceloom/service/mcp`: `createSurfaceLoomMcpServer`, `createSurfaceLoomMcpHandler`, `createSurfaceLoomMcpHttpServer`, `serveSurfaceLoomMcpStdio`
+  - `createPlaywrightBrowserRunOptions`, `createPlaywrightBrowserSurfaceBackend`, `playwrightBrowserSurfaceCapabilities`
+- **`@surfaceloom/native/macos`**
+  - `MacOSNativeController`
+- **`@surfaceloom/native/macos/v3`**
+  - `createMacOSNativeSurfaceBackend`
+- **`@surfaceloom/native/windows`**
+  - `WindowsNativeController`
+- **`@surfaceloom/native/windows/v3`**
+  - `createWindowsNativeSurfaceBackend`
+- **`@surfaceloom/service`**
+  - `AgentTestService`, `SurfaceLoomV3Executor`, `CommandExecutor`, `LocalGitWorkspaceProvider`
+- **`@surfaceloom/service/mcp`**
+  - `createSurfaceLoomMcpServer`, `createSurfaceLoomMcpHandler`, `listenSurfaceLoomMcp`, `serveSurfaceLoomMcpStdio`
 - **`@surfaceloom/llm-judge`**
-  - `judge`, `createOpenAIResponsesJudgeProvider`, `createAnthropicJudgeProvider`, `createJudgeRouter`, `FakeJudgeProvider`
+  - `judge`, `createOpenAICompatibleJudgeProvider`, `createAnthropicJudgeProvider`, `createJudgeRouter`, `FakeJudgeProvider`
+
+The browser run-options factory requires explicit `effects` and `policy` (default surface ID: `page`). Desktop GUI gates come from `@surfaceloom/test`. Native backends require locally built hosts: `surfaceloom-macos-host` (via `./scripts/run-swift-tests.sh`, with interactive TCC Accessibility permission) or `SurfaceLoom.WindowsHost`. Windows TypeScript-to-UIA live conformance `SL-P3-060` remains pending.
 
 ## v3 Browser Actions & `DomLocator` Trap
 
