@@ -22,7 +22,7 @@ const fixtureIdsToImplement = fixtureCatalog.map(fixture => fixture.id);
 ```
 
 `npm run build` also produces `dist/catalog.json` and `dist/fixtures.json` for tools
-that do not execute TypeScript. The 36 component manifests cover common desktop UI, system integration,
+that do not execute TypeScript. The 37 component manifests cover common desktop UI, system integration,
 and optional agent-specific behavior. Seven fixture manifests define the current
 deterministic Agent/filesystem resources; product adapters register their executable
 setup through Core's `FixtureRegistry`.

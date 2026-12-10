@@ -1,8 +1,20 @@
 {
   "name": "@surfaceloom/llm-judge",
   "version": "0.1.0",
+  "description": "Evidence-bound semantic LLM Judge contracts, multi-profile routing, and structured provider adapters for SurfaceLoom.",
   "license": "MIT",
   "private": true,
+  "homepage": "https://leonevo1103.github.io/surfaceloom/",
+  "bugs": {
+    "url": "https://github.com/LeonEvo1103/surfaceloom/issues"
+  },
+  "keywords": [
+    "surfaceloom",
+    "ai-agent-testing",
+    "llm-as-a-judge",
+    "llm-evaluation",
+    "structured-outputs"
+  ],
   "repository": {
     "type": "git",
     "url": "git+https://github.com/LeonEvo1103/surfaceloom.git",

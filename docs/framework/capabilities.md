@@ -131,10 +131,10 @@ Core 在 [`capabilities.ts`](../../packages/core/src/capabilities.ts) 声明 30 
 | `browser.dom.inspect` | CT；对外 advertise | — | — |
 | `browser.dom.invoke` | CT；对外 advertise | — | — |
 | `browser.trace` | CT；对外 advertise | — | — |
-| `browser.network.observe` | CT：`observe()` 有 request/response 事件，但 capability 数组未 advertise | — | — |
-| `browser.console.observe` | CT：`observe()` 有 console/page-error 事件，但 capability 数组未 advertise | — | — |
+| `browser.network.observe` | CT：`observe()` 采集 request/response 事件；`browserCapabilities` 已对外 advertise（v3 surface port 暂未暴露观察动作） | — | — |
+| `browser.console.observe` | CT：`observe()` 采集 console/page-error 事件；`browserCapabilities` 已对外 advertise（v3 surface port 暂未暴露观察动作） | — | — |
 | `browser.network.proxy` | CT；对外 advertise | — | — |
-| `browser.storage.export` | CT：`saveStorageState()` 已实现，但 capability 数组未 advertise | — | — |
+| `browser.storage.export` | CT：`saveStorageState()` 已实现；`browserCapabilities` 已对外 advertise（v3 surface port 暂未暴露导出动作） | — | — |
 | `system.open-save-panel` | — | CT(partial)：只测输入拒绝；真实 panel roundtrip 未测 | D(partial)：desktop root 可遍历；无专用组件 |
 | `system.permission.inspect` | — | CT(partial)：doctor 观察 runner AX trust，不是产品 permission-consent 组件；Screen Recording 只在截图前只读预检，未进入 doctor | — |
 | `system.notification.inspect` | — | — | — |

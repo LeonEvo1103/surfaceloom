@@ -1,8 +1,20 @@
 {
   "name": "@surfaceloom/native",
   "version": "0.1.0",
+  "description": "Versioned surfaceloom.native/1.0 wire protocol, bounded Node child-process transport, and desktop session bindings.",
   "license": "MIT",
   "private": true,
+  "homepage": "https://leonevo1103.github.io/surfaceloom/",
+  "bugs": {
+    "url": "https://github.com/LeonEvo1103/surfaceloom/issues"
+  },
+  "keywords": [
+    "surfaceloom",
+    "ai-agent-testing",
+    "desktop-automation",
+    "ui-automation",
+    "accessibility"
+  ],
   "repository": {
     "type": "git",
     "url": "git+https://github.com/LeonEvo1103/surfaceloom.git",
@@ -27,6 +39,7 @@
   },
   "files": ["dist", "vectors", "README.md"],
   "scripts": {
+    "build:standalone": "npm --prefix ../test run build:standalone && npm run build",
     "build": "node ../../scripts/clean-package-dist.mjs && tsc -p tsconfig.json && node ../../scripts/copy-package-license.mjs",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "npm run build && node ../../scripts/run-typescript-package-tests.mjs && node scripts/test-packed-consumer.mjs",

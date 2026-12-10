@@ -6,9 +6,10 @@ const packageFields = [
   "optionalDependencies", "exports", "bin", "assets", "license",
 ];
 const sourceManifestFields = [
-  "name", "version", "license", "private", "repository", "type", "main", "types",
-  "exports", "bin", "files", "scripts", "dependencies", "peerDependencies",
-  "peerDependenciesMeta", "optionalDependencies", "devDependencies", "engines",
+  "name", "version", "description", "license", "private", "homepage", "bugs", "keywords",
+  "repository", "type", "main", "types", "exports", "bin", "files", "scripts",
+  "dependencies", "peerDependencies", "peerDependenciesMeta", "optionalDependencies",
+  "devDependencies", "engines",
 ];
 
 export function packageDescriptor(packageJson) {

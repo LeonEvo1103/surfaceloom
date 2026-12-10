@@ -133,8 +133,11 @@ credentials must be supplied through the separate
 `username` and `password` fields so they are not embedded in a URL or echoed by
 validation diagnostics; Playwright does not support authenticated SOCKS5 proxies.
 When any proxy is configured, raw Playwright launch errors are not retained as a
-public `cause`, because they may echo proxy details. `browserCapabilities` declares both proxy and screenshot
-support for callers that gate features through the public capability contract.
+public `cause`, because they may echo proxy details. `browserCapabilities` declares all nine implemented web
+capabilities (`browser.navigate`, `browser.dom.inspect`, `browser.dom.invoke`, `browser.network.observe`,
+`browser.console.observe`, `browser.storage.export`, `browser.trace`, `browser.network.proxy`, and
+`screenshot.capture`), while the v3 surface port (`playwrightBrowserSurfaceCapabilities`) advertises the
+three DOM/navigation surface actions (`browser.navigate`, `browser.dom.inspect`, `browser.dom.invoke`).
 
 `session.elementState(locator)` returns presence, visibility and enablement from
 one resolved node. Missing targets return `present: false`; ambiguous targets and
