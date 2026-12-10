@@ -87,7 +87,7 @@ SurfaceLoom is a runnable engineering experiment with no stable API guarantee.
 Its strongest public example is a deterministic Agent approval workflow driven
 through a real owned Chrome/Chromium process and the Playwright v3 surface.
 
-- Experimental alpha packages (`0.1.0-alpha.1`) for all nine `@surfaceloom/*`
+- Experimental alpha packages (`0.2.0-alpha.1`) for all nine `@surfaceloom/*`
   TypeScript libraries are published on npm (`npm install @surfaceloom/test
   @surfaceloom/browser-playwright`). Source manifests in `packages/*` retain
   `"private": true` and `file:../` edges so repository CI tests local source
@@ -327,7 +327,7 @@ conflicts with them, fix the factual source first and then update the overview.
 
 ## Known boundaries
 
-- APIs and manifests may change without notice (`@surfaceloom/*@0.1.0-alpha.1`
+- APIs and manifests may change without notice (`@surfaceloom/*@0.2.0-alpha.1`
   on npm carries no backwards-compatibility guarantee).
 - Dual-platform TypeScript-to-native parity is partial: macOS TypeScript-to-AX
   is `live-fixture-tested` on a TCC-authorized desktop, while Windows
