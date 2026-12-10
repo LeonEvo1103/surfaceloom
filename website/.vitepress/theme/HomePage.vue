@@ -28,7 +28,7 @@ const questions = [
           <a class="loom-button primary" :href="withBase('/guide/quick-start.html')">Run the example <span aria-hidden="true">↗</span></a>
           <a class="loom-button secondary" href="https://github.com/LeonEvo1103/surfaceloom">View on GitHub <span aria-hidden="true">↗</span></a>
         </div>
-        <p class="hero-footnote">Real Chrome / Chromium. No model API key.</p>
+        <p class="hero-footnote">Real Chrome / Chromium. No model API key. <span class="footnote-sep" aria-hidden="true">·</span> Listed in <a href="https://github.com/TheJambo/awesome-testing#ai--llm-testing">Awesome Testing ↗</a></p>
       </div>
       <div class="hero-evidence"><EvidencePanel /></div>
     </section>
@@ -84,7 +84,7 @@ const questions = [
         <div><dt>macOS <span>Accessibility</span></dt><dd>Live TypeScript / AX fixture</dd></div>
         <div><dt>Windows <span>UI Automation</span></dt><dd>Live C# / UIA fixture</dd></div>
       </dl>
-      <p class="scope-note"><span class="scope-label">EXPERIMENTAL</span> No stable API guarantee. Experimental <code>@surfaceloom/*</code> alpha packages are on npm.
+      <p class="scope-note"><span class="scope-label">EXPERIMENTAL</span> No stable API guarantee. Experimental <code>@surfaceloom/*</code> alpha packages are on npm, and official coding-agent skills install via <code>npx skills add LeonEvo1103/surfaceloom</code>.
         No target-product validation is claimed. Windows TypeScript-to-UIA live conformance is still pending.</p>
     </section>
 
