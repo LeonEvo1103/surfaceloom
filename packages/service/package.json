@@ -1,20 +1,8 @@
 {
   "name": "@surfaceloom/service",
   "version": "0.1.0",
-  "description": "Local task catalog, isolated Git snapshot workspaces, durable run/artifact stores, and loopback MCP server for SurfaceLoom.",
   "license": "MIT",
   "private": true,
-  "homepage": "https://leonevo1103.github.io/surfaceloom/",
-  "bugs": {
-    "url": "https://github.com/LeonEvo1103/surfaceloom/issues"
-  },
-  "keywords": [
-    "surfaceloom",
-    "ai-agent-testing",
-    "mcp",
-    "model-context-protocol",
-    "test-orchestration"
-  ],
   "repository": {
     "type": "git",
     "url": "git+https://github.com/LeonEvo1103/surfaceloom.git",

@@ -9,7 +9,7 @@ Start with the English architecture and concept guides on this site, then follow
 
 ## Architecture and concept guides (English)
 
-- [SurfaceLoom vs Playwright, LLM evals, and computer-use agents](./when-to-use) — When ordinary browser assertions are enough and when you need closed tool-ledger and side-effect verification.
+- [Comparing Playwright, LLM evals, and computer-use agents](./when-to-use) — When ordinary browser assertions are enough and when you need closed tool-ledger and side-effect verification.
 - [Case specifications, verdicts, and Reporter v3 bundles](./case-spec-and-reporting) — `CaseSpec` structure, `notExecuted` / `executed` / `unknown` outcomes, `EvidenceContext` DAGs, and `complete.json` verification.
 - [Local task service, MCP server, and evidence-bound LLM Judge](./mcp-and-llm-judge) — Detached Git workspace snapshots, loopback `/mcp` tools, and opt-in structured semantic judgment.
 - [Windows UI Automation and macOS Accessibility architecture](./native-desktop) — `surfaceloom.native/1.0` stdio protocol, `owned` vs `borrowed` process cleanup, and current native verification limits.

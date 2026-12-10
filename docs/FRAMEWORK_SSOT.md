@@ -2,11 +2,12 @@
 
 > 状态：Active
 >
-> 当前代码基线：`6f2f52e`
+> 当前代码基线：`364e7d8aa442e246b14c615dfd23ee1ab26b3b46`
 >
-> 重新审计日期：2026-12-10
+> 重新审计日期：2026-09-21
 >
-> 当前里程碑：A1（P5 全部 7 项已 `done`）之后推进 A2 / A4 与 P7 实机收口——外部 Agent 通过 MCP 以精确代码版本调用任务并获得可追踪状态、结果和制品，同时推进登录+Judge+MCP 端到端示例（`SL-P6-050`）、可安装子集发布路径（`SL-P4-040`~`070`）及双平台实机证据收口；不把 Planner、Runner 与 Judge 混成第二套执行内核。
+> 当前里程碑：A1——外部 Agent 通过 MCP 以精确代码版本调用一个已存在的任务，获得可追踪的真实
+> 运行状态、结果和制品；不把 Planner、Runner 与 Judge 混成第二套执行内核。
 
 本文档是 SurfaceLoom 产品边界、执行语义、实施顺序和完成证据的唯一事实源（SSOT）。
 `docs/framework/capabilities.md` 只记录事实能力矩阵；README 只做对外说明。三者冲突时，先按源码和
@@ -336,7 +337,7 @@ contract 和 live conformance 必须分别记录；默认跳过的 smoke 不算�
 | `SL-P6-026` | done | `SL-P6-025` | llm-judge registered provider route、Codex CLI example/tests/docs | 数据配置只按 ID 引用可信代码注册的通用 `JudgeProvider`；不新增品牌核心类型、不让 llm-judge 依赖 service；Codex 示例验证结构化输出、图片、deadline、owned direct-child exit 与临时目录清理，真实 Agent smoke 保持显式可选 |
 | `SL-P6-030` | done | `SL-P6-010`,`SL-P3-055` | test/reporter Judge integration/tests | Case 显式声明 Judge criterion，结果进入 Reporter v3 evidence/correlation；确定性失败、insufficient 或 provider failure 不能被模型改绿，不创建 Reporter v4 |
 | `SL-P6-040` | done | `SL-P0-070` | 新 `examples/login-testing` fixture/tests | 中性本地登录应用与邮箱：两个入口、全新/旧账号、测试模式验证码、可开关误分流故障、稳定 run/attempt identity；账号/邮箱/验证码按 attempt 隔离并可重置，连续两次与故障恢复后结果一致；不接真实模型/邮箱/公司页面 |
-| `SL-P6-050` | ready | `SL-P5-050`,`SL-P5-060`,`SL-P6-020`,`SL-P6-030`,`SL-P6-040` | login Playwright Cases、MCP showcase、Reporter assertions | 真实 Playwright 覆盖正常/误分流/邮件缺失/Judge insufficient/API failure；Fake 默认、real opt-in；一条命令通过 MCP 生成可解释报告 |
+| `SL-P6-050` | planned | `SL-P5-050`,`SL-P5-060`,`SL-P6-020`,`SL-P6-030`,`SL-P6-040` | login Playwright Cases、MCP showcase、Reporter assertions | 真实 Playwright 覆盖正常/误分流/邮件缺失/Judge insufficient/API failure；Fake 默认、real opt-in；一条命令通过 MCP 生成可解释报告 |
 | `SL-P6-060` | ready | `SL-P5-050`,`SL-P5-070` | `packages/service/src/planner/{contracts,tools}/**` 与 tests | Planner 只能 catalog/read/write patch/run/diff；外部 requirement/acceptance 为只读保护对象，CaseSpec 预期变化必须单独提出并经外部确认；patch 后冻结 revision并调用同一 service，返回 diff 与 `runId`；禁止 commit/push/merge |
 | `SL-P6-070` | planned | `SL-P6-060` | `packages/service/src/planner/codex/**` 与 tests | 可配置 binary/version/model，限隔离工作区、预算、取消和工具白名单；fixture contract 必需，真实 Codex 只做显式 smoke |
 | `SL-P6-080` | planned | `SL-P6-020`,`SL-P6-060` | `packages/service/src/planner/model-api/**` 与 tests | 使用同一 Planner tools 的结构化 tool loop，限制轮次/token/写入范围；无第二 runner，provider/预算错误结构化返回 |

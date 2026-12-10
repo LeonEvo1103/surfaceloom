@@ -5,33 +5,35 @@ description: Understand SurfaceLoom's surfaceloom.native/1.0 stdio protocol, pro
 
 # Windows UI Automation and macOS Accessibility architecture
 
-Browser DOM automation cannot inspect native desktop applications, OS file dialogs, or system chrome outside the page viewport. SurfaceLoom addresses desktop surfaces through a versioned `surfaceloom.native/1.0` NDJSON-over-stdio protocol backed by dedicated native hosts for Windows and macOS.
+Browser DOM automation cannot inspect native desktop applications, OS file dialogs, or window chrome outside the web viewport. SurfaceLoom addresses desktop surfaces through a versioned `surfaceloom.native/1.0` NDJSON-over-stdio protocol with dedicated native hosts for Windows and macOS.
 
 ## The `surfaceloom.native/1.0` protocol boundary
 
-`@surfaceloom/native` defines a strict, bounded wire contract shared across TypeScript, Swift (`Sources/SurfaceLoomNativeProtocol` + `SurfaceLoomMacOSHost`), and C# (`native/windows-host`):
+`@surfaceloom/native` defines a bounded wire contract shared across TypeScript, Swift (`Sources/SurfaceLoomNativeProtocol` + `SurfaceLoomMacOSHost`), and C# (`native/windows-host`):
 
-- **Explicit call intents:** Every method declares `observe`, `mutate`, or `lifecycle`. Mutating and lifecycle calls require a unique `operationId` and return an explicit operation receipt (`notExecuted`, `executed`, or `unknown`) so clients never replay an ambiguous side effect.
-- **Checked action targets:** Before invoking a button or setting a control value, the host re-verifies the target's session, process identity, search-root handle, and semantic locator in the same dispatch—preventing stale handles or recycled runtime IDs from clicking the wrong control.
-- **Hardened framing:** Both hosts reject duplicate JSON keys, invalid UTF-8, oversized frames (> 1 MiB), deep container nesting, and unknown fields before dispatching any native API call.
+- **Explicit call intents and receipts:** Every method declares `observe`, `mutate`, or `lifecycle`. Mutating and lifecycle calls carry a unique `operationId` and return an operation outcome (`notExecuted`, `executed`, or `unknown`) so callers never replay an ambiguous side effect.
+- **Scoped handles and checked actions:** Handles are bound to `(hostInstanceId, sessionId, handleId)` and never float across sessions or fall back to a desktop root; checked action dispatch re-validates the active session and target identity before performing the native action.
+- **Hardened NDJSON framing:** Both hosts enforce UTF-8 single-line JSON frames (at most 1 MiB), bounded nesting, exact protocol/version matching, and duplicate-key / unknown-field rejection before payload dispatch.
+
+See [`@surfaceloom/native`](https://github.com/LeonEvo1103/surfaceloom/blob/main/packages/native/README.md) for wire framing, deadline budgets, and the Windows TypeScript controller contract.
 
 ## Process ownership and desktop safety rules
 
-Desktop UI automation shares an interactive session with the machine's active desktop, so SurfaceLoom enforces conservative ownership and permission boundaries:
+Desktop UI automation shares an interactive session with the active desktop, so SurfaceLoom separates ownership and session guards by layer:
 
-- **`owned` vs `borrowed` sessions:** Only processes launched by SurfaceLoom (`session.launch`, `ownership: "owned"`) may be closed or terminated during cleanup. Processes attached by PID (`session.attach`, `ownership: "borrowed"`) are released without termination.
-- **PID-reuse protection:** Process liveness checks combine PID existence with kernel process creation timestamps (`proc_pidinfo` on macOS, `QueryFullProcessImageName` + `GetProcessTimes` on Windows, `/proc/<pid>/stat` + `boot_id` on Linux) before terminating or reclaiming leases.
-- **Interactive GUI execution gate:** `@surfaceloom/test` provides cross-process session leases and a Windows default-desktop GUI gate (`acquireWindowsExecutionGuiGate`). If a run crashes or leaves owned cleanup unconfirmed, the gate persists a quarantine marker until operator-verified cleanup recovery completes.
-- **No invasive security bypasses:** SurfaceLoom never clicks through macOS TCC privacy prompts or Windows UAC Secure Desktop prompts, never runs `tccutil reset`, and never silently falls back to blind screen-coordinate clicks when an accessibility capability is missing.
+- **`owned` vs `borrowed` sessions:** Only applications started by `session.launch` (`ownership: "owned"`) may be closed or terminated during cleanup. Processes attached by PID (`session.attach`, `ownership: "borrowed"`) expose release without close or terminate authority.
+- **Layer-specific process identity checks:** Native hosts bind sessions to platform process identities (launch/process ownership records in `SurfaceLoomMacOSHost`; executable path and process creation time in [`SurfaceLoom.WindowsHost`](https://github.com/LeonEvo1103/surfaceloom/blob/main/native/windows-host/README.md)). Separately, [`@surfaceloom/test`](https://github.com/LeonEvo1103/surfaceloom/blob/main/packages/test/README.md) verifies holder PID and OS process-start markers before reclaiming cross-process session leases or the Windows GUI execution gate.
+- **Interactive GUI execution gate:** `@surfaceloom/test` provides cross-process session leases (`acquireInteractiveSessionLease`) and a Windows default-desktop gate (`acquireWindowsExecutionGuiGate`) that quarantines the session if owned cleanup remains unconfirmed.
+- **No invasive security bypasses:** SurfaceLoom never clicks through macOS TCC privacy dialogs or Windows UAC Secure Desktop prompts, never runs `tccutil reset`, and never silently falls back to blind screen-coordinate clicks when an accessibility capability is unavailable.
 
 ## Current platform verification status
 
-SurfaceLoom distinguishes implemented protocol layers from end-to-end live proof:
+SurfaceLoom distinguishes protocol and host contracts from end-to-end live proof:
 
 | Layer | Current evidence level | What is proven today |
 | --- | --- | --- |
-| `@surfaceloom/native` TypeScript client & Windows binding | `contract-tested` | Golden wire vectors, bounded child-process transport, deadlines, late-acquisition reconciliation, and scripted host contracts |
-| Windows `.NET 8` UIA host (`SurfaceLoom.WindowsHost`) | `live-fixture-tested` (via C# client) | Contract suite plus five real interactive WPF/UIA lifecycle Cases driven through the C# fixture client; unified TypeScript-to-UIA live conformance is still pending |
-| macOS Swift AX library & `surfaceloom-macos-host` | `contract-tested` | Subprocess NDJSON handshake, ownership registry, session-input lock-screen guard contracts, and fake-platform AX contracts; live TCC/AX fixture execution is not yet claimed |
+| `@surfaceloom/native` TypeScript client & Windows binding | `contract-tested` | Golden wire vectors, bounded Node child-process transport, deadlines, late-acquisition reconciliation, and scripted v1 host contracts |
+| Windows `.NET 8` UIA host (`SurfaceLoom.WindowsHost`) | `live-fixture-tested` (via C# client) | 73 host contracts in `windows-2022` CI plus five interactive WPF/UIA lifecycle Cases recorded on Windows 11 via the C# fixture client; unified TypeScript-to-UIA live conformance is still pending |
+| macOS Swift AX library & `surfaceloom-macos-host` | `contract-tested` | Subprocess NDJSON handshake, ownership registry, session-input lock-screen guard contracts, and fake-platform AX contracts; live TCC/AX fixture execution is not yet established |
 
-For local build prerequisites (`Xcode 16+` / Swift 5.10 on macOS 14+, `.NET 8` on Windows 10 2004+) and exact commands, see the [API and architecture reference](./reference) and [Supported platforms and verification limits](./capabilities).
+For local build prerequisites and commands, see the [API and architecture reference](./reference) and [Supported platforms and verification limits](./capabilities).

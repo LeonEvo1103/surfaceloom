@@ -1,5 +1,4 @@
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
 import test from "node:test";
 
 import { validateFrameworkSsot } from "../lib/framework-ssot.mjs";
@@ -48,12 +47,6 @@ test("parses indented task rows instead of silently dropping them", () => {
     `  ${row("SL-P5-010", "ready", "—")}`,
   ], []));
   assert.deepEqual(result.tasks.map((task) => task.id), ["SL-P5-010"]);
-});
-
-test("repository docs/FRAMEWORK_SSOT.md satisfies ledger and acceptance invariants", async () => {
-  const content = await readFile(new URL("../../docs/FRAMEWORK_SSOT.md", import.meta.url), "utf8");
-  const result = validateFrameworkSsot(content);
-  assert.ok(result.tasks.length >= 90);
 });
 
 function row(id, state, dependencies) {

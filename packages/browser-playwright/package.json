@@ -1,20 +1,8 @@
 {
   "name": "@surfaceloom/browser-playwright",
   "version": "0.1.0",
-  "description": "Owned Playwright Core browser backend, strict semantic DOM locators, and v3 surface adapter for SurfaceLoom.",
   "license": "MIT",
   "private": true,
-  "homepage": "https://leonevo1103.github.io/surfaceloom/",
-  "bugs": {
-    "url": "https://github.com/LeonEvo1103/surfaceloom/issues"
-  },
-  "keywords": [
-    "surfaceloom",
-    "ai-agent-testing",
-    "playwright",
-    "browser-automation",
-    "agent-evals"
-  ],
   "repository": {
     "type": "git",
     "url": "git+https://github.com/LeonEvo1103/surfaceloom.git",
@@ -37,7 +25,6 @@
     "dist"
   ],
   "scripts": {
-    "build:standalone": "npm --prefix ../test run build:standalone && npm run build",
     "build": "node ../../scripts/clean-package-dist.mjs && tsc -p tsconfig.json && node ../../scripts/copy-package-license.mjs",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "npm run build && node ../../scripts/run-typescript-package-tests.mjs && node scripts/test-packed-consumer.mjs",

@@ -17,7 +17,7 @@ SurfaceLoom coordinates replaceable backends around AI agent behavior contracts:
 For ordinary browser UI tests, Playwright may already cover your needs. SurfaceLoom adds agent behavior assertions, closed tool-ledger verification, independent side-effect probes, and evidence coordination across browser, MCP service, optional LLM Judge, and native desktop boundaries.
 
 - [Compare SurfaceLoom with Playwright, LLM evals & computer-use agents →](./guide/when-to-use)
-- [Understand CaseSpecs, three-state verdicts & Reporter v3 bundles →](./guide/case-spec-and-reporting)
+- [Understand CaseSpecs, three-state operation outcomes & Reporter v3 bundles →](./guide/case-spec-and-reporting)
 - [Explore the loopback MCP service & evidence-bound LLM Judge →](./guide/mcp-and-llm-judge)
 - [See platform support, native UIA/AX architecture & limitations →](./guide/capabilities)
 

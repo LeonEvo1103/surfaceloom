@@ -9,13 +9,13 @@ changing this override.
 
 `@resvg/resvg-wasm` (MPL-2.0, WebAssembly, no platform binaries) is used only
 at build time: the `buildEnd` hook in `.vitepress/config.mts` renders
-`content/public/mark.svg` (`512x512`) and `content/public/social-card.svg`
-(`1200x630`) into the build output as PNGs, with the `1200x630` card declared
-as `og:image` and `twitter:image` (`summary_large_image`). Neither SVG relies
-on system fonts (`loadSystemFonts: false`). Link previews do not accept SVG,
-and the publication audit rejects checked-in binaries, so the PNGs are never
-committed and do not exist in development mode. The build fails if any rendered
-size differs from the size declared in the page head.
+`content/public/social-card.svg` (`1200x630`) into the build output as
+`social-card-1200x630.png`, declared as `og:image` and `twitter:image`
+(`summary_large_image`). The SVG does not rely on system fonts
+(`loadSystemFonts: false`). Link previews do not accept SVG, and the publication
+audit rejects checked-in binaries, so the PNG is never committed and does not
+exist in development mode. The build fails if the rendered size differs from the
+size declared in the page head.
 
 ```bash
 npm --prefix website ci
