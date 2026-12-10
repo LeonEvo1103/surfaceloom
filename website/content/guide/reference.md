@@ -11,7 +11,7 @@ Start with the English architecture and concept guides on this site, then follow
 
 - [Comparing Playwright, LLM evals, and computer-use agents](./when-to-use) — When ordinary browser assertions are enough and when you need closed tool-ledger and side-effect verification.
 - [Case specifications, verdicts, and Reporter v3 bundles](./case-spec-and-reporting) — `CaseSpec` structure, `notExecuted` / `executed` / `unknown` outcomes, `EvidenceContext` provenance graphs (`attachedTo` exempt from cycle checks), and `complete.json` verification.
-- [Local task service, MCP server, and evidence-bound LLM Judge](./mcp-and-llm-judge) — Detached Git workspace snapshots, loopback `/mcp` tools, and opt-in structured semantic judgment.
+- [Local task service, MCP server, and evidence-bound LLM Judge](./mcp-and-llm-judge) — Detached Git workspace snapshots, `stdio` and loopback `/mcp` tools, and opt-in structured semantic judgment.
 - [Windows UI Automation and macOS Accessibility architecture](./native-desktop) — `surfaceloom.native/1.0` stdio protocol, `owned` vs `borrowed` process cleanup, and current native verification limits.
 - [Bound agent test waits and diagnostics](./runtime-helpers) — Read-only polling (`waitForObservationBounded`), bounded diagnostics, and `createPlaywrightBrowserRunOptions`.
 - [Supported platforms and verification limits](./capabilities) — Definitions of `declared`, `contract-tested`, `live-fixture-tested`, and `target-app-tested`.

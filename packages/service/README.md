@@ -14,7 +14,8 @@ Git revision, disconnect, and retrieve the durable result later.
   artifact bytes for one local service process.
 - `AgentTestService` joins catalog, workspace, executor, and persistence without creating another test
   runner.
-- The MCP adapter uses the official TypeScript SDK v2 and exposes a loopback Streamable HTTP endpoint.
+- The MCP adapter uses the official TypeScript SDK v2 and exposes both a local `stdio` transport and
+  a loopback Streamable HTTP endpoint.
 
 The MCP server provides seven tools:
 
@@ -45,6 +46,7 @@ import {
 import {
   createSurfaceLoomMcpHandler,
   listenSurfaceLoomMcp,
+  serveSurfaceLoomMcpStdio,
 } from "@surfaceloom/service/mcp";
 
 const runs = await PersistentRunService.create({
@@ -65,6 +67,9 @@ const service = new AgentTestService({
 
 const endpoint = await listenSurfaceLoomMcp(createSurfaceLoomMcpHandler(service));
 console.log(endpoint.url.href); // http://127.0.0.1:<port>/mcp
+
+// Or attach directly to process stdin/stdout for local MCP clients:
+// const stdioHandle = await serveSurfaceLoomMcpStdio(service);
 ```
 
 Use a stable, caller-generated `requestId` for `run`. Repeating the same request returns the original
@@ -110,7 +115,11 @@ remain execution failures and never appear as product verdicts.
 
 This implementation is intentionally local and small:
 
-- the HTTP listener accepts only `127.0.0.1` or `::1` and validates local Host/Origin headers;
+- MCP transport is strictly local, with distinct trust boundaries per transport: the HTTP listener
+  accepts only `127.0.0.1` or `::1` and validates local `Host`/`Origin` headers to block cross-origin
+  browser requests on the same machine, whereas `serveSurfaceLoomMcpStdio` opens no network socket
+  and performs no HTTP `Host`/`Origin` check—its caller authorization boundary is the parent process
+  holding `stdin`/`stdout` (with bounded `1..16 MiB` framing, default `4 MiB`);
 - the file stores support one service process, not multiple writers or a distributed scheduler;
 - run/artifact records survive restart, while in-flight prepare-operation state does not;
 - unfinished runs found after restart become `interrupted` and tainted instead of being executed again;
@@ -120,8 +129,10 @@ This implementation is intentionally local and small:
 - the package remains private until the release gates remove internal `file:` dependencies and verify
   the final registry-ready package graph.
 
-The package test suite includes official MCP client reconnect, response-loss retry, explicit cancel,
-artifact retrieval, a real registered Node command, and an MCP-to-v3-kernel-to-Reporter round trip.
+The package test suite includes official MCP client reconnect over Streamable HTTP, subprocess
+`stdio` transport round trips, response-loss retry, explicit cancel, artifact retrieval, a real
+registered Node command, and an MCP-to-v3-kernel-to-Reporter round trip. For a ready-to-run real-Chrome
+MCP server entrypoint, see [`examples/reference-agent`](../../examples/reference-agent/README.md).
 
 ## Packed-consumer conformance
 
