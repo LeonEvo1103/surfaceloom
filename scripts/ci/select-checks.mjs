@@ -62,6 +62,8 @@ const RULES = Object.freeze([
   [/^LICENSE$/iu, TYPESCRIPT],
   // Schemas parsed by scripts/tests/release-contract/strict-json.test.mjs.
   [/^docs\/release\//iu, TYPESCRIPT],
+  // Agent skills and cross-client plugin manifests validated + typechecked by skills-contract.test.mjs.
+  [/^(?:skills|\.(?:claude|cursor|codex)-plugin)\//iu, TYPESCRIPT],
   [/^(?:docs|website)\//iu, NONE],
   [/^(?:README|CONTRIBUTING|SECURITY|AGENTS)\.md$/iu, NONE],
 ]);

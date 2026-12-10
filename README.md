@@ -151,6 +151,21 @@ prerequisites, continue with [Getting started](docs/GETTING_STARTED.md).
 See [Runtime helpers](docs/RUNTIME_HELPERS.md) for reusable bounded observation,
 diagnostic collection, and Playwright v3 configuration.
 
+### Coding agent skills (`Claude Code`, `Cursor`, `Codex`, `Antigravity`)
+
+Install the official repository skills so your coding agent can author
+`AgentObservationProvider` + `defineCaseV3` tests (`surfaceloom-author`) and run
+registered verification Cases over `stdio` or loopback HTTP MCP without holding
+pass/fail authority (`surfaceloom-verify`):
+
+```bash
+npx skills add LeonEvo1103/surfaceloom
+```
+
+Plugin manifests are also included under `.claude-plugin/`, `.cursor-plugin/`,
+and `.codex-plugin/` (for example, `/plugin marketplace add LeonEvo1103/surfaceloom`
+in Claude Code).
+
 ## What SurfaceLoom solves
 
 - Deterministic assertions over Agent run, approval, tool-call, effect,
