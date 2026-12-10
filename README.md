@@ -4,6 +4,7 @@
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![npm](https://img.shields.io/npm/v/@surfaceloom/test?label=%40surfaceloom%2F%2A)](https://www.npmjs.com/package/@surfaceloom/test)
+[![Mentioned in Awesome Testing](https://awesome.re/mentioned-badge.svg)](https://github.com/TheJambo/awesome-testing#ai--llm-testing)
 
 **Open-source AI agent testing for browser and native desktop applications.**
 
