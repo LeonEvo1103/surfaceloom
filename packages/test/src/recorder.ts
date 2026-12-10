@@ -59,7 +59,7 @@ export class ExecutionRecorder {
   }
 
   failure(phase: string, error: unknown): void {
-    if (this.#seenFailures.has(error)) return;
+    if (isSeenFailure(error, this.#seenFailures)) return;
     this.capture(phase, error);
     this.#steps.push(Object.freeze({
       id: this.nextId(phase), title: kernelPhaseTitle(phase), status: "failed", durationMs: 0,
@@ -154,4 +154,26 @@ const kernelPhaseTitles: ReadonlyMap<string, string> = new Map([
 
 export function elapsed(started: number): number {
   return Math.max(0, Math.floor(performance.now() - started));
+}
+
+function isSeenFailure(error: unknown, seen: ReadonlySet<unknown>,
+  visiting = new Set<unknown>(), depth = 0): boolean {
+  if (seen.has(error)) return true;
+  if (depth >= 8 || typeof error !== "object" || error === null || visiting.has(error)) {
+    return false;
+  }
+  let children: unknown[];
+  try {
+    if (!(error instanceof AggregateError) || !Array.isArray(error.errors)) return false;
+    children = [...error.errors];
+  } catch {
+    return false;
+  }
+  if (children.length === 0) return false;
+  visiting.add(error);
+  try {
+    return children.every((item) => isSeenFailure(item, seen, visiting, depth + 1));
+  } finally {
+    visiting.delete(error);
+  }
 }
