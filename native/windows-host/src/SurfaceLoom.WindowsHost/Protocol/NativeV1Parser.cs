@@ -156,8 +156,10 @@ public static partial class NativeV1Parser
 
     private static string ReadHeader(JsonElement root, string expectedType, IReadOnlyCollection<string> fields)
     {
-        RequireOnlyProperties(root, "message", fields, "invalid");
-        var recoverableId = TryReadIdentifier(root, "id") ?? "invalid";
+        var recoverableId = root.ValueKind == JsonValueKind.Object
+            ? TryReadIdentifier(root, "id") ?? "invalid"
+            : "invalid";
+        RequireOnlyProperties(root, "message", fields, recoverableId);
         var protocol = ReadText(root, "protocol", recoverableId);
         if (protocol != NativeV1Protocol.Name)
         {

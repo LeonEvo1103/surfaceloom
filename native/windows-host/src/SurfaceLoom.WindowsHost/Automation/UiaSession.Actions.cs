@@ -66,18 +66,27 @@ public sealed partial class UiaSession
             beforeSnapshotRuntimeId,
             afterSnapshotRuntimeId,
             () => UiaActionExecutor.Perform(checkedElement, request));
-        var postAction = StableElementObservationTransaction.Capture(
-            checkedElement,
-            UiaElementIdentity.ReadRuntimeId,
-            candidate => UiaElementSnapshotter.Create(request.ElementId, candidate),
-            () => UiaActionTargetGuard.ChangedTarget(
-                "The checked action target changed while its post-action state was captured."));
-        if (!rememberedRuntimeId!.SequenceEqual(postAction.RuntimeId))
+        try
         {
-            throw UiaActionTargetGuard.ChangedTarget(
-                "The checked action target changed before its post-action state was returned.");
+            var postAction = StableElementObservationTransaction.Capture(
+                checkedElement,
+                UiaElementIdentity.ReadRuntimeId,
+                candidate => UiaElementSnapshotter.Create(request.ElementId, candidate),
+                () => UiaActionTargetGuard.ChangedTarget(
+                    "The checked action target changed while its post-action state was captured."));
+            return rememberedRuntimeId!.SequenceEqual(postAction.RuntimeId)
+                ? postAction.Snapshot
+                : current;
         }
-        return postAction.Snapshot;
+        catch (ElementNotAvailableException)
+        {
+            return current;
+        }
+        catch (HostOperationException exception) when (
+            exception.Code is "element_stale" or "action_target_changed" or "element_identity_unavailable")
+        {
+            return current;
+        }
     }
 
     private (AutomationElement Element, IReadOnlyList<int> RuntimeId)

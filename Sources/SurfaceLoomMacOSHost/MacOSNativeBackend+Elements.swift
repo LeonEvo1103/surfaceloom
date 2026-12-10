@@ -36,9 +36,19 @@ extension MacOSNativeBackend {
                 } catch let error as NativeHostBackendError where error.code == "element_not_found" {
                     lastNotFound = error
                 }
-                if DispatchTime.now().uptimeNanoseconds >= end { break }
-                let sleepMS = min(spec.pollIntervalMilliseconds, max(context.deadline.remainingMilliseconds(), 1))
-                Thread.sleep(forTimeInterval: Double(sleepMS) / 1_000)
+                let now = DispatchTime.now().uptimeNanoseconds
+                if now >= end { break }
+                let remainingWaitMS = Int((end - now + 999_999) / 1_000_000)
+                let sleepMS = min(
+                    spec.pollIntervalMilliseconds,
+                    min(max(remainingWaitMS, 1), max(context.deadline.remainingMilliseconds(), 1))
+                )
+                var remainingSleepMS = sleepMS
+                while remainingSleepMS > 0, !context.isCancellationRequested, !context.deadline.isExpired() {
+                    let sliceMS = min(remainingSleepMS, 20)
+                    Thread.sleep(forTimeInterval: Double(sliceMS) / 1_000)
+                    remainingSleepMS -= sliceMS
+                }
             } while !context.deadline.isExpired()
             if context.deadline.isExpired() {
                 throw macOSBackendError("deadline_exceeded", .deadline,

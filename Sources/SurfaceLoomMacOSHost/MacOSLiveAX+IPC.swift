@@ -48,6 +48,20 @@ extension MacOSLivePlatform {
         return value as? String
     }
 
+    func optionalDisplayValue(
+        _ attribute: String,
+        _ element: AXUIElement,
+        context: NativeHostExecutionContext
+    ) throws -> String? {
+        guard let value = try optionalAttribute(attribute, element, context: context) else {
+            return nil
+        }
+        if let text = value as? String { return text }
+        if let attributed = value as? NSAttributedString { return attributed.string }
+        if let number = value as? NSNumber { return number.stringValue }
+        return nil
+    }
+
     func requiredString(
         _ attribute: String,
         _ element: AXUIElement,

@@ -37,6 +37,7 @@ public sealed partial class UiaSession : IDisposable
     public AutomationElement Root { get; }
     public SessionOwnership Ownership { get; }
     public SessionSurface Surface { get; }
+    internal bool HadUnconfirmedOwnedExit => ownedProcess?.HadUnconfirmedExit == true;
 
     public static UiaSession Attach(AttachSessionRequest request)
     {

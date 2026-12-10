@@ -12,7 +12,7 @@ final class MacOSLateLaunchTicket: @unchecked Sendable {
     let launchID: String
     private let condition = NSCondition()
     private var state: State = .waiting
-    private let registry: MacOSOwnershipRegistry
+    private weak var registry: MacOSOwnershipRegistry?
     private let cleanup: @Sendable (MacOSApplicationIdentity) -> Bool
 
     init(
@@ -27,7 +27,7 @@ final class MacOSLateLaunchTicket: @unchecked Sendable {
 
     func receive(_ result: Result<MacOSApplicationIdentity, NativeHostBackendError>) {
         if case let .success(application) = result {
-            registry.notePendingIdentity(launchID: launchID, application: application)
+            registry?.notePendingIdentity(launchID: launchID, application: application)
         }
         condition.lock()
         switch state {
@@ -38,7 +38,7 @@ final class MacOSLateLaunchTicket: @unchecked Sendable {
         case .abandoned:
             state = .claimed
             condition.unlock()
-            registry.cleanupLate(launchID: launchID, result: result, cleanup: cleanup)
+            registry?.cleanupLate(launchID: launchID, result: result, cleanup: cleanup)
         case .received, .claimed:
             condition.unlock()
         }
@@ -60,7 +60,7 @@ final class MacOSLateLaunchTicket: @unchecked Sendable {
         guard case let .received(result) = state else { condition.unlock(); return nil }
         state = .claimed
         condition.unlock()
-        registry.claim(launchID: launchID, result: result)
+        registry?.claim(launchID: launchID, result: result)
         return result
     }
 
@@ -73,7 +73,7 @@ final class MacOSLateLaunchTicket: @unchecked Sendable {
         case let .received(result):
             state = .claimed
             condition.unlock()
-            registry.cleanupLate(launchID: launchID, result: result, cleanup: cleanup)
+            registry?.cleanupLate(launchID: launchID, result: result, cleanup: cleanup)
         case .abandoned, .claimed:
             condition.unlock()
         }
@@ -84,6 +84,6 @@ final class MacOSLateLaunchTicket: @unchecked Sendable {
         guard case .waiting = state else { condition.unlock(); return }
         state = .claimed
         condition.unlock()
-        registry.cancelUnsubmitted(launchID: launchID)
+        registry?.cancelUnsubmitted(launchID: launchID)
     }
 }

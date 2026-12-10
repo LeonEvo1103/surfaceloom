@@ -18,12 +18,14 @@ internal static class UiaPollingSearch
                 return matches;
             }
 
-            if (clock.ElapsedMilliseconds >= wait.TimeoutMs)
+            var elapsed = clock.ElapsedMilliseconds;
+            if (elapsed >= wait.TimeoutMs)
             {
                 return Array.Empty<T>();
             }
 
-            Thread.Sleep(wait.PollIntervalMs);
+            var remainingMs = (int)Math.Min(wait.PollIntervalMs, Math.Max(1L, wait.TimeoutMs - elapsed));
+            Thread.Sleep(remainingMs);
         }
     }
 }
