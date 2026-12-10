@@ -79,6 +79,22 @@ test("release schemas under docs still run the TypeScript suite that parses them
   assert.deepEqual(enabled(selectChecks(["docs/release/release-plan.schema.json"])), ["typescript", "framework_p1"]);
 });
 
+test("agent skills and plugin manifests run the TypeScript contract suite", () => {
+  for (const file of [
+    "skills/surfaceloom-author/SKILL.md",
+    "skills/surfaceloom-author/references/browser-approval-template.ts",
+    "skills/surfaceloom-verify/SKILL.md",
+    ".claude-plugin/plugin.json",
+    ".claude-plugin/marketplace.json",
+    ".cursor-plugin/plugin.json",
+    ".codex-plugin/plugin.json",
+  ]) {
+    const selection = selectChecks([file]);
+    assert.deepEqual(enabled(selection), ["typescript", "framework_p1"], file);
+    assert.equal(selection.windows, true, file);
+  }
+});
+
 test("clipboard-transfer changes run only its Windows step", () => {
   // The PowerShell encoding guard runs on every change, so .ps1 files add no heavy check.
   assert.deepEqual(enabled(selectChecks(["scripts/clipboard-transfer/lib/plan.mjs"])), ["clipboard_transfer"]);

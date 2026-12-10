@@ -19,6 +19,12 @@ npm install -D @surfaceloom/test @surfaceloom/browser-playwright playwright-core
 ```
 
 (Add `@surfaceloom/native`, `@surfaceloom/service`, or `@surfaceloom/llm-judge` as needed; native desktop host binaries `surfaceloom-macos-host` and `SurfaceLoom.WindowsHost` currently build from a repository clone.)
+
+Using Claude Code, Cursor, Codex, or Antigravity? Install the repository's type-checked authoring and MCP verification skills (`surfaceloom-author` and `surfaceloom-verify`):
+
+```bash
+npx skills add LeonEvo1103/surfaceloom
+```
 :::
 
 ## 1. Implement `AgentObservationProvider`

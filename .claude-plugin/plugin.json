@@ -1,0 +1,22 @@
+{
+  "name": "surfaceloom",
+  "version": "0.2.0-alpha.1",
+  "description": "Deterministic three-way verification harness skills for AI agents: author CaseSpec + AgentObservationProvider + runCaseV3 tests (surfaceloom-author) and run registered verification Cases over loopback/stdio MCP (surfaceloom-verify).",
+  "author": {
+    "name": "LeonEvo1103",
+    "url": "https://github.com/LeonEvo1103"
+  },
+  "homepage": "https://leonevo1103.github.io/surfaceloom/",
+  "repository": "https://github.com/LeonEvo1103/surfaceloom",
+  "license": "MIT",
+  "keywords": [
+    "ai-agents",
+    "agent-testing",
+    "tool-approval",
+    "playwright",
+    "mcp",
+    "verification-harness",
+    "llm-as-a-judge"
+  ],
+  "skills": "./skills"
+}
