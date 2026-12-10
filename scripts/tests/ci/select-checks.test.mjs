@@ -70,6 +70,9 @@ test("documentation-only changes need no heavy check", () => {
     "README.md",
     "website/index.html",
     ".github/workflows/pages.yml",
+    "glama.json",
+    "Dockerfile",
+    ".dockerignore",
   ]);
   assert.deepEqual(enabled(selection), []);
   assert.equal(selection.windows, false);
