@@ -123,10 +123,15 @@ async function acquire(options: WindowsExecutionGuiGateOptions,
         if (terminal === "released") return Object.freeze({ status: "released" as const });
         if (terminal === "quarantined") return Object.freeze({ status: "unconfirmed" as const,
           reason: "Windows GUI gate remains quarantined." });
-        const receipt = await lease.release();
-        if (receipt.status !== "released") return receipt;
         await retireGateState(place.directory, place.name, state, "released", randomUUID(),
           runtime.beforeRetireRename === undefined ? {} : { beforeRename: runtime.beforeRetireRename });
+        const receipt = await lease.release();
+        if (receipt.status !== "released") {
+          if (await readGateState(place.directory, place.name) === null) {
+            await publishGateState(place.directory, place.name, state).catch(() => undefined);
+          }
+          return receipt;
+        }
         terminal = "released";
         return receipt;
       },
@@ -164,16 +169,19 @@ async function recover(options: WindowsExecutionGuiGateOptions, proof: WindowsEx
       throw new Error("Windows GUI gate cleanup proof predates the quarantine generation.");
     }
     state = observed;
+    await retireGateState(place.directory, place.name, state, "recovered", proof.proofId,
+      runtime.beforeRetireRename === undefined ? {} : { beforeRename: runtime.beforeRetireRename });
   } catch (error) {
     await lease.release().catch(() => undefined);
     throw error;
   }
   const receipt = await lease.release();
   if (receipt.status !== "released") {
+    if (await readGateState(place.directory, place.name) === null) {
+      await publishGateState(place.directory, place.name, state).catch(() => undefined);
+    }
     throw new Error("Windows GUI gate recovery lease release was unconfirmed; quarantine remains.");
   }
-  await retireGateState(place.directory, place.name, state, "recovered", proof.proofId,
-    runtime.beforeRetireRename === undefined ? {} : { beforeRename: runtime.beforeRetireRename });
 }
 
 async function observe(options: WindowsExecutionGuiGateOptions,

@@ -85,6 +85,17 @@ test("Windows own-process probe that never answers yields null at 15 s and is ki
   assert.equal(children[0]!.kills, 1);
 });
 
+test("Windows probe rejects non-numeric output and invalid PIDs without spawning", async () => {
+  const { runtime, children } = fakeRuntime("win32");
+  assert.deepEqual(await observeProcessIdentity(-5, runtime), { status: "unknown" });
+  assert.deepEqual(await observeProcessIdentity(Number.NaN, runtime), { status: "unknown" });
+  assert.equal(children.length, 0);
+
+  const probe = observeProcessIdentity(4242, runtime);
+  children[0]!.answer("unexpected warning text\r\n");
+  assert.deepEqual(await probe, { status: "unknown" });
+});
+
 test("other-process probes and non-Windows own probes keep the regular 2 s budget", async () => {
   const cases = [
     { platform: "win32" as const, command: "powershell.exe",

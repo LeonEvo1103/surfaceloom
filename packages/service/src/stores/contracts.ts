@@ -74,9 +74,16 @@ export interface StoredArtifact {
   readonly data: Uint8Array;
 }
 
+export interface StoredArtifactSlice {
+  readonly artifact: Artifact;
+  readonly data: Uint8Array;
+  readonly totalBytes: number;
+}
+
 export interface ArtifactStore {
   put(request: PutArtifactRequest): Promise<Artifact>;
   get(artifactId: string): Promise<StoredArtifact | undefined>;
+  getSlice?(artifactId: string, offset: number, limit: number): Promise<StoredArtifactSlice | undefined>;
   list(runId: RunId): Promise<readonly Artifact[]>;
 }
 

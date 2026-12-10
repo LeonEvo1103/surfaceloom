@@ -1,3 +1,5 @@
+import { randomUUID } from "node:crypto";
+
 import type { NativeClient, NativeInvocationResult } from "../client/index.js";
 import type { JsonObject, NativeHandle, NativeSessionDescriptor, OperationReceipt } from "../contracts.js";
 import { assertHandleScope } from "../schema.js";
@@ -229,4 +231,3 @@ function requireExecuted(receipt: OperationReceipt | null, operation: string): v
   if (receipt?.outcome !== "executed") throw new WindowsNativeError("invalidResult",
     `Windows ${operation} did not return an executed receipt.`, { operationReceipt: receipt });
 }
-import { randomUUID } from "node:crypto";

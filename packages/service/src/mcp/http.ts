@@ -20,6 +20,9 @@ export async function listenSurfaceLoomMcp(
   options: ListenMcpOptions = {},
 ): Promise<SurfaceLoomMcpHttpServer> {
   const hostname = options.hostname ?? "127.0.0.1";
+  if (hostname !== "127.0.0.1" && hostname !== "::1") {
+    throw new TypeError("hostname must be 127.0.0.1 or ::1.");
+  }
   const port = options.port ?? 0;
   if (!Number.isSafeInteger(port) || port < 0 || port > 65_535) {
     throw new TypeError("port must be 0..65535.");

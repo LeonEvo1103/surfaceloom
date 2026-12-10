@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { readFile, stat, writeFile } from "node:fs/promises";
+import { lstat, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 
 import { importAgentLoop } from "./adapter.js";
@@ -19,8 +19,10 @@ async function main(): Promise<void> {
   let skippedCandidates = 0;
   for (const inputPath of inputPaths) {
     try {
-      const inputInfo = await stat(inputPath);
-      if (!inputInfo.isFile()) throw new Error(`Trace input must be a regular file: ${inputPath}`);
+      const inputInfo = await lstat(inputPath);
+      if (inputInfo.isSymbolicLink() || !inputInfo.isFile()) {
+        throw new Error(`Trace input must be a regular file: ${inputPath}`);
+      }
       if (inputInfo.size > maximumTraceInputBytes) throw new Error(`Trace input exceeds 32 MiB: ${inputPath}`);
       const input = await readFile(inputPath, "utf8");
       traces.push(importAgentLoop(input, {

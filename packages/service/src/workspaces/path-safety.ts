@@ -54,7 +54,7 @@ export async function resolveSourcePath(
 }
 
 export async function ensureSnapshotRoot(snapshotRoot: string): Promise<DirectoryIdentity> {
-  await mkdir(snapshotRoot, { recursive: true });
+  await mkdir(snapshotRoot, { recursive: true, mode: 0o700 });
   await requireDirectoryWithoutSymlink(snapshotRoot, "Workspace snapshot root");
   return captureDirectoryIdentity(await realpath(snapshotRoot), "Workspace snapshot root");
 }
@@ -110,12 +110,15 @@ export async function verifyWorkspacePathIdentities(
 }
 
 export async function rejectTreeSymlinks(root: string): Promise<void> {
-  await walk(root, async (target, kind) => {
+  await walk(root, async (_target, kind) => {
     if (kind === "symlink") {
       throw new WorkspacePreparationError(
         "snapshot-unsafe",
         "Workspace snapshot contains a symbolic link and was rejected.",
       );
+    }
+    if (kind === "other") {
+      throw snapshotUnsafe("Workspace snapshot contains a non-regular filesystem entry and was rejected.");
     }
   });
 }
@@ -178,6 +181,9 @@ async function captureOwnedTree(
     if (kind === "symlink") {
       throw snapshotUnsafe("Workspace snapshot contains a symbolic link and was rejected.");
     }
+    if (kind === "other") {
+      throw snapshotUnsafe("Workspace snapshot contains a non-regular filesystem entry and was rejected.");
+    }
     entries.push({ path: target, kind, mode, device, inode });
   });
   await verifySnapshotDirectoryIdentity(snapshot, snapshotRoot);
@@ -195,9 +201,7 @@ async function verifyTreeEntry(entry: TreeEntryIdentity): Promise<void> {
       { cause: error },
     );
   }
-  const kind = descriptor.isSymbolicLink()
-    ? "symlink"
-    : descriptor.isDirectory() ? "directory" : "file";
+  const kind = classifyDescriptor(descriptor);
   if (kind !== entry.kind || descriptor.dev !== entry.device || descriptor.ino !== entry.inode) {
     throw snapshotUnsafe("Workspace snapshot entry physical identity changed.");
   }
@@ -207,21 +211,27 @@ async function walk(
   root: string,
   visitor: (
     target: string,
-    kind: "directory" | "file" | "symlink",
+    kind: "directory" | "file" | "symlink" | "other",
     mode: number,
     device: bigint,
     inode: bigint,
   ) => Promise<void>,
 ): Promise<void> {
   const descriptor = await lstat(root, { bigint: true });
-  const kind = descriptor.isSymbolicLink()
-    ? "symlink"
-    : descriptor.isDirectory() ? "directory" : "file";
+  const kind = classifyDescriptor(descriptor);
   await visitor(root, kind, Number(descriptor.mode & 0o7777n), descriptor.dev, descriptor.ino);
   if (kind !== "directory") return;
   const entries = await readdir(root);
   entries.sort();
   for (const entry of entries) await walk(path.join(root, entry), visitor);
+}
+
+function classifyDescriptor(descriptor: { isSymbolicLink(): boolean; isDirectory(): boolean; isFile(): boolean }):
+  "directory" | "file" | "symlink" | "other" {
+  if (descriptor.isSymbolicLink()) return "symlink";
+  if (descriptor.isDirectory()) return "directory";
+  if (descriptor.isFile()) return "file";
+  return "other";
 }
 
 async function requireDirectoryWithoutSymlink(target: string, label: string): Promise<void> {

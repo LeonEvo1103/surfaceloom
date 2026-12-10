@@ -168,6 +168,7 @@ function errorCode(error: unknown): unknown {
 
 function probeProcessIdentity(pid: number, budgetMs: number,
   runtime: ProcessIdentityRuntime): Promise<ProcessIdentityObservation> {
+  if (!Number.isSafeInteger(pid) || pid <= 0) return Promise.resolve({ status: "unknown" });
   if (runtime.platform === "linux") return observeLinuxProcessIdentity(pid, runtime);
   if (runtime.platform === "darwin") {
     return commandMarker({ command: "/bin/ps", args: ["-p", String(pid), "-o", "lstart="],
@@ -179,7 +180,7 @@ function probeProcessIdentity(pid: number, budgetMs: number,
     const script = `(Get-Process -Id ${pid} -ErrorAction Stop).StartTime.ToUniversalTime().Ticks`;
     return commandMarker({ command: "powershell.exe",
       args: ["-NoProfile", "-NonInteractive", "-Command", script],
-      marker: (answer) => `win32:${answer}` }, pid, budgetMs, runtime);
+      marker: (answer) => /^\d+$/u.test(answer) ? `win32:${answer}` : null }, pid, budgetMs, runtime);
   }
   return Promise.resolve({ status: "unknown" });
 }

@@ -47,11 +47,11 @@ export function redactReportText(value: string): string {
   redacted = redacted
     .replace(/\/Users\/[^/\s]+/g, "$USER_HOME")
     .replace(/\/home\/[^/\s]+/g, "$USER_HOME")
-    .replace(/[A-Za-z]:\\Users\\[^\\\s]+/gi, "%USERPROFILE%");
+    .replace(/[A-Za-z]:[\\/]Users[\\/][^\\/\s"']+/gi, "%USERPROFILE%");
   const currentHome = os.homedir().replace(/[\\/]+$/u, "");
-  return currentHome.length <= 1
-    ? redacted
-    : redacted.split(currentHome).join("$USER_HOME");
+  if (currentHome.length <= 1) return redacted;
+  const escapedHome = currentHome.replace(/[.*+?^${}()|[\]\\]/gu, "\\$&").replace(/\\\\|\\\//gu, "[\\\\/]");
+  return redacted.replace(new RegExp(escapedHome, process.platform === "win32" ? "giu" : "gu"), "$USER_HOME");
 }
 
 function redactAssignments(value: string): string {

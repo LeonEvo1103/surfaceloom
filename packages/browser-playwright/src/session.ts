@@ -16,6 +16,7 @@ import { invokeSurfaceAction } from "./v3-session-operations.js";
 export class PlaywrightBrowserSession implements BrowserSession {
   public readonly engine: BrowserEngine;
   private closed = false;
+  private closePromise: Promise<void> | undefined;
   private readonly observations: SessionObservations;
   private readonly artifacts: SessionArtifacts;
 
@@ -139,11 +140,16 @@ export class PlaywrightBrowserSession implements BrowserSession {
     return invokeSurfaceAction(this.page, action, call, () => this.requireOpen());
   }
 
-  public async close(): Promise<void> {
-    if (this.closed) return;
+  public close(): Promise<void> {
+    if (this.closePromise !== undefined) return this.closePromise;
     // Detach before the page and context go away, so no listener outlives the session.
     this.observations.stopAll();
     this.closed = true;
+    this.closePromise = this.closeOnce();
+    return this.closePromise;
+  }
+
+  private async closeOnce(): Promise<void> {
     // Context is owned by the browser, so closing both concurrently races the
     // parent teardown against Target.disposeBrowserContext in real Chromium.
     // Keep the child-before-parent order, while still attempting the parent if
