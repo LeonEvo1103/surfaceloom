@@ -57,4 +57,4 @@ Copy and adapt `references/browser-approval-template.ts`:
 Run the Case via `runCaseV3(myCase, options)`:
 - `result.exitCode === 0` means every criterion passed and `ResourceScope.close()` cleanup succeeded: `result.failureOrigin === null`, `result.cleanup.status === "passed"`, and `!result.cleanup.tainted`. `complete.json` is published alongside `report.json`, `index.html`, and failure-first `ai-review.md`.
 - `result.exitCode === 1` means execution and `ResourceScope.close()` settled with a failure. Inspect `result.failureOrigin`: `"business"` for criterion/Judge non-pass, `"insufficient"` for Judge insufficiency, or `"infrastructure"`. Inspect `result.cleanup` too: unconfirmed resource cleanup sets `cleanup.tainted === true` / `cleanup.status === "failed"`.
-- Thrown `RunCaseV3Error` (with no `complete.json`) indicates preflight/plan/policy rejection or an unrecoverable runner/publication failure.
+- Plan/policy preflight rejections throw `ExecutionPolicyError`; invalid run options throw `Error`/`TypeError`. `RunCaseV3Error` wraps unrecoverable post-execution runner/surface/evidence/publication failures. In all thrown cases, no `complete.json` is published.

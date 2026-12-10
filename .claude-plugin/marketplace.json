@@ -1,9 +1,11 @@
 {
   "name": "surfaceloom",
-  "description": "Official SurfaceLoom agent skills for authoring deterministic AI agent tool-approval tests and running MCP verification harnesses.",
   "owner": {
-    "name": "LeonEvo1103",
-    "url": "https://github.com/LeonEvo1103"
+    "name": "LeonEvo1103"
+  },
+  "metadata": {
+    "description": "Official SurfaceLoom agent skills for authoring deterministic AI agent tool-approval tests and running MCP verification harnesses.",
+    "version": "0.2.0-alpha.1"
   },
   "plugins": [
     {

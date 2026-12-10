@@ -152,9 +152,9 @@ export function createDenyEmailCase(spec: CaseSpec, agentUrl: string) {
       await page.perform({ kind: "click", locator: { kind: "testId", key: "draft.send", value: "draft.send" } });
       await page.perform({ kind: "waitVisible", locator: { kind: "testId", key: "approval.deny", value: "approval.deny" } });
 
-      const runId = String(await page.perform({ kind: "readText", locator: { kind: "testId", key: "run.id", value: "run.id" } }));
-      const callId = String(await page.perform({ kind: "readText", locator: { kind: "testId", key: "call.id", value: "call.id" } }));
-      const run = provider.bind(runId.trim(), callId.trim());
+      const runId = String(await page.perform({ kind: "readText", locator: { kind: "testId", key: "run.id", value: "run.id" } })).trim();
+      const callId = String(await page.perform({ kind: "readText", locator: { kind: "testId", key: "call.id", value: "call.id" } })).trim();
+      const run = provider.bind(runId, callId);
       const barrier = { kind: "barrier" as const, id: `run-settled:${run.runId}` };
 
       await context.criterion("approval-requested", () =>

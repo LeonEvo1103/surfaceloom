@@ -96,6 +96,9 @@ async function typecheckTemplateSource(sourceText) {
         types: ["node"],
         typeRoots: [path.join(repoRoot, "packages/test/node_modules/@types")],
         paths: {
+          "@surfaceloom/native/*": [path.join(repoRoot, "packages/native/dist/*/index.d.ts")],
+          "@surfaceloom/service": [path.join(repoRoot, "packages/service/dist/index.d.ts")],
+          "@surfaceloom/service/*": [path.join(repoRoot, "packages/service/dist/*/index.d.ts")],
           "@surfaceloom/core": [path.join(repoRoot, "packages/core/dist/index.d.ts")],
           "@surfaceloom/reporter": [path.join(repoRoot, "packages/reporter/dist/index.d.ts")],
           "@surfaceloom/llm-judge": [path.join(repoRoot, "packages/llm-judge/dist/index.d.ts")],
@@ -174,6 +177,9 @@ test("cross-client plugin manifests are strict JSON aligned with repository vers
   const marketplacePath = path.join(repoRoot, ".claude-plugin/marketplace.json");
   assert.equal((await lstat(marketplacePath)).isSymbolicLink(), false);
   const marketplace = parseStrictJson(await readFile(marketplacePath, "utf8"));
+  assert.deepEqual(Object.keys(marketplace).sort(), ["metadata", "name", "owner", "plugins"]);
+  assert.deepEqual(Object.keys(marketplace.owner), ["name"]);
+  assert.equal(marketplace.metadata.version, expectedVersion);
   assert.equal(marketplace.name, "surfaceloom");
   assert.equal(Array.isArray(marketplace.plugins), true);
   assert.equal(marketplace.plugins.length, 1);
@@ -203,12 +209,13 @@ test("template typecheck rejects drifted @surfaceloom/* API identifiers", async 
   await assert.rejects(() => typecheckTemplateSource(drifted));
 });
 
-test("API import map runtime exports exist in built packages", async () => {
+test("API import map runtime and type exports exist in built packages", async () => {
   const markdown = await readFile(path.join(skillsRoot, "surfaceloom-author/references/api-cheatsheet.md"), "utf8");
   const section = markdown.split("## Package Import Map")[1].split("\n## ")[0];
   let module;
   let packageName;
   let checked = 0;
+  const typeImports = [];
   for (const line of section.split("\n")) {
     const heading = /^- \*\*`(@surfaceloom\/[^`]+)`/u.exec(line);
     if (heading) {
@@ -218,7 +225,10 @@ test("API import map runtime exports exist in built packages", async () => {
       const pkg = JSON.parse(await readFile(path.join(directory, "package.json"), "utf8"));
       const entry = pkg.exports[subpath.length ? `./${subpath.join("/")}` : "."].import;
       module = await import(pathToFileURL(path.join(directory, entry)).href);
-    } else if (line.trimStart().startsWith("- ") && !line.trimStart().startsWith("- Types:")) {
+    } else if (line.trimStart().startsWith("- Types:")) {
+      const typeSymbols = [...line.matchAll(/`(\w+)`/gu)].map(([, symbol]) => symbol);
+      typeImports.push([packageName, typeSymbols]);
+    } else if (line.trimStart().startsWith("- ")) {
       for (const [, symbol] of line.matchAll(/`(\w+)`/gu)) {
         assert.ok(Object.hasOwn(module, symbol), `${packageName}: ${symbol}`);
         checked++;
@@ -226,4 +236,8 @@ test("API import map runtime exports exist in built packages", async () => {
     }
   }
   assert.ok(checked > 0);
+  assert.ok(typeImports.length > 0);
+  const source = typeImports.map(([name, symbols]) => `import type { ${symbols.join(", ")} } from "${name}";`).join("\n");
+  await typecheckTemplateSource(source);
+  await assert.rejects(() => typecheckTemplateSource(source.replace("CaseSpec", "RenamedCaseSpec")));
 });
