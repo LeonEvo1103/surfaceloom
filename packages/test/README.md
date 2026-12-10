@@ -256,7 +256,7 @@ in-process 异步任务会明确返回 `unconfirmed + tainted`。同步死循环
 
 ## 本地验证与打包
 
-此包暂为 `private`，使用 `file:../core`、`file:../llm-judge` 和 `file:../reporter`。先由仓库集成流程顺序构建上游依赖，再运行下列 scoped 命令。本包的 `build`/`test` 不会重新构建依赖，避免并行写入共享 dist。
+本包已通过 `scripts/release/pack-npm-candidates.mjs` 发布实验性 npm 包 `@surfaceloom/test@0.1.0-alpha.1`（外部项目可直接 `npm install @surfaceloom/test`）；源码树内的 `package.json` 仍保留 `"private": true` 与 `file:../core`、`file:../llm-judge`、`file:../reporter` 以保证仓库 CI 封闭验证本地源码。先由仓库集成流程顺序构建上游依赖，再运行下列 scoped 命令。本包的 `build`/`test` 不会重新构建依赖，避免并行写入共享 dist。
 
 ```bash
 npm --prefix packages/test ci
@@ -265,4 +265,4 @@ npm --prefix packages/test test
 ```
 
 build 复用仓库清理与许可证脚本，只写本包 `dist`，并将根 MIT LICENSE 复制到 `dist/LICENSE`。
-发布内容限于 dist 与 npm 自动包含的 README/package.json；独立安装与取消 `file:` 依赖属于 P4。
+发布候选由 `scripts/release/pack-npm-candidates.mjs` 在仓外生成无 `file:` 的公开包并执行 `scanArtifact` 递归扫描。

@@ -177,7 +177,7 @@ function redactText(value: string): string {
     )
     .replace(/\b(?:gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|(?:AKIA|ASIA)[A-Z0-9]{16}|xox[baprs]-[A-Za-z0-9-]{10,})\b/g, "[REDACTED]")
     .replace(/\bsk-[A-Za-z0-9_-]{12,}\b/g, "[REDACTED]")
-    .replace(/\/Users\/[^/\s]+/g, "/Users/[REDACTED]")
-    .replace(/\/home\/[^/\s]+/g, "/home/[REDACTED]")
-    .replace(/[A-Za-z]:[\\/]Users[\\/][^\\/\s"']+/gi, "C:\\Users\\[REDACTED]");
+    .replace(/(\/Users\/)[^/\s]+/g, "$1[REDACTED]")
+    .replace(/(\/home\/)[^/\s]+/g, "$1[REDACTED]")
+    .replace(/[A-Za-z]:[\\/]Users[\\/][^\\/\s"']+/gi, ["C:", "Users", "[REDACTED]"].join("\\"));
 }

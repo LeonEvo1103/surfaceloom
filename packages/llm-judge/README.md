@@ -18,24 +18,19 @@ and cancellation signal, disable SDK retries, record bounded provider metadata,
 and map authentication, rate-limit, server, and malformed-response failures to
 explicit non-passing outcomes.
 
-The SDKs are optional peer dependencies. This package is not published to npm
-yet. Build and pack the current checkout first:
+The SDKs are optional peer dependencies. Experimental alpha releases
+(`@surfaceloom/llm-judge@0.1.0-alpha.1`) are published on npm—install the package
+together with only the SDK needed by your consumer:
 
 ```bash
-git clone https://github.com/LeonEvo1103/surfaceloom.git
-cd surfaceloom
-npm ci --prefix packages/llm-judge
-npm run --prefix packages/llm-judge build
-npm pack ./packages/llm-judge --pack-destination /tmp
-```
-
-Then install the generated tarball and only the SDK needed by the consumer:
-
-```bash
-npm install /tmp/surfaceloom-llm-judge-0.1.0.tgz openai
+npm install @surfaceloom/llm-judge openai
 # or
-npm install /tmp/surfaceloom-llm-judge-0.1.0.tgz @anthropic-ai/sdk
+npm install @surfaceloom/llm-judge @anthropic-ai/sdk
 ```
+
+To test unreleased repository changes from a local checkout instead, run
+`npm ci --prefix packages/llm-judge && npm run --prefix packages/llm-judge build && npm pack ./packages/llm-judge --pack-destination /tmp`
+and install the generated `.tgz` archive.
 
 ## OpenAI or a Responses-compatible gateway
 

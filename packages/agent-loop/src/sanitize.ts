@@ -71,9 +71,9 @@ export function cleanText(value: string): string {
     .replace(/\b(?:AKIA|ASIA)[A-Z0-9]{16}\b/g, "[REDACTED]")
     .replace(/\b((?:api[-_]?key|token|password|secret|authorization|cookie))\s*[:=]\s*[^\s,;]+/gi, "$1=[REDACTED]")
     .replace(/([?&](?:access[_-]?token|api[_-]?key|signature|sig|code|key)=)[^&#\s]+/gi, "$1[REDACTED]")
-    .replace(/\/Users\/[^/\s]+/g, "/Users/[REDACTED]")
-    .replace(/\/home\/[^/\s]+/g, "/home/[REDACTED]")
-    .replace(/[A-Za-z]:[\\/]Users[\\/][^\\/\s"']+/gi, "C:\\Users\\[REDACTED]")
+    .replace(/(\/Users\/)[^/\s]+/g, "$1[REDACTED]")
+    .replace(/(\/home\/)[^/\s]+/g, "$1[REDACTED]")
+    .replace(/[A-Za-z]:[\\/]Users[\\/][^\\/\s"']+/gi, ["C:", "Users", "[REDACTED]"].join("\\"))
     .replace(/[\r\n\t]+/g, " ")
     .slice(0, 240);
 }

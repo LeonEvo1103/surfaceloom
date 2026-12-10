@@ -1,6 +1,6 @@
 {
   "name": "@surfaceloom/agent-loop",
-  "version": "0.1.0",
+  "version": "0.1.0-alpha.1",
   "license": "MIT",
   "private": true,
   "repository": {
@@ -34,7 +34,7 @@
     "test": "npm run build && node ../../scripts/run-typescript-package-tests.mjs && node ../../scripts/test-agent-loop-external-adapter.mjs"
   },
   "peerDependencies": {
-    "@surfaceloom/core": "0.1.0"
+    "@surfaceloom/core": "0.1.0-alpha.1"
   },
   "devDependencies": {
     "@surfaceloom/core": "file:../core",
