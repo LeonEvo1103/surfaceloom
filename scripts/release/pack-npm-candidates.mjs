@@ -1,7 +1,16 @@
 #!/usr/bin/env node
 
 import { execFileSync } from "node:child_process";
-import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import {
+  cpSync,
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  realpathSync,
+  statSync,
+  writeFileSync,
+} from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -62,6 +71,45 @@ export function buildThirdPartyNotices(repositoryRoot) {
   return noticeBytes;
 }
 
+// Resolve symlinks through the nearest existing ancestor so aliases such as /tmp and
+// /private/tmp compare equal even when the output directory does not exist yet.
+function canonicalPath(candidate) {
+  const missingSegments = [];
+  let existing = candidate;
+  while (!existsSync(existing)) {
+    const parent = path.dirname(existing);
+    if (parent === existing) return candidate;
+    missingSegments.unshift(path.basename(existing));
+    existing = parent;
+  }
+  return path.join(realpathSync.native(existing), ...missingSegments);
+}
+
+function isSameOrInside(parent, child) {
+  const relative = path.relative(parent, child);
+  return !(relative === ".." || relative.startsWith(`..${path.sep}`) || path.isAbsolute(relative));
+}
+
+// The output directory is never cleared: a caller-supplied path is only accepted when it is
+// absent or empty, and it may not overlap the repository in either direction.
+function assertSafeOutputDirectory(repositoryRoot, outputDirectory) {
+  const root = canonicalPath(repositoryRoot);
+  const output = canonicalPath(outputDirectory);
+  if (isSameOrInside(root, output) || isSameOrInside(output, root)) {
+    fail(
+      "unsafeOutputDirectory",
+      "Candidate outputDirectory must not be the repository root, inside it, or one of its ancestors.",
+    );
+  }
+  if (!existsSync(output)) return;
+  if (!statSync(output).isDirectory() || readdirSync(output).length > 0) {
+    fail(
+      "unsafeOutputDirectory",
+      "Candidate outputDirectory must be absent or an empty directory; it is never cleared automatically.",
+    );
+  }
+}
+
 export function packNpmCandidates({
   repositoryRoot,
   outputDirectory,
@@ -71,13 +119,10 @@ export function packNpmCandidates({
   const version = string(releaseVersion, "releaseVersion", strictSemverPattern);
   const resolvedRoot = path.resolve(repositoryRoot);
   const resolvedOutput = path.resolve(outputDirectory);
-  if (resolvedOutput === resolvedRoot || resolvedOutput.startsWith(`${resolvedRoot}${path.sep}`)) {
-    fail("unsafeOutputDirectory", "Candidate outputDirectory must stay outside the repository root.");
-  }
+  assertSafeOutputDirectory(resolvedRoot, resolvedOutput);
 
   const stageRoot = path.join(resolvedOutput, "stage");
   const packRoot = path.join(resolvedOutput, "packs");
-  rmSync(resolvedOutput, { recursive: true, force: true });
   mkdirSync(stageRoot, { recursive: true });
   mkdirSync(packRoot, { recursive: true });
 
