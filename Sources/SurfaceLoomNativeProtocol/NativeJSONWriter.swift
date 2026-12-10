@@ -24,7 +24,15 @@ enum NativeJSONWriter {
             guard value.isFinite else {
                 throw NativeProtocolError(code: "invalid_message", message: "JSON numbers must be finite.")
             }
-            output += String(value)
+            if value == 0 {
+                output += "0"
+            } else if value.rounded(.towardZero) == value,
+                      value >= -9_007_199_254_740_991.0,
+                      value <= 9_007_199_254_740_991.0 {
+                output += String(Int64(value))
+            } else {
+                output += String(value)
+            }
         case let .string(value):
             appendString(value, to: &output)
         case let .array(values):

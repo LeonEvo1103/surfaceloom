@@ -53,6 +53,7 @@ public sealed class NdjsonHost
             TaskCreationOptions.LongRunning,
             TaskScheduler.Default);
 
+        var outputBroken = false;
         try
         {
             foreach (var item in inbound.GetConsumingEnumerable())
@@ -61,23 +62,32 @@ public sealed class NdjsonHost
                 {
                     break;
                 }
-                switch (item)
+                try
                 {
-                    case LegacyItem legacyItem:
-                        WriteLegacyResponse(HandleLegacyLine(legacy, legacyItem.Line));
-                        break;
-                    case NativeItem nativeItem:
-                        WriteNativeResponse(native, nativeItem.Prepared);
-                        break;
-                    case NativeResponseItem responseItem:
-                        WriteNativeFrame(NativeV1OutboundSerializer.Serialize(responseItem.Response));
-                        break;
-                    default:
-                        throw new InvalidOperationException("Unknown inbound host item.");
+                    switch (item)
+                    {
+                        case LegacyItem legacyItem:
+                            WriteLegacyResponse(HandleLegacyLine(legacy, legacyItem.Line));
+                            break;
+                        case NativeItem nativeItem:
+                            WriteNativeResponse(native, nativeItem.Prepared);
+                            break;
+                        case NativeResponseItem responseItem:
+                            WriteNativeFrame(NativeV1OutboundSerializer.Serialize(responseItem.Response));
+                            break;
+                        default:
+                            throw new InvalidOperationException("Unknown inbound host item.");
+                    }
+                }
+                catch (Exception exception) when (exception is IOException or ObjectDisposedException)
+                {
+                    outputBroken = true;
+                    CompleteAdding(inbound);
+                    break;
                 }
             }
 
-            if (!cancellationToken.IsCancellationRequested)
+            if (!cancellationToken.IsCancellationRequested && !outputBroken)
             {
                 reader.GetAwaiter().GetResult();
             }
@@ -85,10 +95,10 @@ public sealed class NdjsonHost
             {
                 WriteSafeDiagnostic("Native input reader did not acknowledge cancellation; it was detached after input closure.");
             }
-            return 0;
         }
         finally
         {
+            CompleteAdding(inbound);
             while (inbound.TryTake(out var item))
             {
                 if (item is NativeItem nativeItem)
@@ -97,6 +107,10 @@ public sealed class NdjsonHost
                 }
             }
         }
+
+        native.Dispose();
+        legacy.Dispose();
+        return (outputBroken || legacy.HadUnconfirmedOwnedExit || native.HadUnconfirmedCleanup) ? 1 : 0;
     }
 
     private void WakeForShutdown(BlockingCollection<InboundItem> inbound)
@@ -362,10 +376,17 @@ public sealed class NdjsonHost
 
     private void WriteSafeDiagnostic(string message)
     {
-        lock (diagnostics)
+        try
         {
-            diagnostics.WriteLine(message);
-            diagnostics.Flush();
+            lock (diagnostics)
+            {
+                diagnostics.WriteLine(message);
+                diagnostics.Flush();
+            }
+        }
+        catch (Exception exception) when (exception is IOException or ObjectDisposedException)
+        {
+            // Ignore broken stderr pipe during shutdown, matching macOS NativeStdioHost.
         }
     }
 

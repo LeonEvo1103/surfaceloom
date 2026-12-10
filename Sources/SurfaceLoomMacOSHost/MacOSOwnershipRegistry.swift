@@ -169,6 +169,7 @@ final class MacOSOwnershipRegistry: @unchecked Sendable {
             let protected = sessions.values.contains { $0.application == application }
                 || unresolved.contains { $0.key != launchID && $0.value == application }
                 || protectedConflicts.contains { $0.key != launchID && $0.value == application }
+                || pendingIdentities.contains { $0.key != launchID && $0.value == application }
             guard !protected else {
                 unresolved.removeValue(forKey: launchID)
                 protectedConflicts[launchID] = application
@@ -206,6 +207,8 @@ final class MacOSOwnershipRegistry: @unchecked Sendable {
             let protectedUnresolved = unresolved.contains {
                 $0.key != launchID && $0.value == application
             } || protectedConflicts.contains {
+                $0.key != launchID && $0.value == application
+            } || pendingIdentities.contains {
                 $0.key != launchID && $0.value == application
             }
             guard !protectedSession, !protectedUnresolved else {
@@ -255,10 +258,13 @@ final class MacOSOwnershipRegistry: @unchecked Sendable {
         tickets.forEach { $0.abandon() }
     }
 
-    func waitForPendingReceivers() {
-        // Each wait is bounded so the main run loop remains serviceable. The host
-        // intentionally stays alive until every submitted launch receiver is terminal.
-        while pendingLaunchCount() > 0 {
+    func waitForPendingReceivers(timeoutMilliseconds: Int = 5_000) {
+        // Each wait is bounded so the main run loop remains serviceable and a dropped
+        // callback cannot hang shutdown indefinitely; any remaining pending entry leaves
+        // hasIncompleteResponsibility() true so the host exits non-zero.
+        let deadline = DispatchTime.now().uptimeNanoseconds
+            + UInt64(max(timeoutMilliseconds, 0)) * 1_000_000
+        while pendingLaunchCount() > 0, DispatchTime.now().uptimeNanoseconds < deadline {
             Thread.sleep(forTimeInterval: 0.02)
         }
     }

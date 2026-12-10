@@ -25,6 +25,7 @@ public struct MacOSEvidenceManifest: Equatable {
 public final class MacOSActionEvidence {
 	public static let sharedLock = NSLock()
 	private static var installed: MacOSActionEvidence?
+	private let instanceLock = NSLock()
 	private let directory: URL
 	private let permission: () -> Bool
 	private let capturer: MacOSWindowCapturing
@@ -69,24 +70,35 @@ public final class MacOSActionEvidence {
 	public func finalize(outcome: String) throws -> MacOSEvidenceManifest {
 		try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
 		let keepImages = outcome == "failed" || outcome == "timeout"
+		let snapshot: (events: [[String: String]], paths: Set<URL>, status: String, artifacts: [MacOSEvidenceArtifact])
+		instanceLock.lock()
 		if !keepImages {
-			for path in capturedPaths {
-				try FileManager.default.removeItem(at: path)
-			}
+			let toRemove = capturedPaths
 			capturedPaths.removeAll()
+			let currentEvents = events
+			let currentStatus = overallStatusLocked
+			let currentArtifacts = artifactsLocked(keepImages: false)
+			instanceLock.unlock()
+			for path in toRemove {
+				try? FileManager.default.removeItem(at: path)
+			}
+			snapshot = (currentEvents, [], currentStatus, currentArtifacts)
+		} else {
+			snapshot = (events, capturedPaths, overallStatusLocked, artifactsLocked(keepImages: true))
+			instanceLock.unlock()
 		}
-		let lines = events.map { event -> String in
+		let lines = snapshot.events.map { event -> String in
 			let data = try? JSONSerialization.data(withJSONObject: event, options: [.sortedKeys])
 			return String(data: data ?? Data("{}".utf8), encoding: .utf8) ?? "{}"
 		}
 		try (lines.joined(separator: "\n") + (lines.isEmpty ? "" : "\n")).write(
 			to: directory.appendingPathComponent("trace.jsonl"), atomically: true, encoding: .utf8)
-		let payload = try JSONSerialization.data(withJSONObject: ["events": events], options: [.prettyPrinted, .sortedKeys])
+		let payload = try JSONSerialization.data(withJSONObject: ["events": snapshot.events], options: [.prettyPrinted, .sortedKeys])
 		try payload.write(to: directory.appendingPathComponent("manifest.json"), options: .atomic)
-		return MacOSEvidenceManifest(artifacts: artifacts(keepImages: keepImages), captureStatus: overallStatus)
+		return MacOSEvidenceManifest(artifacts: snapshot.artifacts, captureStatus: snapshot.status)
 	}
 
-	private var overallStatus: String {
+	private var overallStatusLocked: String {
 		let statuses = events.flatMap { [$0["before"], $0["after"]] }.compactMap { $0 }
 		if statuses.isEmpty { return "captured" }
 		if statuses.allSatisfy({ $0 == "unsupported" }) { return "unsupported" }
@@ -94,30 +106,40 @@ public final class MacOSActionEvidence {
 		return "captured"
 	}
 
-	private func artifacts(keepImages: Bool) -> [MacOSEvidenceArtifact] {
+	private func artifactsLocked(keepImages: Bool) -> [MacOSEvidenceArtifact] {
 		let folder = directory.lastPathComponent
-		var items = [MacOSEvidenceArtifact(id: "trace", kind: "trace", phase: "trace", path: "\(folder)/trace.jsonl", captureStatus: events.isEmpty ? "captured" : overallStatus, sensitive: true)]
+		var items = [MacOSEvidenceArtifact(id: "trace", kind: "trace", phase: "trace", path: "\(folder)/trace.jsonl", captureStatus: events.isEmpty ? "captured" : overallStatusLocked, sensitive: true)]
 		guard keepImages else { return items }
 		for event in events {
 			guard let sequence = event["sequence"] else { continue }
-			for phase in ["before", "after"] {
-				items.append(MacOSEvidenceArtifact(id: "\(sequence)-\(phase)", kind: "screenshot", phase: phase, path: "\(folder)/\(sequence)-\(phase).png", captureStatus: event[phase] ?? "captureFailed", sensitive: true))
+			for phase in ["before", "after"] where event[phase] == "captured" {
+				items.append(MacOSEvidenceArtifact(id: "\(sequence)-\(phase)", kind: "screenshot", phase: phase, path: "\(folder)/\(sequence)-\(phase).png", captureStatus: "captured", sensitive: true))
 			}
 		}
 		return items
 	}
 
 	private func open(action: String, target: String, pid: pid_t) -> Int {
-		sequence += 1
-		events.append(["sequence": String(sequence), "action": action, "target": sanitized(target), "startedAt": timestamp(), "before": capture(sequence: sequence, phase: "before", pid: pid), "result": "started"])
-		return sequence
+		let currentSequence: Int = instanceLock.withLock {
+			sequence += 1
+			return sequence
+		}
+		let beforeStatus = capture(sequence: currentSequence, phase: "before", pid: pid)
+		instanceLock.withLock {
+			events.append(["sequence": String(currentSequence), "action": action, "target": sanitized(target), "startedAt": timestamp(), "before": beforeStatus, "result": "started"])
+		}
+		return currentSequence
 	}
 
 	private func close(_ sequence: Int?, result: String, pid: pid_t) {
-		guard let sequence, let index = events.firstIndex(where: { $0["sequence"] == String(sequence) }) else { return }
-		events[index]["after"] = capture(sequence: sequence, phase: "after", pid: pid)
-		events[index]["endedAt"] = timestamp()
-		events[index]["result"] = result
+		guard let sequence else { return }
+		let afterStatus = capture(sequence: sequence, phase: "after", pid: pid)
+		instanceLock.withLock {
+			guard let index = events.firstIndex(where: { $0["sequence"] == String(sequence) }) else { return }
+			events[index]["after"] = afterStatus
+			events[index]["endedAt"] = timestamp()
+			events[index]["result"] = result
+		}
 	}
 
 	private func capture(sequence: Int, phase: String, pid: pid_t) -> String {
@@ -128,7 +150,7 @@ public final class MacOSActionEvidence {
 			try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
 			let path = directory.appendingPathComponent("\(sequence)-\(phase).png")
 			try data.write(to: path, options: .withoutOverwriting)
-			capturedPaths.insert(path)
+			_ = instanceLock.withLock { capturedPaths.insert(path) }
 			return "captured"
 		} catch { return "captureFailed" }
 	}

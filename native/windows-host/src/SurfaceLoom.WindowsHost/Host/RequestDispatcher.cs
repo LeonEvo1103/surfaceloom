@@ -9,6 +9,8 @@ public sealed class RequestDispatcher : IDisposable
     private readonly Dictionary<string, UiaSession> sessions = new(StringComparer.Ordinal);
     private bool disposed;
 
+    internal bool HadUnconfirmedOwnedExit { get; private set; }
+
     public object Dispatch(RpcRequest request)
     {
         ObjectDisposedException.ThrowIf(disposed, this);
@@ -49,9 +51,27 @@ public sealed class RequestDispatcher : IDisposable
         foreach (var session in sessions.Values)
         {
             session.Dispose();
+            if (session.HadUnconfirmedOwnedExit)
+            {
+                HadUnconfirmedOwnedExit = true;
+            }
         }
 
         sessions.Clear();
+    }
+
+    internal void AbortSessionBestEffort(string sessionId)
+    {
+        if (!sessions.Remove(sessionId, out var session))
+        {
+            return;
+        }
+
+        session.Dispose();
+        if (session.HadUnconfirmedOwnedExit)
+        {
+            HadUnconfirmedOwnedExit = true;
+        }
     }
 
     private static HandshakeResult CreateHandshake() => new(

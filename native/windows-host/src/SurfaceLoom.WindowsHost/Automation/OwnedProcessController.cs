@@ -11,6 +11,8 @@ public sealed class OwnedProcessController : IDisposable
     private readonly Process process;
     private bool disposed;
 
+    public bool HadUnconfirmedExit { get; private set; }
+
     private OwnedProcessController(Process process)
     {
         this.process = process;
@@ -172,15 +174,32 @@ public sealed class OwnedProcessController : IDisposable
         disposed = true;
         try
         {
+            process.Refresh();
             if (!process.HasExited)
             {
                 process.Kill(entireProcessTree: true);
-                process.WaitForExit(5_000);
+                if (!process.WaitForExit(5_000))
+                {
+                    process.Refresh();
+                    HadUnconfirmedExit = !process.HasExited;
+                }
             }
         }
-        catch (Exception exception) when (exception is InvalidOperationException or Win32Exception)
+        catch (InvalidOperationException)
         {
-            // Best-effort cleanup for a process this host owns; callers receive errors from explicit operations.
+            // Process handle was never started or has already exited.
+        }
+        catch (Win32Exception)
+        {
+            try
+            {
+                process.Refresh();
+                HadUnconfirmedExit = !process.HasExited;
+            }
+            catch (InvalidOperationException)
+            {
+                HadUnconfirmedExit = false;
+            }
         }
         finally
         {
@@ -197,12 +216,27 @@ public sealed class OwnedProcessController : IDisposable
         var matches = Process.GetProcessesByName(processName);
         try
         {
-            if (matches.Length > 0)
+            var conflictingIds = new List<int>();
+            foreach (var match in matches)
+            {
+                var identity = WindowsProcessIdentityReader.Read(match.Id);
+                if (identity.Failure == WindowsProcessIdentityReadFailure.ProcessUnavailable)
+                {
+                    continue;
+                }
+                if (identity.Succeeded &&
+                    !string.Equals(identity.Identity!.ExecutablePath, executablePath, StringComparison.OrdinalIgnoreCase))
+                {
+                    continue;
+                }
+                conflictingIds.Add(match.Id);
+            }
+            if (conflictingIds.Count > 0)
             {
                 throw new HostOperationException(
                     "target_already_running",
-                    $"Refusing to launch '{executablePath}' while a same-name target is already running.",
-                    new { processName, processIds = matches.Select(match => match.Id).ToArray() });
+                    $"Refusing to launch '{executablePath}' while a matching target is already running.",
+                    new { processName, processIds = conflictingIds.ToArray() });
             }
         }
         finally

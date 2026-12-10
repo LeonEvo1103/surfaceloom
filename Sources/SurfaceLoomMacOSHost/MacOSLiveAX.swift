@@ -78,7 +78,7 @@ extension MacOSLivePlatform {
             identifier: try optionalString(kAXIdentifierAttribute, raw, context: context),
             role: try requiredString(kAXRoleAttribute, raw, context: context),
             title: try labels(raw, context: context).first,
-            value: try optionalString(kAXValueAttribute, raw, context: context),
+            value: try optionalDisplayValue(kAXValueAttribute, raw, context: context),
             enabled: try optionalBoolean(kAXEnabledAttribute, raw, context: context),
             focused: try optionalBoolean(kAXFocusedAttribute, raw, context: context),
             processID: processID,

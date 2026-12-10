@@ -65,7 +65,10 @@ extension MacOSNativeBackend {
                 try self.requireRunning(context)
                 return self.sessionJSON(session)
             } catch {
-                _ = self.cleanup(acquisition, timeoutMilliseconds: context.deadline.remainingMilliseconds())
+                _ = self.cleanup(
+                    acquisition,
+                    timeoutMilliseconds: max(context.deadline.remainingMilliseconds(), 5_000)
+                )
                 throw error
             }
         }, cancelBeforeSubmission: {

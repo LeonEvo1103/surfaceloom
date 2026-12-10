@@ -13,7 +13,7 @@ public sealed class NativeV1Dispatcher : IDisposable
     private readonly Dictionary<string, CancellationTokenSource> outstanding = new(StringComparer.Ordinal);
     private readonly Dictionary<string, SessionState> sessions = new(StringComparer.Ordinal);
     private readonly HashSet<string> usedOperationIds = new(StringComparer.Ordinal);
-    private bool disposed;
+    private volatile bool disposed;
 
     public NativeV1Dispatcher()
     {
@@ -29,6 +29,7 @@ public sealed class NativeV1Dispatcher : IDisposable
     }
 
     public string HostInstanceId { get; }
+    internal bool HadUnconfirmedCleanup => legacy?.HadUnconfirmedOwnedExit == true;
 
     internal Action? BeforePrepareRegistrationForTests { get; set; }
     internal Action? PrepareRejectedAfterDisposeForTests { get; set; }
@@ -136,6 +137,7 @@ public sealed class NativeV1Dispatcher : IDisposable
         }
         catch (Exception)
         {
+            RollbackUnpublishedSession(response.Result);
             response = OutboundFailure(
                 prepared.Request,
                 response,
@@ -145,12 +147,12 @@ public sealed class NativeV1Dispatcher : IDisposable
             frame = NativeV1OutboundSerializer.Serialize(response);
         }
 
-        // A consumed operation id is a durable replay verdict. Replacing it with a
-        // deadline error would turn a non-retryable duplicate into an apparently
-        // fresh timeout after the request's zero-length deadline expires.
+        // A consumed operation id or an already-classified cancellation is a terminal verdict.
+        // Replacing either with a deadline error would misclassify replay or caller cancellation.
         if (prepared.RemainingMilliseconds() == 0 &&
-            response.Error?.Code is not ("deadline_exceeded" or "operation_id_reused"))
+            response.Error?.Code is not ("deadline_exceeded" or "operation_id_reused" or "request_cancelled"))
         {
+            RollbackUnpublishedSession(response.Result);
             response = OutboundFailure(
                 prepared.Request,
                 response,
@@ -206,8 +208,15 @@ public sealed class NativeV1Dispatcher : IDisposable
                 result = TransformResult(request, result);
             }
 
+            if (prepared.CancellationToken.IsCancellationRequested)
+            {
+                RollbackUnpublishedSession(result);
+                return Failure(request, "request_cancelled", "cancelled",
+                    "The request was cancelled before its response was published.", submitted, "executed");
+            }
             if (prepared.RemainingMilliseconds() == 0)
             {
+                RollbackUnpublishedSession(result);
                 return Failure(request, "deadline_exceeded", "deadline",
                     "The request exceeded its response deadline.", submitted, "executed");
             }
@@ -255,10 +264,32 @@ public sealed class NativeV1Dispatcher : IDisposable
         legacy?.Dispose();
         foreach (var cancellation in pending)
         {
-            cancellation.Dispose();
+            try
+            {
+                cancellation.Dispose();
+            }
+            catch (ObjectDisposedException)
+            {
+            }
         }
-        sessions.Clear();
-        usedOperationIds.Clear();
+        lock (stateGate)
+        {
+            sessions.Clear();
+            usedOperationIds.Clear();
+        }
+    }
+
+    private void RollbackUnpublishedSession(object? candidate)
+    {
+        if (candidate is not NativeV1SessionDescriptor created)
+        {
+            return;
+        }
+        lock (stateGate)
+        {
+            sessions.Remove(created.SessionId);
+        }
+        legacy?.AbortSessionBestEffort(created.SessionId);
     }
 
     private bool ReleaseOutstanding(string requestId, CancellationTokenSource cancellation)
@@ -457,23 +488,37 @@ public sealed class NativeV1Dispatcher : IDisposable
 
     private static string CategoryFor(string code) => code switch
     {
+        "protocol_version_mismatch" => "protocol",
         "invalid_request" => "invalidRequest",
         "method_not_found" or "capability_unsupported" or "action_not_supported" => "unsupported",
-        "session_not_found" or "element_handle_unknown" or "executable_not_found" => "notFound",
-        "ownership_required" => "permissionDenied",
-        "action_target_changed" or "target_already_running" => "conflict",
+        "session_not_found" or "element_handle_unknown" or "executable_not_found" or
+            "element_not_found" or "window_not_found" or "element_stale" => "notFound",
+        "ownership_required" or "owned_process_running" or "uia_access_denied" => "permissionDenied",
+        "action_target_changed" or "target_already_running" or "element_ambiguous" or
+            "element_disabled" or "element_read_only" => "conflict",
         _ => "backend",
     };
 
     private static string SafeMessageFor(string code) => code switch
     {
+        "protocol_version_mismatch" => "Unsupported native protocol version.",
         "invalid_request" => "The method payload is invalid.",
         "method_not_found" => "The requested method is not advertised.",
         "capability_unsupported" => "The requested native capability is unsupported.",
+        "action_not_supported" => "The requested UIA action is not supported by the target element.",
         "session_not_found" => "The native session is not active.",
         "element_handle_unknown" => "The handle is not active in this session.",
+        "element_not_found" => "No UIA element matched the strict locator.",
+        "window_not_found" => "No top-level UIA window matched the target process.",
+        "element_stale" => "The UIA element disappeared before completion.",
+        "element_ambiguous" => "The strict UIA locator matched more than one element.",
+        "element_disabled" => "The target UIA element is disabled.",
+        "element_read_only" => "The target UIA element is read-only.",
         "ownership_required" => "This lifecycle action requires an owned session.",
+        "owned_process_running" => "An owned session requires proven process stop before release.",
+        "uia_access_denied" => "The UIA target could not be accessed across the current integrity boundary.",
         "action_target_changed" => "The checked target changed before completion could be proven.",
+        "target_already_running" => "The requested target executable is already running.",
         "executable_not_found" => "The requested executable was not found.",
         _ => "The Windows backend could not prove a successful result.",
     };

@@ -80,7 +80,13 @@ final class MacOSLivePlatform: MacOSHostPlatform, @unchecked Sendable {
             at: URL(fileURLWithPath: spec.path),
             configuration: configuration
         ) { [weak self] application, _ in
-            guard let self else { return }
+            guard let self else {
+                completion(.failure(macOSBackendError(
+                    "launch_identity_unconfirmed", .backend,
+                    "The host platform was released before Launch Services completed."
+                )))
+                return
+            }
             guard let application,
                   let identity = self.identity(processID: application.processIdentifier) else {
                 completion(.failure(macOSBackendError(
@@ -157,11 +163,7 @@ final class MacOSLivePlatform: MacOSHostPlatform, @unchecked Sendable {
         let deadline = DispatchTime.now().uptimeNanoseconds
             + UInt64(max(timeoutMilliseconds, 0)) * 1_000_000
         repeat {
-            switch identityStatus(application) {
-            case .provenStopped: return true
-            case .unconfirmed: return false
-            case .current: break
-            }
+            if identityStatus(application) == .provenStopped { return true }
             Thread.sleep(forTimeInterval: 0.02)
         } while DispatchTime.now().uptimeNanoseconds < deadline
         return identityStatus(application) == .provenStopped
