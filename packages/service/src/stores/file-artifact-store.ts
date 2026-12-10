@@ -1,15 +1,18 @@
 import { createHash } from "node:crypto";
-import { mkdir, readFile, readdir, stat, unlink } from "node:fs/promises";
+import { constants } from "node:fs";
+import { lstat, mkdir, open, readdir, unlink } from "node:fs/promises";
 import path from "node:path";
 
 import type { Artifact } from "../execution.js";
 import { parseRunId, type RunId } from "../ids.js";
-import type { ArtifactStore, PutArtifactRequest, StoredArtifact } from "./contracts.js";
+import type { ArtifactStore, PutArtifactRequest, StoredArtifact, StoredArtifactSlice } from "./contracts.js";
 import { StoreConflictError, StoreCorruptionError } from "./contracts.js";
 import { writeAtomicFile } from "./atomic-file.js";
 import { parseArtifact } from "./validation.js";
 
 const defaultMaxArtifactBytes = 64 * 1024 * 1024;
+const maxVerifiedCacheEntries = 64;
+const noFollowFlag = typeof constants.O_NOFOLLOW === "number" ? constants.O_NOFOLLOW : 0;
 
 export interface FileArtifactStoreOptions { readonly maxArtifactBytes?: number }
 
@@ -17,6 +20,7 @@ export class FileArtifactStore implements ArtifactStore {
   readonly #blobs: string;
   readonly #manifests: string;
   readonly #maxArtifactBytes: number;
+  readonly #verifiedBlobs = new Map<string, string>();
   #writeTail: Promise<void> = Promise.resolve();
 
   private constructor(root: string, options: FileArtifactStoreOptions) {
@@ -76,16 +80,18 @@ export class FileArtifactStore implements ArtifactStore {
     const requestedId = text(artifactId, "artifactId", 128);
     const artifact = await this.#readManifest(this.#manifestPath(requestedId), requestedId);
     if (artifact === undefined) return undefined;
-    const blobPath = this.#blobPath(artifact.sha256);
-    const descriptor = await stat(blobPath).catch(error => {
-      if ((error as NodeJS.ErrnoException).code === "ENOENT") return undefined;
-      throw error;
-    });
-    if (descriptor === undefined || !descriptor.isFile() || descriptor.size !== artifact.sizeBytes ||
-      descriptor.size > this.#maxArtifactBytes) throw new StoreCorruptionError("Artifact blob metadata does not match.");
-    const data = await readFile(blobPath);
-    if (hash(data) !== artifact.sha256) throw new StoreCorruptionError("Artifact blob digest does not match.");
-    return Object.freeze({ artifact, data: Uint8Array.from(data) });
+    const data = await this.#readVerifiedBlob(artifact, 0, artifact.sizeBytes);
+    return Object.freeze({ artifact, data });
+  }
+
+  async getSlice(artifactId: string, offset: number, limit: number): Promise<StoredArtifactSlice | undefined> {
+    const requestedId = text(artifactId, "artifactId", 128);
+    const artifact = await this.#readManifest(this.#manifestPath(requestedId), requestedId);
+    if (artifact === undefined) return undefined;
+    if (offset > artifact.sizeBytes) throw new TypeError("offset exceeds artifact size.");
+    const length = Math.min(limit, artifact.sizeBytes - offset);
+    const data = await this.#readVerifiedBlob(artifact, offset, length);
+    return Object.freeze({ artifact, data, totalBytes: artifact.sizeBytes });
   }
 
   async list(runId: RunId): Promise<readonly Artifact[]> {
@@ -102,7 +108,23 @@ export class FileArtifactStore implements ArtifactStore {
 
   async #readManifest(target: string, expectedId?: string): Promise<Artifact | undefined> {
     let input: string;
-    try { input = await readFile(target, "utf8"); } catch (error) {
+    try {
+      const before = await lstat(target);
+      if (before.isSymbolicLink() || !before.isFile()) {
+        throw new StoreCorruptionError("Artifact manifest must be a regular file.");
+      }
+      if (before.size > 4096) throw new StoreCorruptionError("Artifact manifest is too large.");
+      const handle = await open(target, constants.O_RDONLY | noFollowFlag);
+      try {
+        const opened = await handle.stat();
+        if (!opened.isFile() || opened.size > 4096) {
+          throw new StoreCorruptionError("Artifact manifest is invalid.");
+        }
+        input = await handle.readFile("utf8");
+      } finally {
+        await handle.close();
+      }
+    } catch (error) {
       if ((error as NodeJS.ErrnoException).code === "ENOENT") return undefined;
       throw error;
     }
@@ -121,15 +143,75 @@ export class FileArtifactStore implements ArtifactStore {
     }
   }
 
-  async #ensureBlob(digest: string, data: Uint8Array): Promise<void> {
-    const target = this.#blobPath(digest);
-    const descriptor = await stat(target).catch(error => {
+  async #readVerifiedBlob(artifact: Artifact, offset: number, length: number): Promise<Uint8Array> {
+    const blobPath = this.#blobPath(artifact.sha256);
+    const before = await lstat(blobPath, { bigint: true }).catch(error => {
       if ((error as NodeJS.ErrnoException).code === "ENOENT") return undefined;
       throw error;
     });
-    if (descriptor?.isFile() === true && descriptor.size === data.byteLength) {
-      const existing = await readFile(target);
-      if (hash(existing) === digest) return;
+    if (before === undefined || before.isSymbolicLink() || !before.isFile()
+      || Number(before.size) !== artifact.sizeBytes || Number(before.size) > this.#maxArtifactBytes) {
+      throw new StoreCorruptionError("Artifact blob metadata does not match.");
+    }
+    const handle = await open(blobPath, constants.O_RDONLY | noFollowFlag).catch(() => {
+      throw new StoreCorruptionError("Artifact blob cannot be opened safely.");
+    });
+    try {
+      const opened = await handle.stat({ bigint: true });
+      if (!opened.isFile() || opened.dev !== before.dev || opened.ino !== before.ino
+        || Number(opened.size) !== artifact.sizeBytes) {
+        throw new StoreCorruptionError("Artifact blob identity changed while opening.");
+      }
+      const identityKey = `${opened.dev}:${opened.ino}:${opened.mtimeNs}:${opened.size}`;
+      if (this.#verifiedBlobs.get(artifact.sha256) !== identityKey) {
+        if (offset === 0 && length === artifact.sizeBytes) {
+          const all = await handle.readFile();
+          if (hash(all) !== artifact.sha256) throw new StoreCorruptionError("Artifact blob digest does not match.");
+          this.#rememberVerified(artifact.sha256, identityKey);
+          return Uint8Array.from(all);
+        }
+        await verifyHandleDigest(handle, artifact.sizeBytes, artifact.sha256);
+        this.#rememberVerified(artifact.sha256, identityKey);
+      }
+      if (length === 0) return new Uint8Array(0);
+      const slice = Buffer.allocUnsafe(length);
+      let readTotal = 0;
+      while (readTotal < length) {
+        const { bytesRead } = await handle.read(slice, readTotal, length - readTotal, offset + readTotal);
+        if (bytesRead === 0) throw new StoreCorruptionError("Artifact blob ended prematurely.");
+        readTotal += bytesRead;
+      }
+      return new Uint8Array(slice.buffer, slice.byteOffset, slice.byteLength);
+    } finally {
+      await handle.close();
+    }
+  }
+
+  #rememberVerified(sha256: string, identityKey: string): void {
+    if (this.#verifiedBlobs.size >= maxVerifiedCacheEntries && !this.#verifiedBlobs.has(sha256)) {
+      const oldest = this.#verifiedBlobs.keys().next().value;
+      if (oldest !== undefined) this.#verifiedBlobs.delete(oldest);
+    }
+    this.#verifiedBlobs.set(sha256, identityKey);
+  }
+
+  async #ensureBlob(digest: string, data: Uint8Array): Promise<void> {
+    const target = this.#blobPath(digest);
+    const descriptor = await lstat(target).catch(error => {
+      if ((error as NodeJS.ErrnoException).code === "ENOENT") return undefined;
+      throw error;
+    });
+    if (descriptor !== undefined && !descriptor.isSymbolicLink() && descriptor.isFile()
+      && descriptor.size === data.byteLength) {
+      const handle = await open(target, constants.O_RDONLY | noFollowFlag).catch(() => undefined);
+      if (handle !== undefined) {
+        try {
+          const existing = await handle.readFile();
+          if (hash(existing) === digest) return;
+        } finally {
+          await handle.close();
+        }
+      }
     }
     if (descriptor !== undefined) await unlink(target);
     await writeAtomicFile(target, data);
@@ -139,6 +221,19 @@ export class FileArtifactStore implements ArtifactStore {
   #blobPath(digest: string): string { return path.join(this.#blobs, digest); }
 }
 
+async function verifyHandleDigest(handle: Awaited<ReturnType<typeof open>>, totalBytes: number, expected: string): Promise<void> {
+  const hasher = createHash("sha256");
+  const buffer = Buffer.allocUnsafe(Math.min(64 * 1024, Math.max(1, totalBytes)));
+  let position = 0;
+  while (position < totalBytes) {
+    const toRead = Math.min(buffer.byteLength, totalBytes - position);
+    const { bytesRead } = await handle.read(buffer, 0, toRead, position);
+    if (bytesRead === 0) throw new StoreCorruptionError("Artifact blob ended prematurely.");
+    hasher.update(buffer.subarray(0, bytesRead));
+    position += bytesRead;
+  }
+  if (hasher.digest("hex") !== expected) throw new StoreCorruptionError("Artifact blob digest does not match.");
+}
 function hash(value: string | Uint8Array): string { return createHash("sha256").update(value).digest("hex"); }
 function createArtifactId(runId: RunId, name: string, mediaType: string, digest: string): string {
   return `artifact:${hash(`${runId}\0${name}\0${mediaType}\0${digest}`)}`;

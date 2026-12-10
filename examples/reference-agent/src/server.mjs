@@ -2,8 +2,10 @@ import { createServer } from "node:http";
 import { createRunEngine, FixtureError } from "./engine.mjs";
 import { approvalPage } from "./page.mjs";
 
+const jsonContentType = /^application\/json(?:\s*;|$)/iu;
+
 async function readBody(request) {
-  if (!request.headers["content-type"]?.startsWith("application/json")) {
+  if (!jsonContentType.test(request.headers["content-type"] ?? "")) {
     throw new FixtureError("INVALID_CONTENT_TYPE", "Expected application/json", 415);
   }
   const chunks = [];

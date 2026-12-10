@@ -32,8 +32,13 @@ export class DeferredNativeAcquisition {
   reconcile(task: () => Promise<NativeSessionIdentity | null>, timeoutMs: number,
     validate: (session: NativeSessionIdentity) => void): void {
     if (this.#done) return;
-    const timeout = new Promise<null>((resolve) => setTimeout(() => resolve(null), timeoutMs));
-    void Promise.race([Promise.resolve().then(task), timeout]).then((session) => {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const timeout = new Promise<null>((resolve) => {
+      timer = setTimeout(() => resolve(null), timeoutMs);
+    });
+    void Promise.race([Promise.resolve().then(task), timeout]).finally(() => {
+      if (timer !== undefined) clearTimeout(timer);
+    }).then((session) => {
       if (session === null) { this.unknown("Late acquisition reconciliation was unconfirmed."); return; }
       try { validate(session); this.acquired(session); }
       catch (error) { this.unknown(message(error)); }

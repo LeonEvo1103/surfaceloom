@@ -102,9 +102,14 @@ export class WindowsNativeController {
   async reconcileLate(kind: "attach", timeoutMs?: number): Promise<WindowsDesktopSession<"borrowed"> | null>;
   async reconcileLate(kind: "launch" | "attach", timeoutMs = 250): Promise<WindowsDesktopSession<"owned"> |
   WindowsDesktopSession<"borrowed"> | null> {
-    if (this.#recoverable !== null) return kind === "launch"
-      ? createWindowsDesktopSession<"owned">(this.#recoverable)
-      : createWindowsDesktopSession<"borrowed">(this.#recoverable);
+    const expectedOwnership = kind === "launch" ? "owned" : "borrowed";
+    if (this.#recoverable !== null && this.#recoverable.ownership === expectedOwnership) {
+      const recovered = this.#recoverable;
+      this.#recoverable = null;
+      return kind === "launch"
+        ? createWindowsDesktopSession<"owned">(recovered)
+        : createWindowsDesktopSession<"borrowed">(recovered);
+    }
     const acquired = await this.#late.wait(kind, timeoutMs);
     if (acquired === null) return null;
     const tracked = this.#client.trackSession(acquired.session);
@@ -139,6 +144,7 @@ export class WindowsNativeController {
     const connected = this.requireConnected();
     const deadline = new WindowsDeadline(timeoutMs, signal);
     let operation: OperationReceipt | null = null;
+    let candidate: WindowsDesktopSessionState | null = null;
     const operationId = `windows-${kind}-${randomUUID()}`;
     try {
       const result = await this.#client.invoke({ name: `session.${kind}`, intent: "lifecycle",
@@ -155,13 +161,14 @@ export class WindowsNativeController {
       const session = this.remember(new WindowsDesktopSessionState(this.#client, {
         descriptor: result.value, root: null, configuredProcessId, acquisitionReceipt: operation,
       }, connected.effectiveCapabilities));
+      candidate = session;
       this.#recoverable = session;
       await session.observeRoot({ timeoutMs: deadline.remaining(), ...(signal === undefined ? {} : { signal }) });
-      this.#recoverable = null;
+      if (this.#recoverable === session) this.#recoverable = null;
       return session;
     } catch (error) {
       const normalized = normalizeWindowsError(error, `Windows session ${kind} failed.`, operationId);
-      if (this.#recoverable !== null || operation?.outcome === "executed") {
+      if (candidate !== null || operation?.outcome === "executed") {
         throw new WindowsNativeError(normalized.code, normalized.message, { cause: normalized,
           operationReceipt: operation ?? normalized.operationReceipt, operationOutcome: "unknown" });
       }

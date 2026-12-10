@@ -74,7 +74,7 @@ export async function publishLease(lockPath: string, metadata: InteractiveSessio
       await runtime.renameDirectory(temporary, lockPath);
       return Object.freeze({ status: "acquired" });
     } catch (error) {
-      if (!isDestinationOccupied(error)) throw error;
+      if (!await isDestinationOccupied(error, lockPath)) throw error;
     }
   } catch (error) {
     if (created) await runtime.cleanupTemporary(temporary);
@@ -232,7 +232,9 @@ function errorCode(error: unknown): unknown {
   return typeof error === "object" && error !== null && "code" in error
     ? (error as { code?: unknown }).code : undefined;
 }
-function isDestinationOccupied(error: unknown): boolean {
+async function isDestinationOccupied(error: unknown, lockPath: string): Promise<boolean> {
   const code = errorCode(error);
-  return code === "EEXIST" || code === "ENOTEMPTY";
+  if (code === "EEXIST" || code === "ENOTEMPTY") return true;
+  if (code === "EPERM" || code === "EACCES") return pathExists(lockPath);
+  return false;
 }

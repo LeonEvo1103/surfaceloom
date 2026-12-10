@@ -1,5 +1,5 @@
 import { spawn as nodeSpawn, type ChildProcessWithoutNullStreams } from "node:child_process";
-import { mkdtemp, readFile, rm, stat, writeFile } from "node:fs/promises";
+import { lstat, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -62,7 +62,7 @@ export function createCodexExecExampleProvider(options: CodexExecExampleOptions)
       try {
         const schemaPath = join(root, "judge-output.schema.json");
         const outputPath = join(root, "judge-output.json");
-        await writeFile(schemaPath, JSON.stringify(judgeOutputSchema(request)), "utf8");
+        await writeFile(schemaPath, JSON.stringify(judgeOutputSchema(request)), { encoding: "utf8", mode: 0o600 });
         const imagePaths = await materializeImages(root, request);
         const argv = [
           ...launcherArgs,
@@ -94,8 +94,8 @@ export function createCodexExecExampleProvider(options: CodexExecExampleOptions)
         if (exit.code !== 0 || exit.signal !== null) {
           throw new JudgeProviderError("provider", "Codex Judge process failed", false, metadata());
         }
-        const outputStat = await stat(outputPath);
-        if (!outputStat.isFile() || outputStat.size > MAX_OUTPUT_BYTES) {
+        const outputStat = await lstat(outputPath);
+        if (outputStat.isSymbolicLink() || !outputStat.isFile() || outputStat.size > MAX_OUTPUT_BYTES) {
           throw new JudgeProviderError("provider", "Codex Judge output was invalid", false, metadata());
         }
         const output = await readFile(outputPath, "utf8");
@@ -112,12 +112,13 @@ export function createCodexExecExampleProvider(options: CodexExecExampleOptions)
 
 async function materializeImages(root: string, request: JudgeRequest): Promise<string[]> {
   const paths: string[] = [];
-  for (const evidence of request.evidence) {
+  for (const [index, evidence] of request.evidence.entries()) {
     if (evidence.kind !== "image") continue;
     const extension = evidence.mediaType === "image/jpeg" ? "jpg"
       : evidence.mediaType === "image/webp" ? "webp" : "png";
-    const path = join(root, `${evidence.evidenceId}.${extension}`);
-    await writeFile(path, Buffer.from(evidence.dataBase64, "base64"));
+    const safeStem = evidence.evidenceId.replace(/[^A-Za-z0-9._-]+/gu, "_").slice(0, 64) || "evidence";
+    const path = join(root, `image-${index}-${safeStem}.${extension}`);
+    await writeFile(path, Buffer.from(evidence.dataBase64, "base64"), { mode: 0o600 });
     paths.push(path);
   }
   return paths;

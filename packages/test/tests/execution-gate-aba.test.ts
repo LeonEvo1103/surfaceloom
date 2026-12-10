@@ -9,6 +9,7 @@ import {
   acquireWindowsExecutionGuiGateForTest,
   observeWindowsExecutionGuiGateQuarantineForTest,
   recoverWindowsExecutionGuiGateQuarantineForTest,
+  windowsExecutionGuiGateLocationForTest,
   type WindowsExecutionGuiGateTestRuntime,
 } from "../src/execution-gate.js";
 import { GateChild } from "./execution-gate-support.js";
@@ -17,8 +18,8 @@ const sid = "S-1-5-21-100-200-300-1001";
 
 test("delayed recovery cannot rename a live later-generation marker", async (t) => {
   const baseRuntime = await testRuntime(t);
-  const barrier = renameBarrier(baseRuntime);
   const configured = scope(46);
+  const barrier = renameBarrier(baseRuntime, configured);
   const first = await acquireWindowsExecutionGuiGateForTest(configured, barrier.runtime);
   await first.quarantine("first generation awaits recovery");
   const generationOne = await observed(configured, barrier.runtime);
@@ -57,8 +58,8 @@ test("delayed recovery cannot rename a live later-generation marker", async (t) 
 
 test("delayed normal release is fenced from a later generation", async (t) => {
   const baseRuntime = await testRuntime(t);
-  const barrier = renameBarrier(baseRuntime, false);
   const configured = scope(47);
+  const barrier = renameBarrier(baseRuntime, configured, false);
   const first = await acquireWindowsExecutionGuiGateForTest(configured, barrier.runtime);
   const generationOne = await observed(configured, barrier.runtime);
   const delayedRelease = Promise.resolve(first.release());
@@ -78,15 +79,20 @@ test("delayed normal release is fenced from a later generation", async (t) => {
   assert.equal((await successor.release()).status, "released");
 });
 
-function renameBarrier(base: WindowsExecutionGuiGateTestRuntime, onlyFirst = true) {
+function renameBarrier(base: WindowsExecutionGuiGateTestRuntime,
+  configured: ReturnType<typeof scope>, onlyFirst = true) {
   let entered!: () => void;
   let resume!: () => void;
   const enteredPromise = new Promise<void>((resolve) => { entered = resolve; });
   const resumePromise = new Promise<void>((resolve) => { resume = resolve; });
   let delayed = false;
+  const place = windowsExecutionGuiGateLocationForTest(configured, base);
   const runtime: WindowsExecutionGuiGateTestRuntime = { ...base, beforeRetireRename: async () => {
     if (onlyFirst && delayed) return;
-    delayed = true; entered(); await resumePromise;
+    delayed = true;
+    await rm(path.join(place.directory, `${place.name}.lease`), { recursive: true, force: true });
+    entered();
+    await resumePromise;
   } };
   return { runtime, entered: enteredPromise, resume };
 }

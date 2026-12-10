@@ -62,6 +62,7 @@ export function cleanText(value: string): string {
   return redactCredentialAssignments(value)
     .replace(/\b((?:proxy-)?authorization|cookie|set-cookie)[ \t]*:[ \t]*[^\r\n]*/gi, "$1: [REDACTED]")
     .replace(/\bBearer\s+[A-Za-z0-9._~+/=-]+/gi, "Bearer [REDACTED]")
+    .replace(/\bBasic\s+[A-Za-z0-9+/=]{8,}/gi, "Basic [REDACTED]")
     .replace(/\bsk-[A-Za-z0-9_-]{12,}\b/g, "[REDACTED]")
     .replace(/\bgh[pousr]_[A-Za-z0-9]{20,}\b/g, "[REDACTED]")
     .replace(/\bgithub_pat_[A-Za-z0-9_]{20,}\b/g, "[REDACTED]")
@@ -72,7 +73,7 @@ export function cleanText(value: string): string {
     .replace(/([?&](?:access[_-]?token|api[_-]?key|signature|sig|code|key)=)[^&#\s]+/gi, "$1[REDACTED]")
     .replace(/\/Users\/[^/\s]+/g, "/Users/[REDACTED]")
     .replace(/\/home\/[^/\s]+/g, "/home/[REDACTED]")
-    .replace(/[A-Za-z]:\\Users\\[^\\\s]+/g, "C:\\Users\\[REDACTED]")
+    .replace(/[A-Za-z]:[\\/]Users[\\/][^\\/\s"']+/gi, "C:\\Users\\[REDACTED]")
     .replace(/[\r\n\t]+/g, " ")
     .slice(0, 240);
 }

@@ -170,9 +170,14 @@ function sanitizeValue(
 function redactText(value: string): string {
   return value
     .replace(/\bBearer\s+[A-Za-z0-9._~+/=-]+/gi, "Bearer [REDACTED]")
+    .replace(/\bBasic\s+[A-Za-z0-9+/=]{8,}/gi, "Basic [REDACTED]")
     .replace(
       /\b((?:[A-Za-z0-9]+[_-])*(?:api[_-]?key|token|password|secret|authorization|cookie))\s*[:=]\s*[^\s,;]+/gi,
       "$1=[REDACTED]",
     )
-    .replace(/\bsk-[A-Za-z0-9_-]{12,}\b/g, "[REDACTED]");
+    .replace(/\b(?:gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|(?:AKIA|ASIA)[A-Z0-9]{16}|xox[baprs]-[A-Za-z0-9-]{10,})\b/g, "[REDACTED]")
+    .replace(/\bsk-[A-Za-z0-9_-]{12,}\b/g, "[REDACTED]")
+    .replace(/\/Users\/[^/\s]+/g, "/Users/[REDACTED]")
+    .replace(/\/home\/[^/\s]+/g, "/home/[REDACTED]")
+    .replace(/[A-Za-z]:[\\/]Users[\\/][^\\/\s"']+/gi, "C:\\Users\\[REDACTED]");
 }

@@ -8,8 +8,9 @@ import {
   workspaceReleaseFailure,
 } from "./run-lifecycle.js";
 import type {
-  ArtifactStore, PutArtifactRequest, RunStore, StoredArtifact, StoredRunRecord,
+  ArtifactStore, PutArtifactRequest, RunStore, StoredArtifact, StoredArtifactSlice, StoredRunRecord,
 } from "./stores/contracts.js";
+import { StoreConflictError } from "./stores/contracts.js";
 import { snapshotExecuteRequest } from "./executors/command/request-snapshot.js";
 import type { CleanupReceipt, WorkspaceSnapshot } from "./workspace.js";
 import type { WorkspaceLease } from "./workspaces/contracts.js";
@@ -151,6 +152,18 @@ export class PersistentRunService {
     return this.#artifacts.get(artifactId);
   }
 
+  async getArtifactSlice(artifactId: string, offset: number, limit: number): Promise<StoredArtifactSlice | undefined> {
+    if (typeof this.#artifacts.getSlice === "function") {
+      return this.#artifacts.getSlice(artifactId, offset, limit);
+    }
+    const stored = await this.#artifacts.get(artifactId);
+    if (stored === undefined) return undefined;
+    if (offset > stored.data.byteLength) throw new TypeError("offset exceeds artifact size.");
+    const end = Math.min(offset + limit, stored.data.byteLength);
+    return Object.freeze({ artifact: stored.artifact, data: stored.data.subarray(offset, end),
+      totalBytes: stored.data.byteLength });
+  }
+
   async close(): Promise<void> { await this.#runs.close(); }
 
   async #dispatch(request: Readonly<ExecuteRequest>, signal: AbortSignal): Promise<void> {
@@ -158,13 +171,55 @@ export class PersistentRunService {
     let leaseCompleted = false;
     try {
       lease = this.#workspaceLifecycle?.acquireLease(request.workspace, request.runId);
-      await this.#runs.markRunning(request.runId, this.#timestamp());
+      const startedAt = this.#timestamp();
+      let started = false;
+      if (!signal.aborted) {
+        try {
+          await this.#runs.markRunning(request.runId, startedAt);
+          started = true;
+        } catch (error) {
+          if (!(error instanceof StoreConflictError) || (await this.#runs.get(request.runId))?.status !== "cancelling") {
+            throw error;
+          }
+        }
+      }
+      if (!started) {
+        const finishedAt = this.#timestamp();
+        const unstartedCleanup: CleanupReceipt = Object.freeze({
+          runId: request.runId, snapshotId: request.snapshot.snapshotId,
+          status: "not-required", tainted: false, attemptedAt: finishedAt,
+        });
+        let workspaceRelease: CleanupReceipt | undefined;
+        if (lease !== undefined) {
+          this.#workspaceLifecycle?.completeLease(lease, unstartedCleanup);
+          leaseCompleted = true;
+          workspaceRelease = await this.#releaseWorkspace(request.workspace, request.runId);
+        }
+        let cancelledResult = {
+          runId: request.runId, snapshot: request.snapshot, testId: request.testId,
+          parameters: request.parameters,
+          ...(request.taskId === undefined ? {} : { taskId: request.taskId }),
+          ...(request.executionLinks === undefined ? {} : { executionLinks: request.executionLinks }),
+          startedAt, finishedAt, artifacts: [] as const, cleanup: unstartedCleanup,
+          executionStatus: "cancelled" as const, outcome: null,
+          error: Object.freeze({ code: "run_cancelled", message: "Run was cancelled before execution started.", retryable: false }),
+        };
+        if (workspaceRelease !== undefined && !cleanupIsSafe(workspaceRelease)) {
+          cancelledResult = workspaceReleaseFailure(cancelledResult, workspaceRelease) as typeof cancelledResult;
+        }
+        const checkCurrent = await this.#runs.get(request.runId);
+        if (checkCurrent !== undefined && !isTerminal(checkCurrent.status)) {
+          await this.#runs.finish(request.runId, cancelledResult, workspaceRelease);
+        }
+        return;
+      }
       let result = await this.#executor.execute(request, signal);
       const current = await this.#runs.get(request.runId);
       if (current === undefined) return;
       if (isTerminal(current.status)) {
         if (lease !== undefined && current.cleanup !== undefined) {
           this.#workspaceLifecycle?.completeLease(lease, current.cleanup);
+          leaseCompleted = true;
         }
         return;
       }
@@ -219,7 +274,11 @@ export class PersistentRunService {
         status: "unconfirmed", tainted: true, attemptedAt: this.#timestamp(),
         detail: "Workspace release did not settle before its deadline." });
     }
-    if ("error" in settled) throw settled.error;
+    if ("error" in settled) {
+      return Object.freeze({ runId, snapshotId: snapshot.snapshotId,
+        status: "unconfirmed", tainted: true, attemptedAt: this.#timestamp(),
+        detail: settled.error instanceof Error ? settled.error.message : "Workspace release threw an error." });
+    }
     return settled.value;
   }
 

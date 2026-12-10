@@ -350,6 +350,7 @@ function rejectCycles(relations: readonly EvidenceRelation[]): void {
   const adjacency = new Map<string, string[]>();
   const indegree = new Map<string, number>();
   for (const edge of relations) {
+    if (edge.relation === "attachedTo") continue;
     const from = evidenceRefKey(edge.from);
     const to = evidenceRefKey(edge.to);
     const targets = adjacency.get(from) ?? [];

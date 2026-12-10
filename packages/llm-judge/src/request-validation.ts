@@ -18,6 +18,7 @@ import {
 } from "./validation-primitives.js";
 
 const IMAGE_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
+const NORMALIZED_REQUESTS = new WeakSet<JudgeRequest>();
 
 function normalizeOrigin(value: unknown, path: string): EvidenceOrigin {
   const input = record(value, path);
@@ -95,6 +96,9 @@ function normalizeEvidence(value: unknown, path: string, serviceRunId: string): 
 }
 
 export function normalizeJudgeRequest(value: unknown): JudgeRequest {
+  if (typeof value === "object" && value !== null && NORMALIZED_REQUESTS.has(value as JudgeRequest)) {
+    return value as JudgeRequest;
+  }
   const input = record(sanitizeUntrusted(value, "request", REQUEST_DATA_BUDGET), "request");
   exactKeys(input, ["serviceRunId", "rubricVersion", "question", "allowedLabels", "evidence"], "request");
   const serviceRunId = identifier(input.serviceRunId, "request.serviceRunId");
@@ -120,5 +124,7 @@ export function normalizeJudgeRequest(value: unknown): JudgeRequest {
     allowedLabels: labels,
     evidence,
   };
-  return sanitizeUntrusted(normalized, "request", REQUEST_DATA_BUDGET) as JudgeRequest;
+  const frozen = sanitizeUntrusted(normalized, "request", REQUEST_DATA_BUDGET) as JudgeRequest;
+  NORMALIZED_REQUESTS.add(frozen);
+  return frozen;
 }

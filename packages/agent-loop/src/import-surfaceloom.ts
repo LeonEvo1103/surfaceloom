@@ -70,7 +70,9 @@ function mapEvent(record: Record<string, unknown>, index: number, originMs?: num
 function laneFor(value: string): AgentLoopLane {
   if (/browser|dom|playwright/i.test(value)) return "browser";
   if (/approval|permission|sandbox/i.test(value)) return "approval";
-  if (/tool|model|agent/i.test(value)) return /model/i.test(value) ? "model" : "tool";
+  if (/model/i.test(value)) return "model";
+  if (/tool/i.test(value)) return "tool";
+  if (/agent/i.test(value)) return "agent";
   return "desktop";
 }
 

@@ -53,7 +53,7 @@ export function renderAgentLoopListHTML(
 <body><main><header><div><p class="eyebrow">SurfaceLoom · Agent loop suite</p><h1>${html(title)}</h1></div>
 <div class="meta"><span>${traces.length} cases</span><span class="state status-${overall}">${overall}</span></div></header>
 <p class="notice">Case summaries contain structural metadata only. Prompts, tool arguments, outputs, credentials, and user paths are omitted or redacted during import.</p>
-${suiteWarnings.length === 0 ? "" : `<details class="suite-warnings"><summary>${suiteWarnings.length} batch warning${suiteWarnings.length === 1 ? "" : "s"} omitted</summary></details>`}
+${suiteWarnings.length === 0 ? "" : `<details class="suite-warnings"><summary>${suiteWarnings.length} batch warning${suiteWarnings.length === 1 ? "" : "s"} omitted</summary><p>Free-form warning text is omitted from the viewer to protect local paths and untrusted trace content.</p></details>`}
 <details class="case-index"${traces.length <= 12 ? " open" : ""}><summary>Case index · ${traces.length} items</summary><nav aria-label="Case index"><ol>${traces.map((trace, index) => `<li><a href="#case-${index + 1}"><span>${String(index + 1).padStart(2, "0")}</span>${html(trace.id)}<small class="status-${statuses[index] ?? "unknown"}">${statuses[index] ?? "unknown"}</small></a></li>`).join("")}</ol></nav></details>
 <section class="cases" aria-label="Agent loop cases">${traces.map(renderCase).join("\n")}</section>
 </main></body></html>\n`;
@@ -71,7 +71,7 @@ function renderCase(trace: AgentLoopTrace, caseIndex: number): string {
   ].filter(Boolean).join(" · ");
   const warnings = trace.warnings.length === 0
     ? ""
-    : `<details class="warnings"><summary>${trace.warnings.length} import warning${trace.warnings.length === 1 ? "" : "s"} omitted</summary></details>`;
+    : `<details class="warnings"><summary>${trace.warnings.length} import warning${trace.warnings.length === 1 ? "" : "s"} omitted</summary><p>Free-form warning text is omitted from the viewer to protect local paths and untrusted trace content.</p></details>`;
   return `<article id="case-${caseIndex + 1}"><div class="case-head"><div><p class="case-number">Case ${String(caseIndex + 1).padStart(2, "0")} · ${html(trace.source)}</p><h2>${html(trace.id)}</h2></div>
 <div class="case-meta"><span>${trace.events.length} events</span><span>${formatDuration(trace.durationMs)}</span><span class="state status-${status}">${status}</span></div></div>
 ${history === "" ? "" : `<p class="history">History: ${html(history)}; final status: ${status}.</p>`}

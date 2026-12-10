@@ -40,7 +40,7 @@ function baseURL(value: unknown, path: string): string {
   if (parsed.protocol !== "https:" && parsed.protocol !== "http:") {
     throw new TypeError(`${path} must use HTTP or HTTPS`);
   }
-  if (parsed.protocol === "http:" && !["127.0.0.1", "::1", "localhost"].includes(parsed.hostname)) {
+  if (parsed.protocol === "http:" && !["127.0.0.1", "::1", "[::1]", "localhost"].includes(parsed.hostname)) {
     throw new TypeError(`${path} must use HTTPS unless it targets loopback`);
   }
   if (parsed.username !== "" || parsed.password !== "") {

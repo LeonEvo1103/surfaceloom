@@ -75,6 +75,30 @@ test("official MCP client survives reconnect and reads a completed run artifact"
   assert.equal(executions, 1);
 });
 
+test("listenSurfaceLoomMcp rejects non-loopback hostnames at runtime", async (t) => {
+  const root = await mkdtemp(path.join(tmpdir(), "surfaceloom-mcp-loopback-"));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const runStore = await FileRunStore.open(path.join(root, "runs"));
+  const artifactStore = await FileArtifactStore.open(path.join(root, "artifacts"));
+  const provider = new FixtureWorkspaceProvider(root);
+  const persistent = await PersistentRunService.create({
+    runStore, artifactStore, executor: artifactExecutor(async () => []), workspaceLifecycle: provider,
+  });
+  const service = new AgentTestService({
+    catalog: new TestCatalog([validDefinition()]),
+    runs: persistent,
+    workspaceProvider: provider,
+    workspaceSources: { fixture: { provider: "fixture", locator: "repo" } },
+  });
+  const handler = createSurfaceLoomMcpHandler(service);
+  for (const invalidHost of ["0.0.0.0", "::", "localhost", "192.168.1.10"]) {
+    await assert.rejects(
+      listenSurfaceLoomMcp(handler, { hostname: invalidHost as never }),
+      /hostname must be 127\.0\.0\.1 or ::1/u,
+    );
+  }
+});
+
 async function connect(url: URL): Promise<Client> {
   const client = new Client({ name: "surfaceloom-test", version: "1.0.0" });
   await client.connect(new StreamableHTTPClientTransport(url));

@@ -1,4 +1,5 @@
 import { spawn } from "node:child_process";
+import os from "node:os";
 
 import type {
   WorkspaceCommandInvocation,
@@ -17,6 +18,7 @@ export const runWorkspaceCommand: WorkspaceCommandRunner = async (
   let overflowed = false;
   const child = spawn(invocation.file, [...invocation.args], {
     cwd: invocation.cwd,
+    env: isolatedCommandEnvironment(),
     signal: invocation.signal,
     shell: false,
     stdio: ["ignore", "pipe", "pipe"],
@@ -64,4 +66,26 @@ export async function runGit(
   signal: AbortSignal,
 ): Promise<WorkspaceCommandResult> {
   return runner({ file: gitBinary, args, cwd, signal, shell: false });
+}
+
+function isolatedCommandEnvironment(): NodeJS.ProcessEnv {
+  const passthroughKeys = [
+    "PATH", "Path", "SystemRoot", "SYSTEMROOT", "COMSPEC", "ComSpec", "PATHEXT",
+    "TMPDIR", "TEMP", "TMP", "HOME", "USERPROFILE", "LANG", "LC_ALL",
+  ];
+  const env: NodeJS.ProcessEnv = {
+    GIT_TERMINAL_PROMPT: "0",
+    GIT_OPTIONAL_LOCKS: "0",
+    GIT_CONFIG_NOSYSTEM: "1",
+    GIT_CONFIG_COUNT: "2",
+    GIT_CONFIG_KEY_0: "core.hooksPath",
+    GIT_CONFIG_VALUE_0: os.devNull,
+    GIT_CONFIG_KEY_1: "core.fsmonitor",
+    GIT_CONFIG_VALUE_1: "false",
+  };
+  for (const key of passthroughKeys) {
+    const value = process.env[key];
+    if (value !== undefined) env[key] = value;
+  }
+  return env;
 }

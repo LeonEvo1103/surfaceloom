@@ -151,13 +151,12 @@ export class AgentTestService {
     if (!Number.isSafeInteger(limit) || limit <= 0 || limit > maxArtifactChunkBytes) {
       throw new TypeError(`limit must be 1..${maxArtifactChunkBytes}.`);
     }
-    const stored = await this.#runs.getArtifact(text(artifactId, "artifactId", 128));
+    const stored = await this.#runs.getArtifactSlice(text(artifactId, "artifactId", 128), offset, limit);
     if (stored === undefined) return undefined;
-    const end = Math.min(offset + limit, stored.data.byteLength);
-    if (offset > stored.data.byteLength) throw new TypeError("offset exceeds artifact size.");
+    const nextEnd = offset + stored.data.byteLength;
     return Object.freeze({ artifact: stored.artifact, offset, dataBase64:
-      Buffer.from(stored.data.subarray(offset, end)).toString("base64"),
-    nextOffset: end < stored.data.byteLength ? end : null });
+      Buffer.from(stored.data).toString("base64"),
+    nextOffset: nextEnd < stored.totalBytes ? nextEnd : null });
   }
 }
 

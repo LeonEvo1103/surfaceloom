@@ -52,7 +52,7 @@ function metadata(value: unknown, path: string): ProviderMetadata {
     usage?: ProviderUsage;
   } = {
     provider: text(input.provider, `${path}.provider`, 128),
-    model: text(input.model, `${path}.model`, 128),
+    model: text(input.model, `${path}.model`, 256),
   };
   if (input.requestId !== undefined) result.requestId = text(input.requestId, `${path}.requestId`, 256);
   if (input.latencyMs !== undefined) result.latencyMs = finiteInteger(input.latencyMs, `${path}.latencyMs`);

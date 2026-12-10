@@ -69,6 +69,36 @@ test("concurrent cancellation is single-flight and uses a fresh workspace releas
   assert.equal(result?.tainted, false);
 });
 
+test("workspace release exception preserves completed run artifacts as workspace_release_unconfirmed", async (t) => {
+  const fixture = await stores(t);
+  const lifecycle = lifecycleFixture(async () => {
+    throw new Error("disk busy during snapshot cleanup");
+  });
+  const service = await PersistentRunService.create({
+    ...fixture,
+    executor: immediateExecutor(request => ({
+      ...passed(request),
+      artifacts: [{
+        artifactId: "artifact:" + "a".repeat(64),
+        runId: request.runId,
+        name: "report.json",
+        mediaType: "application/json",
+        sizeBytes: 2,
+        sha256: "b".repeat(64),
+      }],
+    })),
+    workspaceLifecycle: lifecycle,
+  });
+  const started = await service.start(submission("release-throw-preserves-outcome"));
+  const result = await service.wait(started.runId);
+  assert.equal(result?.status, "failed");
+  assert.equal(result?.error?.code, "workspace_release_unconfirmed");
+  assert.equal(result?.error?.retryable, false);
+  assert.equal(result?.artifacts.length, 1);
+  assert.equal(result?.workspaceRelease?.status, "unconfirmed");
+  assert.equal(result?.tainted, true);
+});
+
 function lifecycleFixture(
   release: (snapshot: ExecuteRequest["workspace"], signal: AbortSignal) => Promise<CleanupReceipt>,
 ) {

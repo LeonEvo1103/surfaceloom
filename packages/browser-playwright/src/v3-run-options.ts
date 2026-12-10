@@ -105,11 +105,15 @@ export function createPlaywrightBrowserRunOptions(
   return Object.freeze({
     platform: "web" as const,
     runnerHostId,
-    run: Object.freeze({ ...input.run, hosts: Object.freeze([
-      Object.freeze({ id: runnerHostId, os: hostOS, name: runner.name ?? "SurfaceLoom runner" }),
-      Object.freeze({ id: browserHostId, os: hostOS,
-        name: runner.browserName ?? "Owned Playwright browser" }),
-    ]) }),
+    run: Object.freeze({ ...input.run, hosts: Object.freeze(
+      runnerHostId === browserHostId
+        ? [Object.freeze({ id: runnerHostId, os: hostOS, name: runner.name ?? "SurfaceLoom runner" })]
+        : [
+            Object.freeze({ id: runnerHostId, os: hostOS, name: runner.name ?? "SurfaceLoom runner" }),
+            Object.freeze({ id: browserHostId, os: hostOS,
+              name: runner.browserName ?? "Owned Playwright browser" }),
+          ],
+    ) }),
     surfaces: Object.freeze([{ kind: "browser" as const, backend, requirement: Object.freeze({
       kind: "browser" as const,
       surfaceId,

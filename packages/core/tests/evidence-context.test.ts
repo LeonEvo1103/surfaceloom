@@ -265,3 +265,20 @@ test("enforces one shared snapshot budget across nested branches", () => {
   const padding = Array.from({ length: 51 }, () => Array<null>(10_000).fill(null));
   assert.throws(() => defineEvidenceContext({ ...contextInput(), padding }), /data budget/u);
 });
+
+test("allows attachedTo alongside contains and produced without false cycle errors", () => {
+  const input = contextInput();
+  input.relations.push(
+    { id: "edge-attempt-artifact", relation: "contains", source,
+      from: { kind: "attempt", caseExecutionId: "case-exec-1", attemptId: "attempt-1" },
+      to: { kind: "artifact", caseExecutionId: "case-exec-1", attemptId: "attempt-1",
+        artifactId: "artifact-1" } },
+    { id: "edge-artifact-attached-call", relation: "attachedTo", source,
+      from: { kind: "artifact", caseExecutionId: "case-exec-1", attemptId: "attempt-1",
+        artifactId: "artifact-1" },
+      to: { kind: "toolCall", caseExecutionId: "case-exec-1", attemptId: "attempt-1",
+        runId: "run-1", callId: "call-1" } },
+  );
+  const graph = defineEvidenceContext(input);
+  assert.equal(graph.relations.some((edge) => edge.relation === "attachedTo"), true);
+});

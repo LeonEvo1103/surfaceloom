@@ -46,7 +46,14 @@ export async function launchOwnedBrowser(
     throw error;
   }
   try {
-    const browser = await playwright[engine].launch({ ...resolvedLaunchOptions, ...submissionOptions });
+    const win32PerContextProxy = process.platform === "win32" && proxyConfigured && engine === "chromium"
+      ? { proxy: { server: "per-context" } }
+      : {};
+    const browser = await playwright[engine].launch({
+      ...resolvedLaunchOptions,
+      ...win32PerContextProxy,
+      ...submissionOptions,
+    });
     cleanup.setBrowser(browser);
     throwIfAborted(acquisitionSignal);
     const context = await browser.newContext(resolvedContextOptions);
@@ -57,6 +64,9 @@ export async function launchOwnedBrowser(
     return new PlaywrightBrowserSession(engine, browser, context, page);
   } catch (error) {
     await cleanup.settle();
+    if (acquisitionSignal?.aborted === true) {
+      throw acquisitionSignal.reason ?? error;
+    }
     throw new BrowserAutomationError(
       "operationFailed",
       "Playwright could not launch an owned browser. Install the selected browser or provide channel/executablePath.",
