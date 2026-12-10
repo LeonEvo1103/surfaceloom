@@ -56,6 +56,7 @@ extension MacOSNativeBackend {
             do {
                 try self.requireRunning(context)
                 let root = try self.platform.rootElement(for: application)
+                try self.platform.waitForRootReady(root, application: application, context: context)
                 try self.requireRunning(context)
                 let session = try self.registry.register(
                     application: application, ownership: .owned,

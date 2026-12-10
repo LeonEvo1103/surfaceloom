@@ -22,6 +22,8 @@ try {
   const native = pack(nativeRoot);
   assert(native.archive.files.some(({ path: file }) => file === "dist/windows/index.js"));
   assert(native.archive.files.some(({ path: file }) => file === "dist/windows/v3/index.js"));
+  assert(native.archive.files.some(({ path: file }) => file === "dist/macos/index.js"));
+  assert(native.archive.files.some(({ path: file }) => file === "dist/macos/v3/index.js"));
   assert(!native.archive.files.some(({ path: file }) => /^(src|tests|node_modules)\//u.test(file)));
 
   const rootOnly = path.join(temporary, "root-only");
@@ -32,8 +34,11 @@ try {
   assert.equal(existsSync(path.join(rootOnly, "node_modules/@surfaceloom/test")), false);
   writeFileSync(path.join(rootOnly, "consume.mjs"), `
     import { NativeClient } from "@surfaceloom/native";
+    import { MacOSNativeController } from "@surfaceloom/native/macos";
     import { WindowsNativeController } from "@surfaceloom/native/windows";
-    if (typeof NativeClient !== "function" || typeof WindowsNativeController !== "function") process.exit(2);
+    if (typeof NativeClient !== "function"
+      || typeof MacOSNativeController !== "function"
+      || typeof WindowsNativeController !== "function") process.exit(2);
   `);
   execFileSync(process.execPath, ["consume.mjs"], { cwd: rootOnly, stdio: "inherit" });
 
@@ -48,23 +53,35 @@ try {
   npm(["install", "--ignore-scripts", "--no-audit", "--no-fund", "--package-lock=false",
     ...peer, native.path], withPeer);
   writeFileSync(path.join(withPeer, "consume.mjs"), `
+    import { createMacOSNativeSurfaceBackend } from "@surfaceloom/native/macos/v3";
     import { createWindowsNativeSurfaceBackend } from "@surfaceloom/native/windows/v3";
     const backend = createWindowsNativeSurfaceBackend({ hostId: "packed.host",
       process: { executable: process.execPath, cwd: process.cwd(), argv: [] },
       targets: { app: { kind: "launch", options: { executablePath: process.execPath } } } });
-    if (backend.hostId !== "packed.host" || backend.backend !== "uia") process.exit(3);
+    const macBackend = createMacOSNativeSurfaceBackend({ hostId: "packed.macos",
+      process: { executable: process.execPath, cwd: process.cwd(), argv: [] },
+      targets: { app: { kind: "launch", options: { appBundlePath: "/Applications/Fixture.app" } } } });
+    if (backend.hostId !== "packed.host" || backend.backend !== "uia"
+      || macBackend.hostId !== "packed.macos" || macBackend.backend !== "ax") process.exit(3);
   `);
   execFileSync(process.execPath, ["consume.mjs"], { cwd: withPeer, stdio: "inherit" });
   writeFileSync(path.join(withPeer, "consume.ts"), `
     import type { ApplicationDesktopSession } from "@surfaceloom/native";
+    import type { MacOSCoreSession, MacOSDesktopSession } from "@surfaceloom/native/macos";
     import type { WindowsCoreSession, WindowsDesktopSession } from "@surfaceloom/native/windows";
     declare const owned: WindowsDesktopSession<"owned">;
     declare const borrowed: WindowsDesktopSession<"borrowed">;
+    declare const macOwned: MacOSDesktopSession<"owned">;
+    declare const macBorrowed: MacOSDesktopSession<"borrowed">;
     const a: ApplicationDesktopSession<"windows", WindowsCoreSession> = owned;
     const b: ApplicationDesktopSession<"windows", WindowsCoreSession> = borrowed;
-    void a; void b; void owned.lifecyclePort.terminate;
+    const c: ApplicationDesktopSession<"macos", MacOSCoreSession> = macOwned;
+    const d: ApplicationDesktopSession<"macos", MacOSCoreSession> = macBorrowed;
+    void a; void b; void c; void d; void owned.lifecyclePort.terminate; void macOwned.lifecyclePort.terminate;
     // @ts-expect-error borrowed sessions expose release but no destructive lifecycle port.
     void borrowed.lifecyclePort;
+    // @ts-expect-error macOS borrowed sessions expose release but no destructive lifecycle port.
+    void macBorrowed.lifecyclePort;
   `);
   writeFileSync(path.join(withPeer, "tsconfig.json"), JSON.stringify({ compilerOptions: {
     target: "ES2022", module: "NodeNext", moduleResolution: "NodeNext", strict: true,

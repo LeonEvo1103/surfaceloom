@@ -79,6 +79,7 @@ The fixture operates on local, in-memory notes. It is not proof of behavior agai
 
 ## Next steps
 
+- [Connect your own AI agent UI, tool ledger, and resource probes](./testing-your-own-agent).
 - [Prove that approval rejection prevented execution](../tutorials/approval-testing).
 - [Detect duplicate effects and incomplete observations](../tutorials/tool-side-effects).
 - [Read the full platform setup guide](https://github.com/LeonEvo1103/surfaceloom/blob/main/docs/GETTING_STARTED.md).

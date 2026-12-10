@@ -23,6 +23,14 @@
     "./windows/v3": {
       "types": "./dist/windows/v3/index.d.ts",
       "import": "./dist/windows/v3/index.js"
+    },
+    "./macos": {
+      "types": "./dist/macos/index.d.ts",
+      "import": "./dist/macos/index.js"
+    },
+    "./macos/v3": {
+      "types": "./dist/macos/v3/index.d.ts",
+      "import": "./dist/macos/v3/index.js"
     }
   },
   "files": ["dist", "vectors", "README.md"],

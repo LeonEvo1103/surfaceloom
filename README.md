@@ -8,6 +8,7 @@
 
 [Documentation](https://leonevo1103.github.io/surfaceloom/) ·
 [Quick start](https://leonevo1103.github.io/surfaceloom/guide/quick-start.html) ·
+[Test your own agent](https://leonevo1103.github.io/surfaceloom/guide/testing-your-own-agent.html) ·
 [Vs Playwright & LLM evals](https://leonevo1103.github.io/surfaceloom/guide/when-to-use.html) ·
 [Approval testing tutorial](https://leonevo1103.github.io/surfaceloom/tutorials/approval-testing.html) ·
 [Duplicate tool effects tutorial](https://leonevo1103.github.io/surfaceloom/tutorials/tool-side-effects.html)
@@ -25,6 +26,47 @@ browser and native observations must agree with the tool ledger. Playwright,
 macOS Accessibility, Windows UI Automation, and trace adapters remain
 replaceable backends; SurfaceLoom owns the orchestration and verification
 semantics around them.
+
+## What a test looks like
+
+A SurfaceLoom Case checks the UI, the closed tool-call ledger, and an
+independent read-only probe of the target resource under one completion barrier:
+
+```ts
+import { assertObservation, defineCaseV3, expectAgent } from "@surfaceloom/test";
+
+export const denyMustNotExecute = defineCaseV3({
+  spec: denyCaseSpec, // declares criteria: approval-requested, ui-status, tool-lifecycle, no-side-effect
+  run: async (context) => {
+    const page = context.surface("page"); // owned Playwright browser surface (or macOS AX / Windows UIA)
+    const { run, barrier, readNotesCount } = await myAgentAdapter.startAndTriggerTool(page);
+
+    await context.criterion("approval-requested", () =>
+      expectAgent(run).toHaveRequestedApproval({ criterionId: "approval-requested" }));
+    await page.perform({ kind: "click", locator: { kind: "testId", key: "approval.deny", value: "approval.deny" } });
+
+    await context.criterion("ui-status", () =>
+      expectAgent(run).toHaveRunState("denied", { criterionId: "ui-status" }));
+    await context.criterion("tool-lifecycle", () =>
+      assertZeroToolStarts(myAgentAdapter, run.tool("append-note"), barrier));
+    await context.criterion("no-side-effect", () =>
+      assertObservation(readNotesCount, {
+        expectation: { kind: "negative-value", expected: 0, matches: (n) => n === 0, completeness: barrier },
+        timeoutMs: 1_000, criterionId: "no-side-effect",
+      }));
+  },
+});
+```
+
+When a buggy agent renders *"Action cancelled"* in the UI while a background
+worker still runs the tool, Reporter v3 keeps the UI pass and the underlying
+execution fault distinct in `report.json`, `index.html`, and failure-first
+`ai-review.md`:
+
+<p><img src="website/content/public/report-preview.svg" width="860" alt="Illustrative Reporter v3 verdict catching a denied tool that executed anyway"></p>
+
+See [Test your own AI agent](https://leonevo1103.github.io/surfaceloom/guide/testing-your-own-agent.html)
+for the complete `AgentObservationProvider`, probe, and `runCaseV3` wiring.
 
 ## Typical use cases
 
@@ -49,9 +91,11 @@ through a real owned Chrome/Chromium process and the Playwright v3 surface.
   `npm install @surfaceloom/...` path yet.
 - The browser approval slice—including the runnable `stdio` and loopback-HTTP
   reference-agent MCP server (11 Cases registered, 3 approval Cases live-tested
-  in CI)—is `live-fixture-tested`. Windows has a separate
-  C# client-to-UIA live fixture; macOS native behavior is contract-tested but
-  does not yet have live AX proof through the TypeScript path.
+  in CI)—is `live-fixture-tested`. On desktop, macOS has a `live-fixture-tested`
+  TypeScript-to-Swift-host-to-AppKit AX fixture path (`6/6` Cases on an
+  interactive TCC-authorized desktop), and Windows has a `live-fixture-tested`
+  C# client-to-UIA fixture plus a `contract-tested` TypeScript binding (Windows
+  TypeScript-to-UIA live execution is still pending).
 - No capability is currently claimed as `target-app-tested`. Product adapters,
   credentials, selectors, and business scenarios stay in downstream
   repositories.
@@ -137,8 +181,8 @@ See [Comparing Playwright, LLM evals, and computer-use agents](https://leonevo11
 | --- | --- |
 | Browser and execution kernel | The Agent approval slice—including direct showcase/fault-matrix runs and 3 real-Chrome approval Cases over the reference-agent `stdio`/loopback-HTTP MCP server—is `live-fixture-tested` with owned Chrome/Chromium, strict DOM locators, lifecycle/effect assertions, cleanup, and Reporter v3 evidence. |
 | Core, Reporter, service, and Judge | Cross-platform contracts, CaseSpec, evidence/reporting, service command/crash-recovery boundaries, and evidence-bound Judge adapters are `contract-tested` (with the reference-agent browser MCP slice `live-fixture-tested`); real model use is explicit opt-in. |
-| Windows native | The .NET UIA host is `live-fixture-tested` for five neutral WPF/UIA lifecycle Cases through a C# fixture client. This is not proof of a TypeScript-to-UIA path. |
-| macOS native | The Swift AX/AppKit library and native stdio host are `contract-tested`, including a real subprocess handshake, but there is no live AX fixture proof through TCC. |
+| Windows native | The .NET UIA host is `live-fixture-tested` for five neutral WPF/UIA lifecycle Cases through a C# fixture client, and `@surfaceloom/native/windows` is `contract-tested` (TypeScript-to-UIA live execution is still pending). |
+| macOS native | `surfaceloom-macos-host` and `@surfaceloom/native/macos` (`/macos/v3`) are `live-fixture-tested` across six neutral AppKit/AX Cases (including `runCaseV3` Reporter v3 publication) on a TCC-authorized macOS desktop; hosted CI runs 133 Swift and 157 native contract tests without TCC. |
 | Component catalog | Manifests are queryable and contract-checked as catalog data. A manifest alone is only `declared` and does not prove an executable component. |
 | Target applications | No `target-app-tested` claim is made in this repository. |
 
@@ -280,7 +324,9 @@ conflicts with them, fix the factual source first and then update the overview.
 
 - APIs and manifests may change without notice; packages are private and not
   published to npm.
-- The complete TypeScript-to-native-host-to-AX/UIA live path is not yet proven.
+- Dual-platform TypeScript-to-native parity is partial: macOS TypeScript-to-AX
+  is `live-fixture-tested` on a TCC-authorized desktop, while Windows
+  TypeScript-to-UIA live conformance (`SL-P3-060`) is still pending.
 - The neutral login fixture is contract-tested but does not yet have a
   Playwright live Case.
 - Real LLM calls, real tools, and external side effects are explicit smoke

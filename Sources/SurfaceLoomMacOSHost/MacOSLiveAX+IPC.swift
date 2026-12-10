@@ -125,7 +125,10 @@ extension MacOSLivePlatform {
         try messagingTimeout.configure(element, context: context)
         var result = DarwinBoolean(false)
         let error = AXUIElementIsAttributeSettable(element, attribute as CFString, &result)
-        if error == .noValue || error == .attributeUnsupported { return false }
+        if error == .noValue || error == .attributeUnsupported
+            || error == .actionUnsupported || error == .notImplemented {
+            return false
+        }
         guard error == .success else { throw attributeUnavailable() }
         return result.boolValue
     }

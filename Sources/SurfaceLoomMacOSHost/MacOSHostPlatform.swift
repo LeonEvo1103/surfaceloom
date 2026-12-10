@@ -64,6 +64,11 @@ protocol MacOSHostPlatform: AnyObject, Sendable {
     func identityStatus(_ application: MacOSApplicationIdentity) -> MacOSIdentityStatus
     func terminate(_ application: MacOSApplicationIdentity, force: Bool, timeoutMilliseconds: Int) -> Bool
     func rootElement(for application: MacOSApplicationIdentity) throws -> MacOSHostElement
+    func waitForRootReady(
+        _ root: MacOSHostElement,
+        application: MacOSApplicationIdentity,
+        context: NativeHostExecutionContext
+    ) throws
     func findUnique(
         _ locator: MacOSAXLocator,
         under root: MacOSHostElement,

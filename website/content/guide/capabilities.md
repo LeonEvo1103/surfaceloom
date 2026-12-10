@@ -22,8 +22,8 @@ SurfaceLoom is an experimental framework with no stable API guarantee. A declare
 | --- | --- | --- |
 | Browser approval & MCP slice | Real Chrome/Chromium, Playwright v3, local `stdio`/loopback-HTTP MCP dispatch (11 Cases registered, 3 approval Cases live-tested in CI), approval/effect assertions, cleanup, and Reporter v3 evidence | Deterministic repository-owned reference agent |
 | Core, Reporter, service, Judge | Cross-platform contracts, execution, reporting, service command/crash-recovery boundaries, and evidence-bound Judge adapters | Contract-tested outside the reference-agent browser MCP slice; real model use is explicit opt-in |
-| Windows native | Separate C# client-to-UIA fixture with real WPF lifecycle Cases | Does not prove the TypeScript-to-UIA path |
-| macOS native | Swift AX/AppKit and native-host contracts, including a subprocess handshake | No live TypeScript-to-AX proof through TCC |
+| Windows native | Separate C# client-to-UIA fixture with real WPF lifecycle Cases plus a contract-tested TypeScript binding | TypeScript-to-UIA live execution (`SL-P3-060`) is still pending |
+| macOS native | TypeScript (`@surfaceloom/native/macos`, `/macos/v3`) → `surfaceloom-macos-host` → neutral AppKit AX fixture (`6/6` Cases, including `runCaseV3` Reporter v3 output) | Requires an interactive macOS desktop with user-granted Accessibility permission; hosted CI runs contract tests without TCC |
 | Component catalog | Queryable, contract-checked manifests | A manifest does not establish executable component behavior |
 | Real target products | No public `target-app-tested` claim | Product adapters and credentials stay downstream |
 

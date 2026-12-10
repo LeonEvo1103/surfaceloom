@@ -128,6 +128,7 @@ export default defineConfig({
     sidebar: [
       { text: 'Start here', items: [
         { text: 'Run your first example', link: '/guide/quick-start' },
+        { text: 'Test your own AI agent', link: '/guide/testing-your-own-agent' },
         { text: 'Vs Playwright & LLM evals', link: '/guide/when-to-use' },
         { text: 'Support & limitations', link: '/guide/capabilities' },
       ] },

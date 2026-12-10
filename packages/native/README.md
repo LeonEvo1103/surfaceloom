@@ -1,9 +1,10 @@
 # @surfaceloom/native protocol contract
 
 This package owns the product-neutral native wire protocol schema, golden vectors, TypeScript client,
-bounded Node child-process transport, typed desktop-session contracts, and thin platform bindings. The
-Windows binding maps the existing `surfaceloom.native/1.0` Windows host; it does not reimplement UIA and
-does not by itself establish live UIA conformance.
+bounded Node child-process transport, typed desktop-session contracts, and thin platform bindings for
+Windows (`@surfaceloom/native/windows`, `/windows/v3`) and macOS (`@surfaceloom/native/macos`, `/macos/v3`).
+The platform bindings map the existing `surfaceloom.native/1.0` Windows and macOS stdio hosts without
+reimplementing UIA or AX in TypeScript.
 
 ## TypeScript client
 
@@ -112,6 +113,39 @@ entrypoint requires the matching optional peer.
 
 The scoped evidence for this entrypoint uses a real Node child process speaking scripted v1 NDJSON and a
 real v3 runner Case. Actual Node→Windows host→WPF/UIA execution remains the separate P3-060 live gate.
+
+## macOS binding
+
+`@surfaceloom/native/macos` exposes `MacOSNativeController` and typed `MacOSDesktopSession<"owned" | "borrowed">`
+over `surfaceloom-macos-host` (`platform: macos`, `backend: ax`). Like the Windows controller, host executable
+and working directory are explicit absolute paths with `shell: false`, and `workingDirectory` on `session.launch`
+is rejected before host spawn because Launch Services launches `.app` bundles without custom working directories.
+
+```ts
+import { MacOSNativeController } from "@surfaceloom/native/macos";
+
+const controller = new MacOSNativeController({
+  hostId: "macos.local",
+  process: {
+    executable: "/absolute/path/to/surfaceloom-macos-host",
+    cwd: "/absolute/working/directory",
+  },
+});
+
+await controller.connect();
+const session = await controller.launch({
+  appBundlePath: "/absolute/path/to/SurfaceLoomMacOSFixture.app",
+});
+await session.invoke({ identifier: "surfaceloom.fixture.invoke" });
+await session.cleanupPort.targetExit();
+await controller.close();
+```
+
+`@surfaceloom/native/macos/v3` exports `createMacOSNativeSurfaceBackend` for `@surfaceloom/test` (`runCaseV3`).
+Portable contract tests exercise scripted v1 child hosts across all platforms, while
+`native/macos-fixture/scripts/live-conformance.sh` runs six non-skipping live AppKit/AX Cases (five
+`fixture-contract.v1.json` behaviors plus one `runCaseV3` Reporter v3 bundle Case) on an interactive macOS
+desktop with user-granted Accessibility permission.
 
 ## Calls, scope, and ownership
 

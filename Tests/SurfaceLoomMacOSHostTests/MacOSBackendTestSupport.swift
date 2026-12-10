@@ -25,6 +25,9 @@ final class FakeMacOSHostPlatform: MacOSHostPlatform, @unchecked Sendable {
     var onBeginLaunch: (() -> Void)?
     var onRoot: (() -> Void)?
     var rootError: NativeHostBackendError?
+    var rootReadyTransientPolls = 0
+    var rootReadyNeverCompletes = false
+    var rootReadyPolls = 0
     var attachError: NativeHostBackendError?
     var findError: NativeHostBackendError?
     var validateActionCalls = 0
@@ -97,6 +100,30 @@ final class FakeMacOSHostPlatform: MacOSHostPlatform, @unchecked Sendable {
         if let rootError { throw rootError }
         guard identityStatus(application) == .current else { throw macOSBackendError("session_stale", .notFound) }
         return MacOSHostElement(raw: root)
+    }
+    func waitForRootReady(
+        _ root: MacOSHostElement,
+        application: MacOSApplicationIdentity,
+        context: NativeHostExecutionContext
+    ) throws {
+        _ = root
+        while true {
+            if context.isCancellationRequested { throw macOSBackendError("request_cancelled", .cancelled) }
+            if context.deadline.isExpired() { throw macOSBackendError("deadline_exceeded", .deadline) }
+            guard identityStatus(application) == .current else { throw macOSBackendError("session_stale", .notFound) }
+            let ready = lock.withLock { () -> Bool in
+                rootReadyPolls += 1
+                if rootReadyNeverCompletes { return false }
+                if rootReadyTransientPolls > 0 {
+                    rootReadyTransientPolls -= 1
+                    return false
+                }
+                return true
+            }
+            if ready { return }
+            let sliceMS = min(10, max(context.deadline.remainingMilliseconds(), 1))
+            Thread.sleep(forTimeInterval: Double(sliceMS) / 1_000)
+        }
     }
     func findUnique(
         _ locator: MacOSAXLocator,
