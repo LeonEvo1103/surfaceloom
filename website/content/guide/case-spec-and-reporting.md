@@ -5,7 +5,7 @@ description: Define repeatable AI agent CaseSpecs, distinguish notExecuted from 
 
 # Case specifications, verdicts, and Reporter v3 bundles
 
-Every SurfaceLoom test centers on an explicit `CaseSpec` and produces a conservative Case verdict backed by an integrity-checked report directory (`complete.json` and SHA-256 file digests). Screenshots, HTML views, and AI summaries are derived views—never substitutes for `report.json`.
+Every SurfaceLoom test centers on an explicit `CaseSpec` and produces a conservative Case verdict backed by an integrity-checked report directory (`complete.json` and SHA-256 file digests). Screenshots and probe files are retained evidence attachments, while `index.html` and `ai-review.md` are deterministic views derived from `report.json`.
 
 ## Anatomy of a `CaseSpec`
 
@@ -14,7 +14,7 @@ Defined through `@surfaceloom/core` (see the full [Case specification guide](htt
 - **Stable identity and platforms:** A permanent `id`, `suite`, and non-empty `platforms` contract (`web`, `macos`, `windows`). Running a Case on an undeclared platform fails before execution begins.
 - **Original intent and preconditions:** Human-readable semantic purpose and explicit preconditions (preconditions are documented contracts, not hidden setup scripts).
 - **Acceptance criteria coverage:** Steps may optionally cite `criterionIds` (referencing an unknown criterion ID is rejected), and a Case cannot pass unless every declared acceptance criterion is covered by at least one `passed` step.
-- **Side-effect ceiling:** Declared as `readOnly`, `reversible`, `writesLocal`, `externalEffect`, or `securitySensitive`. At runtime, the caller must supply an independent `ExecutionEffectPolicy`; a Case declaration never grants itself permission to mutate external resources.
+- **Side-effect ceiling:** Declared as `readOnly`, `reversible`, `writesLocal`, `externalEffect`, or `securitySensitive`. At runtime, callers may pass an optional `ExecutionEffectPolicy` (omitting it defaults the ceiling to `writesLocal` with no resource grants); a Case declaration never grants itself permission to mutate resources.
 
 ## Conservative three-state operation outcomes
 
@@ -30,7 +30,7 @@ Cleanup follows the same fail-closed rule. If an owned browser, child worker, or
 
 ## Explicit `EvidenceContext` graph
 
-In multi-surface runs, an artifact or trace event is never linked to a tool call merely because timestamps look close. `@surfaceloom/core` validates an explicit `surfaceloom.evidence-context/v1` provenance graph (`contains`, `produced`, `observedBy`, `attachedTo`, and `declaredCause`) with mandatory producer provenance (`runner`, `adapter`, `probe`, or `trace-importer`), rejecting containment and causal cycles while allowing explicit `attachedTo` bindings. See [`evidence-context.ts`](https://github.com/LeonEvo1103/surfaceloom/blob/main/packages/core/src/evidence-context.ts) for exact endpoint rules.
+In SurfaceLoom runs, an artifact or trace event is never linked to a tool call merely because timestamps look close. `@surfaceloom/core` validates an explicit `surfaceloom.evidence-context/v1` provenance graph (`contains`, `produced`, `observedBy`, `attachedTo`, and `declaredCause`) with mandatory producer provenance (`runner`, `adapter`, `probe`, or `trace-importer`), rejecting containment and causal cycles while allowing explicit `attachedTo` bindings. See [`evidence-context.ts`](https://github.com/LeonEvo1103/surfaceloom/blob/main/packages/core/src/evidence-context.ts) for exact endpoint rules.
 
 ## Reporter v3 bundle layout and `complete.json`
 

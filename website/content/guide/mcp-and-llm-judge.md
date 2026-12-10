@@ -27,7 +27,7 @@ Automated test planning and patch authoring (`Planner`) is tracked separately in
 | `prepare` | Clone a configured local Git revision into a detached, symlink-free, read-only workspace snapshot |
 | `status` | Poll workspace preparation (`operationId`) or run state (`runId` / caller `requestId`) |
 | `run` | Start a registered test against a prepared `snapshotId` (requires `acknowledgedEffect` for high-effect tests) |
-| `get_result` | Read current state, terminal outcome, structured `failureOrigin`, cleanup receipt, and artifact metadata |
+| `get_result` | Read current status, terminal outcome, error details (`error.code`), cleanup and workspace-release receipts, and artifact metadata |
 | `get_artifact` | Read bounded base64 report or evidence chunks (up to 256 KiB) by `artifactId` with SHA-256 verification |
 | `cancel` | Request cooperative cancellation without falsely releasing unconfirmed workspaces |
 
@@ -37,9 +37,9 @@ Runs are persisted before dispatch, and repeating `run` with the same `requestId
 
 When a UI or artifact check is genuinely semantic—such as classifying an ambiguous error banner—a Case can declare an opt-in Judge criterion without letting an LLM invent execution facts:
 
-- **Current-run evidence binding:** Every `observedFact` (`scope: "ui" | "artifact"`) and `hypothesis` (`scope: "ui" | "artifact" | "backend"`) must cite `evidenceId` items attached to the current `serviceRunId`. Backend causes can only be recorded as hypotheses with explicit `verificationNeeded`, never as observed UI facts.
+- **Current-run evidence binding:** Every `observedFact` (`scope: "ui" | "artifact"`) must cite at least one `evidenceId` attached to the current `serviceRunId`. A `hypothesis` (`scope: "ui" | "artifact" | "backend"`) may omit `evidenceRefs` (any cited IDs must still belong to the current request) and must declare explicit `verificationNeeded`; backend causes can only be recorded as hypotheses, never as observed facts.
 - **Three structured outcomes:** `classified` (an allowed label, `0..1` confidence, and cited support), `insufficient`, or `providerFailure`.
-- **Conservative verdict mapping:** Only a valid non-passing Judge label becomes a `completed/failed` criterion verdict. `insufficient` evidence becomes an `unknown` business outcome, `providerFailure` remains an execution failure rather than a product verdict, and no Judge outcome can override a deterministic failure or unconfirmed cleanup.
+- **Conservative verdict mapping:** At the Case step level, only an allowed passing label passes the Judge step—non-passing labels, `insufficient` evidence, and `providerFailure` all record a `failed` Judge step and fail the Case. When executed through `@surfaceloom/service`, the service maps those origins conservatively at the run level: a non-passing label becomes `completed` with `outcome: "failed"`, `insufficient` becomes `completed` with `outcome: "unknown"`, and `providerFailure` remains an execution failure (`status: "failed"`). No Judge outcome can override a deterministic failure or unconfirmed cleanup.
 - **Bounded multi-profile router:** Supports OpenAI Responses-compatible, Anthropic, and code-registered custom providers. Failover occurs only on `retryable` `rateLimited` or `server` provider failures; auth errors, invalid responses, deadlines, and cancellations fail closed immediately. API keys are referenced by environment variable name only.
 
 ## Current verification status

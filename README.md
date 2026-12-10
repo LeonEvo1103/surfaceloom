@@ -123,7 +123,7 @@ backends around a repeatable Agent behavior contract.
 
 | Tool category | Primary focus | What SurfaceLoom adds when testing AI agents |
 | --- | --- | --- |
-| **Playwright / UIA / AX directly** | Drive DOM or OS controls and assert UI state | Closed tool-ledger verification, independent side-effect probes, three-state (`notExecuted` / `executed` / `unknown`) operation outcomes, and cross-surface evidence graphs |
+| **Playwright / UIA / AX directly** | Drive DOM or OS controls and assert UI state | Closed tool-ledger verification, independent side-effect probes, three-state (`notExecuted` / `executed` / `unknown`) operation outcomes, and provenance-checked evidence graphs |
 | **LLM prompt & answer evals** | Score text quality, retrieval, or single-turn tool selection | End-to-end execution proof that a denied tool ran zero times, an approved tool ran once without duplicate side effects, and owned processes cleaned up |
 | **Computer-use / browser agents** | Act autonomously inside a browser or desktop | Deterministic test orchestration and conservative pass/fail authority (registered test service, execution kernel, and optional evidence-bound LLM Judge remain strictly separated) |
 
