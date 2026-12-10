@@ -4,9 +4,7 @@ const siteName = 'SurfaceLoom';
 const origin = 'https://leonevo1103.github.io';
 const base = '/surfaceloom/';
 const repository = 'https://github.com/LeonEvo1103/surfaceloom';
-// Link-preview images, rendered from public/*.svg by buildEnd; see website/README.md.
-const markImageSize = 512;
-const markImage = `mark-${markImageSize}.png`;
+// Link-preview card, rendered from public/social-card.svg by buildEnd; see website/README.md.
 const socialCardWidth = 1200;
 const socialCardHeight = 630;
 const socialCardImage = `social-card-${socialCardWidth}x${socialCardHeight}.png`;
@@ -47,7 +45,6 @@ export default defineConfig({
       }
       await writeFile(`${outDir}/${outputName}`, rendered.asPng());
     };
-    await renderCheckedPng('public/mark.svg', markImage, markImageSize, markImageSize);
     await renderCheckedPng('public/social-card.svg', socialCardImage, socialCardWidth, socialCardHeight);
   },
   sitemap: { hostname: `${origin}${base}` },

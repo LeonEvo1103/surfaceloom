@@ -256,7 +256,7 @@ in-process 异步任务会明确返回 `unconfirmed + tainted`。同步死循环
 
 ## 本地验证与打包
 
-此包暂为 `private`，使用 `file:../core`、`file:../llm-judge` 和 `file:../reporter`。先由仓库集成流程顺序构建上游依赖（或直接运行 `npm --prefix packages/test run build:standalone`），再运行下列 scoped 命令。默认的 `build`/`test` 不会重新构建依赖，避免并行写入共享 dist。
+此包暂为 `private`，使用 `file:../core`、`file:../llm-judge` 和 `file:../reporter`。先由仓库集成流程顺序构建上游依赖，再运行下列 scoped 命令。本包的 `build`/`test` 不会重新构建依赖，避免并行写入共享 dist。
 
 ```bash
 npm --prefix packages/test ci
