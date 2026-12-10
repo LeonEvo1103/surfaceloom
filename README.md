@@ -48,7 +48,8 @@ through a real owned Chrome/Chromium process and the Playwright v3 surface.
   to npm**. Work from a repository clone; do not expect a public
   `npm install @surfaceloom/...` path yet.
 - The browser approval slice—including the runnable `stdio` and loopback-HTTP
-  reference-agent MCP server—is `live-fixture-tested`. Windows has a separate
+  reference-agent MCP server (11 Cases registered, 3 approval Cases live-tested
+  in CI)—is `live-fixture-tested`. Windows has a separate
   C# client-to-UIA live fixture; macOS native behavior is contract-tested but
   does not yet have live AX proof through the TypeScript path.
 - No capability is currently claimed as `target-app-tested`. Product adapters,
@@ -134,7 +135,7 @@ See [Comparing Playwright, LLM evals, and computer-use agents](https://leonevo11
 
 | Area | Current evidence-backed state |
 | --- | --- |
-| Browser and execution kernel | The Agent approval slice—including direct showcase/fault-matrix runs and the reference-agent `stdio`/loopback-HTTP MCP server—is `live-fixture-tested` with owned Chrome/Chromium, strict DOM locators, lifecycle/effect assertions, cleanup, and Reporter v3 evidence. |
+| Browser and execution kernel | The Agent approval slice—including direct showcase/fault-matrix runs and 3 real-Chrome approval Cases over the reference-agent `stdio`/loopback-HTTP MCP server—is `live-fixture-tested` with owned Chrome/Chromium, strict DOM locators, lifecycle/effect assertions, cleanup, and Reporter v3 evidence. |
 | Core, Reporter, service, and Judge | Cross-platform contracts, CaseSpec, evidence/reporting, service command/crash-recovery boundaries, and evidence-bound Judge adapters are `contract-tested` (with the reference-agent browser MCP slice `live-fixture-tested`); real model use is explicit opt-in. |
 | Windows native | The .NET UIA host is `live-fixture-tested` for five neutral WPF/UIA lifecycle Cases through a C# fixture client. This is not proof of a TypeScript-to-UIA path. |
 | macOS native | The Swift AX/AppKit library and native stdio host are `contract-tested`, including a real subprocess handshake, but there is no live AX fixture proof through TCC. |

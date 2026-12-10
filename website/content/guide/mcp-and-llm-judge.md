@@ -11,7 +11,7 @@ SurfaceLoom lets coding agents and automation pipelines trigger registered verif
 
 Giving one autonomous agent unrestricted shell access, test-editing permissions, and pass/fail authority makes regressions easy to mask. SurfaceLoom separates three implemented packages today:
 
-1. **Task Service & MCP (`@surfaceloom/service`):** Exposes a pre-registered catalog of tests against detached, read-only local Git snapshots over local `stdio` or a loopback-only HTTP endpoint.
+1. **Task Service & MCP (`@surfaceloom/service`):** Exposes a pre-registered catalog of tests over local `stdio` or a loopback-only HTTP endpoint, binding runs to prepared detached, read-only local Git snapshots (used as the execution working tree for registered CLI commands and recorded for revision correlation on in-process v3 Cases).
 2. **Execution Kernel (`@surfaceloom/test`):** Runs the registered `CaseSpec` under explicit side-effect grants and publishes a deterministic Reporter v3 bundle.
 3. **Semantic Judge (`@surfaceloom/llm-judge`):** Evaluates only the evidence items explicitly bound to a Case criterion under a fixed rubric and allowed label set.
 
@@ -44,4 +44,4 @@ When a UI or artifact check is genuinely semantic—such as classifying an ambig
 
 ## Current verification status
 
-The reference-agent browser MCP slice (driving 11 pre-registered Cases against owned Chrome/Chromium over both `stdio` and loopback HTTP with verified Reporter v3 bundles and failure screenshots) is `live-fixture-tested`. Broader `@surfaceloom/service` boundaries (registered command execution, out-of-tree `.tgz` consumer conformance, and process crash recovery) and `@surfaceloom/llm-judge` are `contract-tested`, and all nine packages remain private to repository checkouts. Real LLM API calls remain explicit opt-in smoke tests outside default CI. See [Supported platforms and verification limits](./capabilities) for details.
+The reference-agent browser MCP slice (registering 11 self-cleaning browser Cases and running 3 approval Cases end-to-end against owned Chrome/Chromium in CI—`deny` and `deny-but-execute` over loopback HTTP, and `approve` over `stdio`—with verified Reporter v3 bundles and failure screenshots) is `live-fixture-tested`. Broader `@surfaceloom/service` boundaries (registered command execution, out-of-tree `.tgz` consumer conformance, and process crash recovery) and `@surfaceloom/llm-judge` are `contract-tested`, and all nine packages remain private to repository checkouts. Real LLM API calls remain explicit opt-in smoke tests outside default CI. See [Supported platforms and verification limits](./capabilities) for details.

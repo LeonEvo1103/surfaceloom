@@ -46,15 +46,18 @@ Example `mcpServers` entry for desktop or CLI coding agents (`stdio`):
 ```
 
 The server configures `sourceKey: "repository"` through `LocalGitWorkspaceProvider` (which requires
-a clean, non-symlinked Git working tree so `prepare` clones an exact immutable revision) and stores
+a clean, non-symlinked Git working tree so `prepare` clones an exact immutable revision; note that
+`SurfaceLoomV3Executor` executes the host process's registered Case definitions while recording the
+prepared snapshot/revision identity) and stores
 run/artifact state in a non-overlapping `0700` directory (`--state-dir`, or an isolated temporary
 directory by default). It registers 11 self-cleaning real-browser Playwright Cases (`4` M1 showcase
 Cases `service-test:showcase/*` and `7` fault-matrix Cases `service-test:fault-matrix/*`; the
 `cleanup-unconfirmed` fault stays in the standalone fault-matrix runner so long-lived MCP processes
 preserve confirmed browser cleanup).
 
-Run the mandatory real-Chrome MCP E2E lane (covering both loopback HTTP disconnect/reconnect +
-artifact/screenshot digest verification and `stdio` subprocess execution) with:
+Run the mandatory real-Chrome MCP E2E lane (which runs 3 registered approval Cases across both
+transports—`deny` and `deny-but-execute` over loopback HTTP with disconnect/reconnect and
+artifact/screenshot digest verification, plus `approve` over a `stdio` CLI subprocess) with:
 
 ```sh
 npm --prefix examples/reference-agent run test:mcp:live

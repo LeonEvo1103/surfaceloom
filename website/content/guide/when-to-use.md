@@ -43,7 +43,7 @@ In SurfaceLoom's Agent Cases, exact and zero-execution assertions require an exp
 
 Frameworks that let Vision-Language Models drive browsers or desktop apps are **actors**—they are systems you test *with* SurfaceLoom, not the verdict authority. SurfaceLoom separates three implemented runtime layers today:
 
-- **Task Service (`@surfaceloom/service`):** Exposes pre-registered tests against detached local Git snapshots over local `stdio` or loopback HTTP MCP without arbitrary shell or merge authority.
+- **Task Service (`@surfaceloom/service`):** Exposes pre-registered tests over local `stdio` or loopback HTTP MCP, binding runs to prepared read-only local Git snapshots without arbitrary shell or merge authority.
 - **Execution Kernel (`@surfaceloom/test`):** Deterministically executes the `CaseSpec`, enforces side-effect grants, checks cleanup receipts, and owns the Case verdict.
 - **LLM Judge (`@surfaceloom/llm-judge`):** Inspects explicitly attached artifacts or UI text under a fixed rubric when a Case declares a semantic criterion, failing closed on `insufficient` evidence or provider errors.
 
@@ -51,4 +51,4 @@ Automated Case planning and patch authoring (`Planner`) is a separate roadmap bo
 
 ## Current scope and next steps
 
-Today, the four-Case browser approval showcase, eight-Case fault matrix, and runnable reference-agent `stdio`/loopback-HTTP MCP server run against a deterministic local reference agent with owned Chrome/Chromium (`live-fixture-tested` for the browser approval and MCP slice, using a local in-memory note resource). Broader cross-platform contracts, service command/crash-recovery boundaries, and LLM Judge adapters are `contract-tested`, all nine TypeScript packages remain private source-checkout packages, and unified TypeScript-to-native desktop live execution is not yet established. Check [Supported platforms and verification limits](./capabilities) or [run your first browser showcase](./quick-start).
+Today, the four-Case browser approval showcase, eight-Case fault matrix, and runnable reference-agent `stdio`/loopback-HTTP MCP server (11 Cases registered, 3 approval Cases live-tested across both transports in CI) run against a deterministic local reference agent with owned Chrome/Chromium (`live-fixture-tested` for those browser approval slices, using a local in-memory note resource). Broader cross-platform contracts, service command/crash-recovery boundaries, and LLM Judge adapters are `contract-tested`, all nine TypeScript packages remain private source-checkout packages, and unified TypeScript-to-native desktop live execution is not yet established. Check [Supported platforms and verification limits](./capabilities) or [run your first browser showcase](./quick-start).
