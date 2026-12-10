@@ -80,12 +80,12 @@ const questions = [
     <section class="loom-foundation loom-wrap" aria-label="Platform support and limitations">
       <div class="foundation-copy"><slot /></div>
       <dl class="platform-list">
-        <div><dt>Browser <span>Playwright</span></dt><dd>Live approval fixture</dd></div>
-        <div><dt>Windows <span>UI Automation</span></dt><dd>Separate C# / UIA fixture</dd></div>
-        <div><dt>macOS <span>Accessibility</span></dt><dd>Contract-tested</dd></div>
+        <div><dt>Browser <span>Playwright</span></dt><dd>Live approval &amp; MCP fixture</dd></div>
+        <div><dt>macOS <span>Accessibility</span></dt><dd>Live TypeScript / AX fixture</dd></div>
+        <div><dt>Windows <span>UI Automation</span></dt><dd>Live C# / UIA fixture</dd></div>
       </dl>
       <p class="scope-note"><span class="scope-label">EXPERIMENTAL</span> No stable API guarantee. Packages are not published to npm.
-        No target-product validation is claimed. The TypeScript-to-native live path is not yet proven.</p>
+        No target-product validation is claimed. Windows TypeScript-to-UIA live conformance is still pending.</p>
     </section>
 
     <section class="loom-start loom-wrap" aria-labelledby="start-title">

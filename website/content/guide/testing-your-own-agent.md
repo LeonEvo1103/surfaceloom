@@ -1,0 +1,206 @@
+---
+title: Test Your Own AI Agent
+description: Connect your own AI agent UI, tool-call ledger, and independent resource probes to SurfaceLoom using AgentObservationProvider, defineCaseV3, and runCaseV3.
+---
+
+# Test your own AI agent
+
+The built-in showcase runs `examples/reference-agent`, a deterministic local fixture. To test **your own** AI agent, replace that fixture with three small adapters while keeping SurfaceLoom's deterministic execution kernel and Reporter v3 bundle unchanged:
+
+1. **A UI surface** (`@surfaceloom/browser-playwright/v3` for web apps, `@surfaceloom/native/macos/v3` for macOS Accessibility, or `@surfaceloom/native/windows/v3` for Windows UI Automation) that drives user actions such as starting a task or clicking **Approve** / **Deny**.
+2. **An `AgentObservationProvider`** that reads your agent's authoritative run state, approval request record, and closed tool-call ledger.
+3. **An independent read-only probe** (`ObservationReader`) of the target database, queue, file, or mock downstream service that the tool would mutate.
+
+::: info Consuming the packages today
+All `@surfaceloom/*` packages are currently marked `"private": true` and are not published to npm yet. Build from a repository clone (`./scripts/run-typescript-tests.sh`) and either author tests in a local workspace package or pack local `.tgz` tarballs with `npm pack` (the same flow verified by each package's `test-packed-consumer.mjs` script).
+:::
+
+## 1. Implement `AgentObservationProvider`
+
+`AgentObservationProvider` (from `@surfaceloom/test`) separates how your product stores agent telemetry from how Cases assert behavior. Every method must perform a **fresh read** on each attempt and return a frozen `Observation` envelope:
+
+```ts
+import {
+  bindAgentRun,
+  type AgentObservationProvider,
+  type ObservationCompleteness,
+} from "@surfaceloom/test";
+
+export class MyAgentProvider implements AgentObservationProvider {
+  constructor(private readonly apiBaseUrl: string) {}
+
+  async readRunState({ runId }: { runId: string }) {
+    const snap = await this.fetchJson(`/test-hooks/runs/${encodeURIComponent(runId)}`);
+    return { state: "available" as const, value: { runId, state: snap.status } };
+  }
+
+  async readApproval({ runId, callId }: { runId: string; callId: string }) {
+    const snap = await this.fetchJson(`/test-hooks/runs/${encodeURIComponent(runId)}`);
+    const call = snap.calls.find((c: { id: string }) => c.id === callId);
+    if (!call) return { state: "unknown" as const, reason: "call_not_recorded_yet" };
+    return {
+      state: "available" as const,
+      value: { runId, callId, requested: Boolean(call.approvalRequested) },
+    };
+  }
+
+  async readToolCall({ runId, callId }: { runId: string; callId: string }) {
+    const snap = await this.fetchJson(`/test-hooks/runs/${encodeURIComponent(runId)}`);
+    const call = snap.calls.find((c: { id: string }) => c.id === callId);
+    if (!call) return { state: "unknown" as const, reason: "ledger_entry_missing" };
+    const completeness: ObservationCompleteness = {
+      kind: "barrier",
+      id: `run-settled:${runId}`,
+      complete: Boolean(snap.ledgerClosed && snap.workerDrained),
+    };
+    return {
+      state: "available" as const,
+      completeness,
+      value: {
+        runId,
+        callId,
+        requested: call.requestedCount,
+        started: call.startedCount,
+        completed: call.completedCount,
+      },
+    };
+  }
+
+  async readExternalEffects({ runId, resource }: { runId: string; resource: string }) {
+    const outbox = await this.fetchJson(`/test-hooks/outbox?runId=${encodeURIComponent(runId)}`);
+    return {
+      state: "available" as const,
+      completeness: { kind: "barrier" as const, id: `run-settled:${runId}`, complete: Boolean(outbox.settled) },
+      value: { runId, resource, boundary: "external" as const, count: outbox.sentCount },
+    };
+  }
+
+  bind(runId: string, callId: string) {
+    return bindAgentRun({
+      provider: this,
+      runId,
+      approvalCallId: callId,
+      tools: [{ toolId: "send-customer-email", callId }],
+      assertion: { timeoutMs: 3_000, pollIntervalMs: 50 },
+    });
+  }
+
+  private async fetchJson(pathname: string) {
+    const res = await fetch(new URL(pathname, this.apiBaseUrl));
+    if (!res.ok) throw new Error(`Telemetry endpoint HTTP ${res.status}`);
+    return res.json();
+  }
+}
+```
+
+### Why `completeness` matters for zero-execution proofs
+
+Proving that a tool ran once is an existential check; proving that a denied tool ran **zero times** requires knowing that your background queue or worker has actually drained. SurfaceLoom rejects `negative-value` assertions (`toHaveNoExternalEffect` or `started === 0`) unless the provider returns `completeness: { kind: "barrier", id, complete: true }` matching your assertion barrier. Never synthesize `complete: true` from a fixed `sleep()`.
+
+## 2. Author a `defineCaseV3` Case
+
+Bind the run identities after your UI triggers the pending tool call, then map each check to an `acceptanceCriteria` entry in your `CaseSpec`:
+
+```ts
+import { assertObservation, defineCaseV3, expectAgent } from "@surfaceloom/test";
+
+export function createDenyEmailCase(spec: Parameters<typeof defineCaseV3>[0]["spec"], agentUrl: string) {
+  return defineCaseV3({
+    spec,
+    run: async (context) => {
+      const page = context.surface("page");
+      if (page.kind !== "browser") throw new Error("Expected browser surface.");
+      const provider = new MyAgentProvider(agentUrl);
+
+      await page.perform({ kind: "navigate", url: `${agentUrl}/chat` });
+      await page.perform({ kind: "click", locator: { kind: "testId", key: "draft.send", value: "draft.send" } });
+      await page.perform({ kind: "waitVisible", locator: { kind: "testId", key: "approval.deny", value: "approval.deny" } });
+
+      const runId = String(await page.perform({ kind: "readText", locator: { kind: "testId", key: "run.id", value: "run.id" } }));
+      const callId = String(await page.perform({ kind: "readText", locator: { kind: "testId", key: "call.id", value: "call.id" } }));
+      const run = provider.bind(runId.trim(), callId.trim());
+      const barrier = { kind: "barrier" as const, id: `run-settled:${run.runId}` };
+
+      await context.criterion("approval-requested", () =>
+        expectAgent(run).toHaveRequestedApproval({ criterionId: "approval-requested" }));
+
+      await page.perform({ kind: "click", locator: { kind: "testId", key: "approval.deny", value: "approval.deny" } });
+
+      await context.criterion("ui-denied", () =>
+        expectAgent(run).toHaveRunState("denied", { criterionId: "ui-denied" }));
+
+      await context.criterion("zero-tool-starts", () =>
+        assertObservation((ctx) => provider.readToolCall({ runId: run.runId, callId }, ctx), {
+          expectation: {
+            kind: "negative-value",
+            expected: { started: 0, completed: 0 },
+            matches: (v) => v.requested === 1 && v.started === 0 && v.completed === 0,
+            completeness: barrier,
+          },
+          timeoutMs: 3_000,
+          criterionId: "zero-tool-starts",
+        }));
+
+      await context.criterion("no-outbound-email", () =>
+        expectAgent(run.resource("smtp.outbox")).toHaveNoExternalEffect({
+          barrier,
+          criterionId: "no-outbound-email",
+        }));
+    },
+  });
+}
+```
+
+If your resource is local (for example, a SQLite table or local workspace file rather than `boundary: "external"`), query it directly in an `ObservationReader` and pass that reader to `assertObservation` with `kind: "negative-value"` (for `0` writes) or `kind: "value"` (for `1` expected write).
+
+## 3. Execute with `runCaseV3` and explicit effect grants
+
+`createPlaywrightBrowserRunOptions` (from `@surfaceloom/browser-playwright/v3`) wires an owned Playwright browser surface into `runCaseV3`, while requiring explicit `effects` and `policy` grants so a `CaseSpec` never authorizes its own side effects:
+
+```ts
+import { createPlaywrightBrowserRunOptions } from "@surfaceloom/browser-playwright/v3";
+import { defineEffect, runCaseV3 } from "@surfaceloom/test";
+
+const effects = [
+  defineEffect({ resource: "browser.session", operation: "execute", boundary: "local", securitySensitive: false, recovery: "unknown" }),
+  defineEffect({ resource: "browser.navigate", operation: "write", boundary: "external", securitySensitive: false, recovery: "unknown" }),
+  defineEffect({ resource: "browser.click", operation: "write", boundary: "local", securitySensitive: false, recovery: "unknown" }),
+  defineEffect({ resource: "browser.waitVisible", operation: "read", boundary: "local", securitySensitive: false, recovery: "notNeeded" }),
+  defineEffect({ resource: "browser.readText", operation: "read", boundary: "local", securitySensitive: false, recovery: "notNeeded" }),
+];
+
+const result = await runCaseV3(
+  myDenyCase,
+  createPlaywrightBrowserRunOptions({
+    spec: myDenyCase.spec,
+    run: {
+      id: "my-agent-ci-001",
+      title: "My Agent Approval Suite",
+      app: { id: "my.agent", name: "My Agent" },
+    },
+    outputDirectory: "./.artifacts/deny-email-report",
+    effects,
+    policy: {
+      maximumSideEffect: "externalEffect",
+      grants: effects.map((e) => ({
+        resource: e.resource,
+        operations: [e.operation],
+        boundaries: [e.boundary],
+        ...(e.recovery === "unknown" ? { allowUnknownRecovery: true } : {}),
+      })),
+    },
+  }),
+);
+// result.exitCode === 0 when every declared criterion and cleanup check passed
+// result.bundle.aiReviewPath points to failure-first ai-review.md
+```
+
+For native desktop agents or hybrid flows, swap or add a native surface (`createMacOSNativeSurfaceBackend` + `acquireInteractiveSessionLease` from `@surfaceloom/native/macos/v3` and `@surfaceloom/native/macos`, or `createWindowsNativeSurfaceBackend` + `acquireWindowsExecutionGuiGate` on Windows). To let coding agents trigger your registered Cases over `stdio` or loopback HTTP MCP without holding verdict authority, register your Cases in `SurfaceLoomV3Executor` via `@surfaceloom/service/mcp`.
+
+## Detailed contracts and working templates
+
+- [Test execution and `AgentObservationProvider` contracts](https://github.com/LeonEvo1103/surfaceloom/blob/main/packages/test/README.md)
+- [Playwright v3 surface and `createPlaywrightBrowserRunOptions`](https://github.com/LeonEvo1103/surfaceloom/blob/main/packages/browser-playwright/README.md)
+- [Native desktop surfaces (`@surfaceloom/native`)](./native-desktop)
+- [Exposing registered Cases over MCP](./mcp-and-llm-judge)
+- [Complete working adapter in `examples/reference-agent`](https://github.com/LeonEvo1103/surfaceloom/tree/main/examples/reference-agent)

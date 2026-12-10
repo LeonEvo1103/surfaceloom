@@ -8,6 +8,7 @@
 
 [Documentation](https://leonevo1103.github.io/surfaceloom/) ·
 [Quick start](https://leonevo1103.github.io/surfaceloom/guide/quick-start.html) ·
+[Test your own agent](https://leonevo1103.github.io/surfaceloom/guide/testing-your-own-agent.html) ·
 [Vs Playwright & LLM evals](https://leonevo1103.github.io/surfaceloom/guide/when-to-use.html) ·
 [Approval testing tutorial](https://leonevo1103.github.io/surfaceloom/tutorials/approval-testing.html) ·
 [Duplicate tool effects tutorial](https://leonevo1103.github.io/surfaceloom/tutorials/tool-side-effects.html)
@@ -25,6 +26,47 @@ browser and native observations must agree with the tool ledger. Playwright,
 macOS Accessibility, Windows UI Automation, and trace adapters remain
 replaceable backends; SurfaceLoom owns the orchestration and verification
 semantics around them.
+
+## What a test looks like
+
+A SurfaceLoom Case checks the UI, the closed tool-call ledger, and an
+independent read-only probe of the target resource under one completion barrier:
+
+```ts
+import { assertObservation, defineCaseV3, expectAgent } from "@surfaceloom/test";
+
+export const denyMustNotExecute = defineCaseV3({
+  spec: denyCaseSpec, // declares criteria: approval-requested, ui-status, tool-lifecycle, no-side-effect
+  run: async (context) => {
+    const page = context.surface("page"); // owned Playwright browser surface (or macOS AX / Windows UIA)
+    const { run, barrier, readNotesCount } = await myAgentAdapter.startAndTriggerTool(page);
+
+    await context.criterion("approval-requested", () =>
+      expectAgent(run).toHaveRequestedApproval({ criterionId: "approval-requested" }));
+    await page.perform({ kind: "click", locator: { kind: "testId", key: "approval.deny", value: "approval.deny" } });
+
+    await context.criterion("ui-status", () =>
+      expectAgent(run).toHaveRunState("denied", { criterionId: "ui-status" }));
+    await context.criterion("tool-lifecycle", () =>
+      assertZeroToolStarts(myAgentAdapter, run.tool("append-note"), barrier));
+    await context.criterion("no-side-effect", () =>
+      assertObservation(readNotesCount, {
+        expectation: { kind: "negative-value", expected: 0, matches: (n) => n === 0, completeness: barrier },
+        timeoutMs: 1_000, criterionId: "no-side-effect",
+      }));
+  },
+});
+```
+
+When a buggy agent renders *"Action cancelled"* in the UI while a background
+worker still runs the tool, Reporter v3 keeps the UI pass and the underlying
+execution fault distinct in `report.json`, `index.html`, and failure-first
+`ai-review.md`:
+
+<p><img src="website/content/public/report-preview.svg" width="860" alt="Illustrative Reporter v3 verdict catching a denied tool that executed anyway"></p>
+
+See [Test your own AI agent](https://leonevo1103.github.io/surfaceloom/guide/testing-your-own-agent.html)
+for the complete `AgentObservationProvider`, probe, and `runCaseV3` wiring.
 
 ## Typical use cases
 
