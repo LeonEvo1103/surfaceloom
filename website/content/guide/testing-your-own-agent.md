@@ -11,8 +11,14 @@ The built-in showcase runs `examples/reference-agent`, a deterministic local fix
 2. **An `AgentObservationProvider`** that reads your agent's authoritative run state, approval request record, and closed tool-call ledger.
 3. **An independent read-only probe** (`ObservationReader`) of the target database, queue, file, or mock downstream service that the tool would mutate.
 
-::: info Consuming the packages today
-All `@surfaceloom/*` packages are currently marked `"private": true` and are not published to npm yet. Build from a repository clone (`./scripts/run-typescript-tests.sh`) and either author tests in a local workspace package or pack local `.tgz` tarballs with `npm pack` (the same flow verified by each package's `test-packed-consumer.mjs` script).
+::: info Installing the experimental alpha packages
+All nine `@surfaceloom/*` TypeScript packages are published on npm as experimental alpha releases (`0.1.0-alpha.1`) with no stable API guarantee:
+
+```bash
+npm install -D @surfaceloom/test @surfaceloom/browser-playwright playwright-core
+```
+
+(Add `@surfaceloom/native`, `@surfaceloom/service`, or `@surfaceloom/llm-judge` as needed; native desktop host binaries `surfaceloom-macos-host` and `SurfaceLoom.WindowsHost` currently build from a repository clone.)
 :::
 
 ## 1. Implement `AgentObservationProvider`

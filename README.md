@@ -3,6 +3,7 @@
 # SurfaceLoom
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+[![npm](https://img.shields.io/npm/v/@surfaceloom/test?label=%40surfaceloom%2F%2A)](https://www.npmjs.com/package/@surfaceloom/test)
 
 **Open-source AI agent testing for browser and native desktop applications.**
 
@@ -86,9 +87,13 @@ SurfaceLoom is a runnable engineering experiment with no stable API guarantee.
 Its strongest public example is a deterministic Agent approval workflow driven
 through a real owned Chrome/Chromium process and the Playwright v3 surface.
 
-- All nine TypeScript packages are currently `private` and are **not published
-  to npm**. Work from a repository clone; do not expect a public
-  `npm install @surfaceloom/...` path yet.
+- Experimental alpha packages (`0.1.0-alpha.1`) for all nine `@surfaceloom/*`
+  TypeScript libraries are published on npm (`npm install @surfaceloom/test
+  @surfaceloom/browser-playwright`). Source manifests in `packages/*` retain
+  `"private": true` and `file:../` edges so repository CI tests local source
+  hermetically (`scripts/release/pack-npm-candidates.mjs` stages and scans
+  publishable tarballs); native desktop host binaries (`surfaceloom-macos-host`,
+  `SurfaceLoom.WindowsHost`) still build from a repository clone.
 - The browser approval slice—including the runnable `stdio` and loopback-HTTP
   reference-agent MCP server (11 Cases registered, 3 approval Cases live-tested
   in CI)—is `live-fixture-tested`. On desktop, macOS has a `live-fixture-tested`

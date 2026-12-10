@@ -11,7 +11,7 @@ This guide runs a deterministic reference agent through a real Chrome or Chromiu
 
 You need Node.js 20 or later, npm, Git, Bash, and an installed Chrome or Chromium browser. On Windows, use a Bash environment such as Git Bash for the commands below.
 
-SurfaceLoom's TypeScript packages are currently private and unpublished. Use a source checkout; a public `npm install @surfaceloom/...` installation is not available yet.
+Experimental alpha packages (`@surfaceloom/*@0.1.0-alpha.1`) are published on npm for integrating into your own project (`npm install @surfaceloom/test @surfaceloom/browser-playwright`; see [Test your own AI agent](./testing-your-own-agent)). To run the built-in four-case reference-agent showcase below, clone the repository.
 
 ## 2. Clone and build
 
