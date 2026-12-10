@@ -19,7 +19,7 @@ Automated test planning and patch authoring (`Planner`) is tracked separately in
 
 ## Local MCP transports and durable run lifecycle
 
-`@surfaceloom/service` supports both a bounded `stdio` transport (`serveSurfaceLoomMcpStdio`) for desktop or CLI coding agents and a loopback-only Streamable HTTP listener (`127.0.0.1` or `::1` with local `Host` and `Origin` checks on `/mcp`). Both expose the same seven MCP tools:
+`@surfaceloom/service` supports both a bounded `stdio` transport (`serveSurfaceLoomMcpStdio`) for desktop or CLI coding agents and a loopback-only Streamable HTTP listener (`127.0.0.1` or `::1` with local `Host` and `Origin` checks on `/mcp`). Unlike the HTTP endpoint, `stdio` opens no network port and has no HTTP `Host`/`Origin` gate—its caller authorization boundary is the local parent process holding the server's `stdin`/`stdout` pipes. Both expose the same seven MCP tools:
 
 | MCP tool | Responsibility |
 | --- | --- |

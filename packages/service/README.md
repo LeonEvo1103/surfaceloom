@@ -115,9 +115,11 @@ remain execution failures and never appear as product verdicts.
 
 This implementation is intentionally local and small:
 
-- MCP transport is strictly local: `serveSurfaceLoomMcpStdio` binds the host process `stdin`/`stdout`
-  with bounded framing (`1..16 MiB`, default `4 MiB`), and the HTTP listener accepts only
-  `127.0.0.1` or `::1` while validating local Host/Origin headers;
+- MCP transport is strictly local, with distinct trust boundaries per transport: the HTTP listener
+  accepts only `127.0.0.1` or `::1` and validates local `Host`/`Origin` headers to block cross-origin
+  browser requests on the same machine, whereas `serveSurfaceLoomMcpStdio` opens no network socket
+  and performs no HTTP `Host`/`Origin` check—its caller authorization boundary is the parent process
+  holding `stdin`/`stdout` (with bounded `1..16 MiB` framing, default `4 MiB`);
 - the file stores support one service process, not multiple writers or a distributed scheduler;
 - run/artifact records survive restart, while in-flight prepare-operation state does not;
 - unfinished runs found after restart become `interrupted` and tainted instead of being executed again;

@@ -1,7 +1,8 @@
 # Deterministic reference agent
 
 This local fixture implements the `SL-P1-020` approval behavior, the `SL-P1-060`
-browser showcase, and the `SL-P3-092` public Agent-provider adapter from
+browser showcase, the `SL-P3-092` public Agent-provider adapter, and the `SL-P5-080`
+runnable MCP server slice from
 [the framework SSOT](../../docs/FRAMEWORK_SSOT.md). The fixture itself has no model or
 external service. Its E2E Cases import framework APIs only from public package roots and
 use the repository's Playwright backend and execution kernel against a real owned
