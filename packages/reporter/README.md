@@ -7,9 +7,10 @@ Reporter 是独立的横切包，不是 UI Component。它消费 runner 已经�
 - `ai-review.md`：失败优先、附件有序的 AI 验收入口；
 - `index.html`：人工查看步骤、错误、截图和录屏。
 
-当前 `surfaceloom.report/v2` 中每条测试是 `{ spec, result }`。`spec` 来自 Core 的
-`CaseSpec`，保存中文名称、适用平台、源测试名、原始语义、前置条件和验收条件；`result` 只保存本次状态、
-未执行原因、耗时、步骤、错误和证据。HTML 与 AI Markdown 都从这同一结构确定性渲染。
+当前包同时提供 `surfaceloom.report/v2` 与 `surfaceloom.report/v3` 两代契约：
+
+- **`surfaceloom.report/v2`**（`writeReportBundle` / `renderHTMLReport` / `renderAIReview`）：每条测试是 `{ spec, result }`。`spec` 来自 Core 的 `CaseSpec`，保存中文名称、适用平台、源测试名、原始语义、前置条件和验收条件；`result` 只保存本次状态、未执行原因、耗时、步骤、错误和证据。
+- **`surfaceloom.report/v3`**（`writeReportV3Bundle` / `renderHTMLReportV3` / `renderAIReviewV3`）：面向多 surface、多 attempt、显式 `EvidenceContext` 关联图、`requiredArtifacts` 必需证据校验与证据绑定的 `Judge` 结论展示；最高序号的终态 attempt 决定 Case 权威 verdict，HTML 与 AI Markdown 同样从 `report.json` 确定性渲染。
 
 为兼容早期 v2 runner，Reporter 输入仍接受缺少 `spec.platforms` 的 Case；这类输入只会被保守地
 归一化为 `[run.platform]`，不会据 tag 推断另一个平台。当前 writer 输出的 v2 始终显式包含非空

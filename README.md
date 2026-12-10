@@ -8,7 +8,9 @@
 
 [Documentation](https://leonevo1103.github.io/surfaceloom/) ·
 [Quick start](https://leonevo1103.github.io/surfaceloom/guide/quick-start.html) ·
-[Approval testing tutorial](https://leonevo1103.github.io/surfaceloom/tutorials/approval-testing.html)
+[Vs Playwright & LLM evals](https://leonevo1103.github.io/surfaceloom/guide/when-to-use.html) ·
+[Approval testing tutorial](https://leonevo1103.github.io/surfaceloom/tutorials/approval-testing.html) ·
+[Duplicate tool effects tutorial](https://leonevo1103.github.io/surfaceloom/tutorials/tool-side-effects.html)
 
 SurfaceLoom is an experimental framework for testing whether an AI agent did
 the right thing, not merely whether its final answer looked plausible. It
@@ -116,6 +118,16 @@ diagnostic collection, and Playwright v3 configuration.
 SurfaceLoom is not an LLM answer scorer, a computer-use agent, or a replacement
 for Playwright, AX, UIA, XCUITest, or Appium. It coordinates those kinds of
 backends around a repeatable Agent behavior contract.
+
+### How SurfaceLoom compares
+
+| Tool category | Primary focus | What SurfaceLoom adds when testing AI agents |
+| --- | --- | --- |
+| **Playwright / UIA / AX directly** | Drive DOM or OS controls and assert UI state | Closed tool-ledger verification, independent side-effect probes, three-state (`notExecuted` / `executed` / `unknown`) verdicts, and cross-surface evidence graphs |
+| **LLM prompt & answer evals** | Score text quality, retrieval, or single-turn tool selection | End-to-end execution proof that a denied tool ran zero times, an approved tool ran once without duplicate side effects, and owned processes cleaned up |
+| **Computer-use / browser agents** | Act autonomously inside a browser or desktop | Deterministic test orchestration and conservative pass/fail authority (Planner, Runner, and evidence-bound LLM Judge remain strictly separated) |
+
+See [SurfaceLoom vs Playwright, LLM evals, and computer-use agents](https://leonevo1103.github.io/surfaceloom/guide/when-to-use.html) for selection guidance.
 
 ## Current capabilities
 

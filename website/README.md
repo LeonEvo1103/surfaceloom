@@ -9,11 +9,13 @@ changing this override.
 
 `@resvg/resvg-wasm` (MPL-2.0, WebAssembly, no platform binaries) is used only
 at build time: the `buildEnd` hook in `.vitepress/config.mts` renders
-`content/public/mark.svg` into the build output as the PNG that every page
-declares as `og:image`. Link previews do not accept SVG, and the publication
-audit rejects checked-in binaries, so the PNG is never committed and does not
-exist in development mode. The build fails if the rendered size differs from
-the size declared in the page head.
+`content/public/mark.svg` (`512x512`) and `content/public/social-card.svg`
+(`1200x630`) into the build output as PNGs, with the `1200x630` card declared
+as `og:image` and `twitter:image` (`summary_large_image`). Neither SVG relies
+on system fonts (`loadSystemFonts: false`). Link previews do not accept SVG,
+and the publication audit rejects checked-in binaries, so the PNGs are never
+committed and do not exist in development mode. The build fails if any rendered
+size differs from the size declared in the page head.
 
 ```bash
 npm --prefix website ci
@@ -27,10 +29,11 @@ and `docs/FRAMEWORK_SSOT.md`; link to detailed source guides instead of duplicat
 their APIs. Every page needs an accurate title and description. Keep descriptions
 under about 155 characters as a rough guide; search engines truncate by display
 width and may rewrite snippets. Do not repeat the site name in a page title: VitePress
-appends it to `<title>`, and `og:title` reuses that value. The home page also emits
+appends it to `<title>`, and `og:title` reuses that value. The home page emits
 `SoftwareSourceCode` structured data from `.vitepress/config.mts`, using the home
-page description; when the license or main languages change, update it to match the
-root README and `LICENSE`. VitePress checks
+page description, while guide and tutorial pages emit `TechArticle` and
+`BreadcrumbList` structured data; when the license or main languages change, update
+them to match the root README and `LICENSE`. VitePress checks
 internal links during builds and generates static HTML, a local search index, and
 `sitemap.xml`. The site uses the `/surfaceloom/` project prefix, including canonical
 URLs, navigation, and assets. Update the hostname/base together if it moves.

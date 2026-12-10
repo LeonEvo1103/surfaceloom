@@ -238,7 +238,7 @@ filter 一旦命中不支持该平台的 Case，整次运行会在任何 Case �
 
 ## 当前边界
 
-本包尚无并行 worker pool、sharding、watch、browser/native adapter、跨进程资源租约或自动证据采集。
+本包尚无并行 worker pool、sharding、watch，也不直接打包具体平台驱动实现（Playwright 与 native host 由下游包按端口契约注入）；已内置 `runCaseV3` surface 编排端口、跨进程交互会话租约与 Windows GUI 执行门禁（`acquireInteractiveSessionLease` / `acquireWindowsExecutionGuiGate`）、`EvidenceSubmissionCollector`、LLM Judge criterion 绑定及失败退出前的有界 browser viewport 截图钩子。
 前置条件不会自动执行。kernel 直接产生 `passed`、`failed` 和 `timedOut`；Suite 层只把明确的
 capability 缺失映射为 `unsupported`、明确的 policy 拒绝映射为 `skipped`，其他入口异常保持失败。
 
@@ -256,8 +256,7 @@ in-process 异步任务会明确返回 `unconfirmed + tainted`。同步死循环
 
 ## 本地验证与打包
 
-此包暂为 `private`，使用 `file:../core` 和 `file:../reporter`。先由仓库集成流程顺序构建这两个
-依赖，再运行下列 scoped 命令。本包的 build/test 不会重新构建依赖，避免并行写入共享 dist。
+此包暂为 `private`，使用 `file:../core`、`file:../llm-judge` 和 `file:../reporter`。先由仓库集成流程顺序构建上游依赖（或直接运行 `npm --prefix packages/test run build:standalone`），再运行下列 scoped 命令。默认的 `build`/`test` 不会重新构建依赖，避免并行写入共享 dist。
 
 ```bash
 npm --prefix packages/test ci

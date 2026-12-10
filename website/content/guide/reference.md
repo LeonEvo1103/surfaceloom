@@ -5,7 +5,16 @@ description: Find SurfaceLoom's execution contracts, Playwright backend, native 
 
 # API and architecture reference
 
-These links open the maintained source documentation on GitHub. Several detailed guides are in Chinese; this site's quick start and tutorials provide English entry points.
+Start with the English architecture and concept guides on this site, then follow the source links below into the repository's package contracts and implementation manuals (several deep-dive design documents in `docs/` are maintained in Chinese).
+
+## Architecture and concept guides (English)
+
+- [SurfaceLoom vs Playwright, LLM evals, and computer-use agents](./when-to-use) — When ordinary browser assertions are enough and when you need closed tool-ledger and side-effect verification.
+- [Case specifications, verdicts, and Reporter v3 bundles](./case-spec-and-reporting) — `CaseSpec` structure, `notExecuted` / `executed` / `unknown` outcomes, `EvidenceContext` DAGs, and `complete.json` verification.
+- [Local task service, MCP server, and evidence-bound LLM Judge](./mcp-and-llm-judge) — Detached Git workspace snapshots, loopback `/mcp` tools, and opt-in structured semantic judgment.
+- [Windows UI Automation and macOS Accessibility architecture](./native-desktop) — `surfaceloom.native/1.0` stdio protocol, `owned` vs `borrowed` process cleanup, and current native verification limits.
+- [Bound agent test waits and diagnostics](./runtime-helpers) — Read-only polling (`waitForObservationBounded`), bounded diagnostics, and `createPlaywrightBrowserRunOptions`.
+- [Supported platforms and verification limits](./capabilities) — Definitions of `declared`, `contract-tested`, `live-fixture-tested`, and `target-app-tested`.
 
 ## Execution and evidence
 

@@ -1,8 +1,20 @@
 {
   "name": "@surfaceloom/agent-loop",
   "version": "0.1.0",
+  "description": "Redacted AI agent trace adapters, explicit evidence correlation, and standalone static timeline viewers for SurfaceLoom.",
   "license": "MIT",
   "private": true,
+  "homepage": "https://leonevo1103.github.io/surfaceloom/",
+  "bugs": {
+    "url": "https://github.com/LeonEvo1103/surfaceloom/issues"
+  },
+  "keywords": [
+    "surfaceloom",
+    "ai-agent-testing",
+    "agent-trace",
+    "trace-viewer",
+    "observability"
+  ],
   "repository": {
     "type": "git",
     "url": "git+https://github.com/LeonEvo1103/surfaceloom.git",
