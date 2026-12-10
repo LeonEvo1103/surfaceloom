@@ -327,8 +327,8 @@ conflicts with them, fix the factual source first and then update the overview.
 
 ## Known boundaries
 
-- APIs and manifests may change without notice; packages are private and not
-  published to npm.
+- APIs and manifests may change without notice (`@surfaceloom/*@0.1.0-alpha.1`
+  on npm carries no backwards-compatibility guarantee).
 - Dual-platform TypeScript-to-native parity is partial: macOS TypeScript-to-AX
   is `live-fixture-tested` on a TCC-authorized desktop, while Windows
   TypeScript-to-UIA live conformance (`SL-P3-060`) is still pending.
