@@ -31,7 +31,7 @@ The detailed [capability matrix](https://github.com/LeonEvo1103/surfaceloom/blob
 
 ## Installation and execution boundaries
 
-- Experimental alpha TypeScript packages (`@surfaceloom/*@0.1.0-alpha.1`) are published on npm (`npm install @surfaceloom/test @surfaceloom/browser-playwright`); native desktop host binaries (`surfaceloom-macos-host`, `SurfaceLoom.WindowsHost`) and the built-in reference-agent showcase run from a repository checkout.
+- Experimental alpha TypeScript packages (`@surfaceloom/*@0.2.0-alpha.1`) are published on npm (`npm install @surfaceloom/test @surfaceloom/browser-playwright`); native desktop host binaries (`surfaceloom-macos-host`, `SurfaceLoom.WindowsHost`) and the built-in reference-agent showcase run from a repository checkout.
 - The default verified example does not require an LLM API key or an external service.
 - Real models, real external effects, invasive permission flows, parallelism, sharding, and watch mode are outside the default verified path.
 - Native live GUI tests require a suitable interactive desktop and explicit permissions. The framework does not automatically accept system permission prompts.

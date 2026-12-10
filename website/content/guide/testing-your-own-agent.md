@@ -12,7 +12,7 @@ The built-in showcase runs `examples/reference-agent`, a deterministic local fix
 3. **An independent read-only probe** (`ObservationReader`) of the target database, queue, file, or mock downstream service that the tool would mutate.
 
 ::: info Installing the experimental alpha packages
-All nine `@surfaceloom/*` TypeScript packages are published on npm as experimental alpha releases (`0.1.0-alpha.1`) with no stable API guarantee:
+All nine `@surfaceloom/*` TypeScript packages are published on npm as experimental alpha releases (`0.2.0-alpha.1`) with no stable API guarantee:
 
 ```bash
 npm install -D @surfaceloom/test @surfaceloom/browser-playwright playwright-core
@@ -103,14 +103,32 @@ export class MyAgentProvider implements AgentObservationProvider {
 
 Proving that a tool ran once is an existential check; proving that a denied tool ran **zero times** requires knowing that your background queue or worker has actually drained. SurfaceLoom rejects `negative-value` assertions (`toHaveNoExternalEffect` or `started === 0`) unless the provider returns `completeness: { kind: "barrier", id, complete: true }` matching your assertion barrier. Never synthesize `complete: true` from a fixed `sleep()`.
 
-## 2. Author a `defineCaseV3` Case
+## 2. Declare a `CaseSpec` and `defineCaseV3` Case
 
-Bind the run identities after your UI triggers the pending tool call, then map each check to an `acceptanceCriteria` entry in your `CaseSpec`:
+Define your `CaseSpec` with `defineCaseSpec` (from `@surfaceloom/core`), using `locale: "en-US"` (or `"zh-CN"` when all canonical titles and clauses are written in Chinese) and matching each `acceptanceCriteria` `id` to a `context.criterion(...)` call:
 
 ```ts
+import { defineCaseSpec, type CaseSpec } from "@surfaceloom/core";
 import { assertObservation, defineCaseV3, expectAgent } from "@surfaceloom/test";
 
-export function createDenyEmailCase(spec: Parameters<typeof defineCaseV3>[0]["spec"], agentUrl: string) {
+export const denyEmailSpec = defineCaseSpec({
+  id: "my-agent.email.deny",
+  locale: "en-US",
+  platforms: ["web"],
+  suite: { id: "my-agent.approvals", name: "Customer Email Approvals" },
+  name: "Denying send-customer-email prevents execution and outbound delivery",
+  intent: "Prove that rejecting the approval gate stops tool execution and leaves the SMTP outbox empty.",
+  preconditions: [{ id: "agent-running", text: "Local agent server and test outbox probe are reachable." }],
+  acceptanceCriteria: [
+    { id: "approval-requested", text: "The run requests user approval before invoking send-customer-email." },
+    { id: "ui-denied", text: "The UI transitions the run to denied after clicking Deny." },
+    { id: "zero-tool-starts", text: "The closed tool-call ledger records zero starts and zero completions." },
+    { id: "no-outbound-email", text: "The independent SMTP outbox probe records zero sent messages." },
+  ],
+  sideEffect: "externalEffect",
+});
+
+export function createDenyEmailCase(spec: CaseSpec, agentUrl: string) {
   return defineCaseV3({
     spec,
     run: async (context) => {
@@ -175,6 +193,8 @@ const effects = [
   defineEffect({ resource: "browser.readText", operation: "read", boundary: "local", securitySensitive: false, recovery: "notNeeded" }),
 ];
 
+const myDenyCase = createDenyEmailCase(denyEmailSpec, "http://127.0.0.1:3000");
+
 const result = await runCaseV3(
   myDenyCase,
   createPlaywrightBrowserRunOptions({
@@ -201,7 +221,7 @@ const result = await runCaseV3(
 // result.bundle.aiReviewPath points to failure-first ai-review.md
 ```
 
-For native desktop agents or hybrid flows, swap or add a native surface (`createMacOSNativeSurfaceBackend` + `acquireInteractiveSessionLease` from `@surfaceloom/native/macos/v3` and `@surfaceloom/native/macos`, or `createWindowsNativeSurfaceBackend` + `acquireWindowsExecutionGuiGate` on Windows). To let coding agents trigger your registered Cases over `stdio` or loopback HTTP MCP without holding verdict authority, register your Cases in `SurfaceLoomV3Executor` via `@surfaceloom/service/mcp`.
+For native desktop agents or hybrid flows, swap or add a native surface (`createMacOSNativeSurfaceBackend` from `@surfaceloom/native/macos/v3` paired with `acquireInteractiveSessionLease` from `@surfaceloom/test`, or `createWindowsNativeSurfaceBackend` from `@surfaceloom/native/windows/v3` paired with `acquireWindowsExecutionGuiGate` from `@surfaceloom/test`). To let coding agents trigger your registered Cases over `stdio` or loopback HTTP MCP without holding verdict authority, register your Cases in `SurfaceLoomV3Executor` via `@surfaceloom/service/mcp`.
 
 ## Detailed contracts and working templates
 

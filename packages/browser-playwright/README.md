@@ -167,9 +167,9 @@ before closing it. Under the default `on-failure` screenshot evidence policy it 
 only when the Case has already failed or been aborted at that point; `always` also
 captures passing Cases and `off` captures nothing.
 
-Experimental alpha releases (`@surfaceloom/browser-playwright@0.1.0-alpha.1`) are
+Experimental alpha releases (`@surfaceloom/browser-playwright@0.2.0-alpha.1`) are
 published on npm (`npm install @surfaceloom/browser-playwright playwright-core`; add
-`@surfaceloom/test@0.1.0-alpha.1` when using the `./v3` surface port). Source checkouts
+`@surfaceloom/test@0.2.0-alpha.1` when using the `./v3` surface port). Source checkouts
 keep `"private": true` for hermetic repository builds and `npm run test:packed` verifies
 an isolated `.tgz` consumer without source-directory links.
 Contribution attribution is preserved in the repository commit metadata.
