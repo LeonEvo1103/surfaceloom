@@ -5,6 +5,7 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![npm](https://img.shields.io/npm/v/@surfaceloom/test?label=%40surfaceloom%2F%2A)](https://www.npmjs.com/package/@surfaceloom/test)
 [![Mentioned in Awesome Testing](https://awesome.re/mentioned-badge.svg)](https://github.com/TheJambo/awesome-testing#ai--llm-testing)
+[![SurfaceLoom MCP server](https://glama.ai/mcp/servers/LeonEvo1103/surfaceloom/badges/score.svg)](https://glama.ai/mcp/servers/LeonEvo1103/surfaceloom)
 
 **Open-source AI agent testing for browser and native desktop applications.**
 
@@ -165,7 +166,8 @@ npx skills add LeonEvo1103/surfaceloom
 
 Plugin manifests are also included under `.claude-plugin/`, `.cursor-plugin/`,
 and `.codex-plugin/` (for example, `/plugin marketplace add LeonEvo1103/surfaceloom`
-in Claude Code).
+in Claude Code). You can also inspect the reference MCP server tools and score
+on the [Glama MCP Server directory](https://glama.ai/mcp/servers/LeonEvo1103/surfaceloom).
 
 ## What SurfaceLoom solves
 
