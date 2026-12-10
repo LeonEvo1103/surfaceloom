@@ -15,7 +15,7 @@ Browser DOM automation cannot inspect native desktop applications, OS file dialo
 - **Scoped handles and checked actions:** Handles are bound to `(hostInstanceId, sessionId, handleId)` and never float across sessions or fall back to a desktop root; checked action dispatch re-validates the active session and target identity before performing the native action.
 - **Hardened NDJSON framing:** Both hosts enforce UTF-8 single-line JSON frames (at most 1 MiB), bounded nesting, exact protocol/version matching, and duplicate-key / unknown-field rejection before payload dispatch.
 
-See [`@surfaceloom/native`](https://github.com/LeonEvo1103/surfaceloom/blob/main/packages/native/README.md) for wire framing, deadline budgets, and the Windows TypeScript controller contract.
+See [`@surfaceloom/native`](https://github.com/LeonEvo1103/surfaceloom/blob/main/packages/native/README.md) for wire framing, deadline budgets, and the Windows and macOS TypeScript controller contracts.
 
 ## Process ownership and desktop safety rules
 
@@ -32,8 +32,8 @@ SurfaceLoom distinguishes protocol and host contracts from end-to-end live proof
 
 | Layer | Current evidence level | What is proven today |
 | --- | --- | --- |
-| `@surfaceloom/native` TypeScript client & Windows binding | `contract-tested` | Golden wire vectors, bounded Node child-process transport, deadlines, late-acquisition reconciliation, and scripted v1 host contracts |
-| Windows `.NET 8` UIA host (`SurfaceLoom.WindowsHost`) | `live-fixture-tested` (via C# client) | 73 host contracts in `windows-2022` CI plus five interactive WPF/UIA lifecycle Cases recorded on Windows 11 via the C# fixture client; unified TypeScript-to-UIA live conformance is still pending |
-| macOS Swift AX library & `surfaceloom-macos-host` | `contract-tested` | Subprocess NDJSON handshake, ownership registry, session-input lock-screen guard contracts, and fake-platform AX contracts; live TCC/AX fixture execution is not yet established |
+| `@surfaceloom/native` TypeScript client & platform bindings | `live-fixture-tested` (macOS TS→AX); `contract-tested` (Windows TS binding) | 157 package tests and packed-consumer checks across Windows and macOS bindings, plus six non-skipping TypeScript-to-Swift-host-to-AppKit AX Cases (including `runCaseV3` Reporter v3 output) on a TCC-authorized macOS desktop |
+| Windows `.NET 8` UIA host (`SurfaceLoom.WindowsHost`) | `live-fixture-tested` (via C# client) | 73 host contracts in `windows-2022` CI plus five interactive WPF/UIA lifecycle Cases recorded on Windows 11 via the C# fixture client; TypeScript-to-UIA live conformance (`SL-P3-060`) is still pending |
+| macOS `surfaceloom-macos-host` & Swift AX library | `live-fixture-tested` (stdio host + neutral AppKit fixture); `contract-tested` (standalone Swift library helpers) | 133 Swift tests in CI plus six live AppKit/AX Cases through `@surfaceloom/native/macos` and `/macos/v3` under user-granted Accessibility permission (hosted CI runs without TCC) |
 
 For local build prerequisites and commands, see the [API and architecture reference](./reference) and [Supported platforms and verification limits](./capabilities).

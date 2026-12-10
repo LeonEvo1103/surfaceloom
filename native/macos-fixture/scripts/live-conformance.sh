@@ -10,7 +10,7 @@ if [ "$(uname -s)" != "Darwin" ]; then
   exit 2
 fi
 
-WORK_BUILD="${SURFACELOOM_MACOS_LIVE_BUILD_ROOT:-$FIXTURE_ROOT/build/live-build}"
+WORK_BUILD="${SURFACELOOM_MACOS_LIVE_BUILD_ROOT:-${TMPDIR:-/tmp}/surfaceloom-macos-live-build}"
 STAGE_APP="$(mktemp -d "${TMPDIR:-/tmp}/surfaceloom-macos-live-app.XXXXXX")"
 cleanup() {
   rm -rf "$STAGE_APP"
