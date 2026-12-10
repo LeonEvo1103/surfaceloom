@@ -12,6 +12,32 @@ extension MacOSLivePlatform {
         return MacOSHostElement(nativeAX: root)
     }
 
+    func waitForRootReady(
+        _ root: MacOSHostElement,
+        application: MacOSApplicationIdentity,
+        context: NativeHostExecutionContext
+    ) throws {
+        let raw = try ax(root)
+        repeat {
+            try requireRunning(context)
+            try requireCurrent(application)
+            try messagingTimeout.configure(raw, context: context)
+            var value: CFTypeRef?
+            let error = AXUIElementCopyAttributeValue(raw, kAXRoleAttribute as CFString, &value)
+            if error == .success {
+                guard let role = value as? String, !role.isEmpty else { throw staleElement() }
+                return
+            }
+            guard error == .cannotComplete else { throw attributeUnavailable() }
+            let sliceMS = min(20, max(context.deadline.remainingMilliseconds(), 0))
+            if sliceMS <= 0 { break }
+            Thread.sleep(forTimeInterval: Double(sliceMS) / 1_000)
+        } while !context.deadline.isExpired()
+        try requireRunning(context)
+        throw macOSBackendError("deadline_exceeded", .deadline,
+                                "The launched application did not expose an AX root within the launch deadline.")
+    }
+
     func findUnique(
         _ locator: MacOSAXLocator,
         under root: MacOSHostElement,

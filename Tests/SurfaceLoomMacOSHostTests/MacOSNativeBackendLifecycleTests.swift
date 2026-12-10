@@ -125,6 +125,38 @@ struct MacOSNativeBackendLifecycleTests {
         #expect(accessibility["automaticAuthorization"] == .bool(false))
     }
 
+    @Test("Launch waits for transient AX root startup before publishing session")
+    func launchWaitsForTransientAXRootStartup() throws {
+        let platform = FakeMacOSHostPlatform()
+        platform.rootReadyTransientPolls = 2
+        platform.onBeginLaunch = { platform.completeLaunch() }
+        let backend = MacOSNativeBackend(hostInstanceID: "macos-root-ready", platform: platform)
+        let response = try support.execute(NativeHostDispatcher(backend: backend), support.call(
+            id: "launch-ready", method: "session.launch", intent: .lifecycle,
+            scope: .host(hostInstanceID: backend.descriptor.hostInstanceID),
+            payload: launchPayload(), operationID: "operation-ready", timeout: 1_000
+        ))
+        #expect(response.isSuccess)
+        #expect(platform.rootReadyPolls == 3)
+        #expect(backend.registry.activeSessionCount() == 1)
+    }
+
+    @Test("Launch terminates owned process if AX root readiness exceeds deadline")
+    func launchCleansUpOwnedProcessOnRootReadinessDeadline() throws {
+        let platform = FakeMacOSHostPlatform()
+        platform.rootReadyNeverCompletes = true
+        platform.onBeginLaunch = { platform.completeLaunch() }
+        let backend = MacOSNativeBackend(hostInstanceID: "macos-root-timeout", platform: platform)
+        let response = try support.execute(NativeHostDispatcher(backend: backend), support.call(
+            id: "launch-root-timeout", method: "session.launch", intent: .lifecycle,
+            scope: .host(hostInstanceID: backend.descriptor.hostInstanceID),
+            payload: launchPayload(), operationID: "operation-root-timeout", timeout: 35
+        ))
+        #expect(response.error?.code == "deadline_exceeded")
+        #expect(platform.terminateCalls == 1)
+        #expect(backend.registry.activeSessionCount() == 0)
+    }
+
     private func launchPayload() -> NativeJSONObject {
         ["executable": .object([
             "path": .string("/Applications/Fixture.app"), "arguments": .array([]),
