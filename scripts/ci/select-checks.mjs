@@ -66,6 +66,7 @@ const RULES = Object.freeze([
   [/^(?:skills|\.(?:claude|cursor|codex)-plugin)\//iu, TYPESCRIPT],
   [/^(?:docs|website)\//iu, NONE],
   [/^(?:README|CONTRIBUTING|SECURITY|AGENTS)\.md$/iu, NONE],
+  [/^(?:glama\.json|Dockerfile|\.dockerignore)$/iu, NONE],
 ]);
 
 export function everyCheck(reason) {
