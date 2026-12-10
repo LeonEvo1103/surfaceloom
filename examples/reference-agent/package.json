@@ -10,13 +10,20 @@
     "test:e2e": "node --test --test-concurrency=1 tests/e2e/*.test.mjs",
     "test:showcase": "node --test test/showcase-aggregate.test.mjs",
     "test:showcase:live": "node --test tests/e2e/showcase.e2e.test.mjs",
-    "showcase": "node showcase/cli.mjs"
+    "test:mcp:live": "node --test tests/e2e/mcp.e2e.test.mjs",
+    "showcase": "node showcase/cli.mjs",
+    "mcp": "node mcp/cli.mjs",
+    "mcp:http": "node mcp/cli.mjs --transport http"
   },
   "dependencies": {
     "@surfaceloom/browser-playwright": "file:../../packages/browser-playwright",
     "@surfaceloom/core": "file:../../packages/core",
     "@surfaceloom/reporter": "file:../../packages/reporter",
+    "@surfaceloom/service": "file:../../packages/service",
     "@surfaceloom/test": "file:../../packages/test"
+  },
+  "devDependencies": {
+    "@modelcontextprotocol/client": "2.0.0"
   },
   "engines": { "node": ">=20" }
 }

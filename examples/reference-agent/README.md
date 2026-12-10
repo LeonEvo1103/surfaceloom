@@ -13,6 +13,52 @@ npm --prefix examples/reference-agent test
 npm --prefix examples/reference-agent run test:e2e
 ```
 
+## Runnable MCP server (`stdio` and loopback HTTP)
+
+After building the repository TypeScript packages (`./scripts/run-typescript-tests.sh`) and
+installing this example, coding agents and MCP clients can launch the reference-agent MCP server
+directly from a clean Git checkout:
+
+```sh
+# Default: stdio MCP transport (stdout reserved strictly for JSON-RPC frames)
+npm --prefix examples/reference-agent run mcp -- --repo /path/to/clean/surfaceloom
+
+# Loopback Streamable HTTP transport (prints listening URL on stderr)
+npm --prefix examples/reference-agent run mcp:http -- --repo /path/to/clean/surfaceloom
+```
+
+Example `mcpServers` entry for desktop or CLI coding agents (`stdio`):
+
+```json
+{
+  "mcpServers": {
+    "surfaceloom-reference-agent": {
+      "command": "node",
+      "args": [
+        "/absolute/path/to/surfaceloom/examples/reference-agent/mcp/cli.mjs",
+        "--repo",
+        "/absolute/path/to/surfaceloom"
+      ]
+    }
+  }
+}
+```
+
+The server configures `sourceKey: "repository"` through `LocalGitWorkspaceProvider` (which requires
+a clean, non-symlinked Git working tree so `prepare` clones an exact immutable revision) and stores
+run/artifact state in a non-overlapping `0700` directory (`--state-dir`, or an isolated temporary
+directory by default). It registers 11 self-cleaning real-browser Playwright Cases (`4` M1 showcase
+Cases `service-test:showcase/*` and `7` fault-matrix Cases `service-test:fault-matrix/*`; the
+`cleanup-unconfirmed` fault stays in the standalone fault-matrix runner so long-lived MCP processes
+preserve confirmed browser cleanup).
+
+Run the mandatory real-Chrome MCP E2E lane (covering both loopback HTTP disconnect/reconnect +
+artifact/screenshot digest verification and `stdio` subprocess execution) with:
+
+```sh
+npm --prefix examples/reference-agent run test:mcp:live
+```
+
 ## M1 one-command showcase
 
 After the repository TypeScript packages have been built and this example has been installed,
