@@ -137,3 +137,48 @@ test("bounded assertions read each observation envelope exactly once", async () 
     pollIntervalMs: 5 });
   assert.equal(valueReads, 1);
 });
+
+test("AggregateError wrapping only recorded criterion failures preserves business failureOrigin without a spurious body step",
+  async () => {
+    const execution = await executeCaseWithRunnerContext({ spec: twoCriteriaSpec(), run: () => undefined },
+      { platform: "web" }, async (context) => {
+        const settled = await Promise.allSettled([
+          context.criterion("tool-count", () => assertObservation(countReader(1), {
+            expectation: countExpectation(0), timeoutMs: 10, pollIntervalMs: 5,
+            clock: fakeClock(), criterionId: "tool-count" })),
+          context.criterion("effect-count", () => assertObservation(countReader(1), {
+            expectation: countExpectation(0), timeoutMs: 10, pollIntervalMs: 5,
+            clock: fakeClock(), criterionId: "effect-count" })),
+        ]);
+        const failures = settled.filter((item): item is PromiseRejectedResult => item.status === "rejected")
+          .map((item) => item.reason);
+        throw new AggregateError(failures, "Multiple acceptance criteria failed.");
+      });
+    assert.equal(execution.report.result.status, "failed");
+    assert.equal(execution.failureOrigin, "business");
+    assert.equal(execution.report.result.steps.some((step) => step.id.startsWith("kernel.body.")), false);
+    validReport(execution.report);
+  });
+
+test("AggregateError with an unseen, empty, or cyclic cause fails closed as infrastructure", async () => {
+  const mixed = await executeCaseWithRunnerContext({ spec: twoCriteriaSpec(), run: () => undefined },
+    { platform: "web" }, async (context) => {
+      const [first] = await Promise.allSettled([
+        context.criterion("tool-count", () => { throw new Error("expected criterion failure"); }),
+      ]);
+      const seen = first.status === "rejected" ? first.reason : undefined;
+      throw new AggregateError([seen, new TypeError("unexpected bug")], "mixed");
+    });
+  assert.equal(mixed.failureOrigin, "infrastructure");
+  assert.equal(mixed.report.result.steps.some((step) => step.id.startsWith("kernel.body.")), true);
+
+  const empty = await executeCaseWithRunnerContext({ spec: spec(), run: () => undefined },
+    { platform: "web" }, async () => { throw new AggregateError([], "empty"); });
+  assert.equal(empty.failureOrigin, "infrastructure");
+
+  const cyclic = new AggregateError([], "cyclic");
+  cyclic.errors.push(cyclic);
+  const loop = await executeCaseWithRunnerContext({ spec: spec(), run: () => undefined },
+    { platform: "web" }, async () => { throw cyclic; });
+  assert.equal(loop.failureOrigin, "infrastructure");
+});
