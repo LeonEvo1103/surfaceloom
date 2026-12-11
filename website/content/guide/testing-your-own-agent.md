@@ -12,7 +12,7 @@ The built-in showcase runs `examples/reference-agent`, a deterministic local fix
 3. **An independent read-only probe** (`ObservationReader`) of the target database, queue, file, or mock downstream service that the tool would mutate.
 
 ::: info Installing the experimental alpha packages
-All nine `@surfaceloom/*` TypeScript packages are published on npm as experimental alpha releases (`0.2.0-alpha.1`) with no stable API guarantee:
+All nine `@surfaceloom/*` TypeScript packages are published on npm as experimental alpha releases (`0.2.0-alpha.2`) with no stable API guarantee:
 
 ```bash
 npm install -D @surfaceloom/core @surfaceloom/test @surfaceloom/browser-playwright playwright-core

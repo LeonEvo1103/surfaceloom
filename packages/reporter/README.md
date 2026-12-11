@@ -1,4 +1,12 @@
-# SurfaceLoom Reporter
+# @surfaceloom/reporter
+
+Generate failure-first HTML and AI Markdown reports from structured SurfaceLoom test results and evidence.
+
+```bash
+npm install @surfaceloom/reporter
+```
+
+[Documentation](https://leonevo1103.github.io/surfaceloom/)
 
 Reporter 是独立的横切包，不是 UI Component。它消费 runner 已经得到的用例结果和证据文件，
 生成同一事实源的三种视图：

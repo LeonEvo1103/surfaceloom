@@ -1,6 +1,6 @@
 {
   "name": "@surfaceloom/test",
-  "version": "0.2.0-alpha.1",
+  "version": "0.2.0-alpha.2",
   "license": "MIT",
   "private": true,
   "repository": {
@@ -48,5 +48,18 @@
   },
   "engines": {
     "node": ">=20"
+  },
+  "description": "Deterministic Case execution, AI agent assertions, evidence collection and a sequential test CLI.",
+  "keywords": [
+    "ai-agent-testing",
+    "e2e-testing",
+    "test-runner",
+    "tool-approval",
+    "human-in-the-loop",
+    "typescript"
+  ],
+  "homepage": "https://leonevo1103.github.io/surfaceloom/",
+  "bugs": {
+    "url": "https://github.com/LeonEvo1103/surfaceloom/issues"
   }
 }

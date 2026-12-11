@@ -1,6 +1,6 @@
 {
   "name": "@surfaceloom/reporter",
-  "version": "0.2.0-alpha.1",
+  "version": "0.2.0-alpha.2",
   "license": "MIT",
   "private": true,
   "repository": {
@@ -38,5 +38,18 @@
   },
   "engines": {
     "node": ">=20"
+  },
+  "description": "Generate failure-first HTML and AI Markdown reports from structured SurfaceLoom test results and evidence.",
+  "keywords": [
+    "ai-agent-testing",
+    "test-reporter",
+    "html-report",
+    "test-evidence",
+    "e2e-testing",
+    "typescript"
+  ],
+  "homepage": "https://leonevo1103.github.io/surfaceloom/",
+  "bugs": {
+    "url": "https://github.com/LeonEvo1103/surfaceloom/issues"
   }
 }

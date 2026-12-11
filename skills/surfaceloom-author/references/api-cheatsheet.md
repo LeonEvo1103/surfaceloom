@@ -1,4 +1,4 @@
-# SurfaceLoom `@surfaceloom/*@0.2.0-alpha.1` API Cheatsheet
+# SurfaceLoom `@surfaceloom/*@0.2.0-alpha.2` API Cheatsheet
 
 ## Package Import Map (Exact Exports)
 
@@ -23,6 +23,8 @@
   - `createWindowsNativeSurfaceBackend`
 - **`@surfaceloom/service`**
   - `AgentTestService`, `SurfaceLoomV3Executor`, `CommandExecutor`, `LocalGitWorkspaceProvider`
+- **`@surfaceloom/service/cli`**
+  - `runSurfaceLoomMcpCli`, `createDefaultService`
 - **`@surfaceloom/service/mcp`**
   - `createSurfaceLoomMcpServer`, `createSurfaceLoomMcpHandler`, `listenSurfaceLoomMcp`, `serveSurfaceLoomMcpStdio`
 - **`@surfaceloom/llm-judge`**

@@ -1,6 +1,6 @@
 {
   "name": "@surfaceloom/llm-judge",
-  "version": "0.2.0-alpha.1",
+  "version": "0.2.0-alpha.2",
   "license": "MIT",
   "private": true,
   "repository": {
@@ -46,5 +46,18 @@
   },
   "engines": {
     "node": ">=20"
+  },
+  "description": "Evidence-bounded semantic judgments and diagnostics with explicit provider adapters for AI agent tests.",
+  "keywords": [
+    "llm-judge",
+    "ai-agent-testing",
+    "semantic-testing",
+    "llm-evaluation",
+    "test-evidence",
+    "typescript"
+  ],
+  "homepage": "https://leonevo1103.github.io/surfaceloom/",
+  "bugs": {
+    "url": "https://github.com/LeonEvo1103/surfaceloom/issues"
   }
 }

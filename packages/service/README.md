@@ -126,7 +126,7 @@ This implementation is intentionally local and small:
 - credentials must not be placed in Case parameters, artifacts, or catalog metadata;
 - remote authentication, retention policy, and deployment isolation belong to the embedding service;
 - each v3 service test currently maps to exactly one registered Case; it is not a suite scheduler;
-- experimental alpha releases (`@surfaceloom/service@0.2.0-alpha.1`) are published on npm via
+- experimental `@surfaceloom/service@0.2.0-alpha.2` is published on npm via
   `scripts/release/pack-npm-candidates.mjs`, while the checked-in `package.json` keeps `"private": true`
   and `file:../test` for hermetic local CI.
 
@@ -149,6 +149,25 @@ installed public exports. The conformance covers:
 - a real service-process crash while its child remains alive, followed by restart recovery without
   replay and rejection of a second run on the crash-tainted workspace.
 
-The crash fixture removes its surviving child after the assertions. Separate from published
-`@surfaceloom/*@0.2.0-alpha.1` npm installs, this local gate tests unreleased working-tree archives by
+The crash fixture removes its surviving child after the assertions. This local gate tests unreleased `@surfaceloom/*@0.2.0-alpha.2` working-tree archives by
 packing and installing all five internal `.tgz` tarballs together.
+
+## MCP CLI
+
+```bash
+npx -y @surfaceloom/service@0.2.0-alpha.2
+surfaceloom-mcp --http --hostname 127.0.0.1 --port 0
+surfaceloom-mcp --module ./service.mjs --repo /path/to/git-repo --state-dir /path/to/state
+```
+
+The default stdio server exposes all seven tools with an empty test catalog. It creates
+private temporary state and removes it on SIGINT, SIGTERM or stdin EOF/close. An explicit
+`--state-dir` must be a non-symlink directory outside the repository; it is retained.
+`--repo` exposes a local Git source as `repository` but does not register tests.
+HTTP accepts only `127.0.0.1` or `::1` and prints a JSON line containing its URL.
+`--help` writes usage to stderr; `--version` writes the package version to stdout.
+
+A local JS/MJS module exports `createService({ stateDir, repositoryRoot })` (or a default
+factory), returning an `AgentTestService` or `{ service, close? }`, synchronously or asynchronously.
+Its optional `close()` owns custom resource cleanup. Keep module logging off stdout in stdio mode.
+The `@surfaceloom/service/cli` export provides `runSurfaceLoomMcpCli` and `createDefaultService`.

@@ -4,6 +4,12 @@ Platform-neutral contracts for desktop UI automation. The package deliberately
 does not import XCTest, Accessibility, UI Automation, Appium, or a product SDK.
 Native executors implement `DesktopDriver` and return an `AppSession`.
 
+```bash
+npm install @surfaceloom/core
+```
+
+[Documentation](https://leonevo1103.github.io/surfaceloom/)
+
 Core also provides the execution primitives shared by runners:
 
 - an execution-independent `CaseSpec` with stable ids, canonical locale,

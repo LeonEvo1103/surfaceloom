@@ -1,7 +1,7 @@
 {
   "name": "surfaceloom",
   "displayName": "SurfaceLoom",
-  "version": "0.2.0-alpha.1",
+  "version": "0.2.0-alpha.2",
   "description": "Deterministic three-way verification harness skills for AI agents: author CaseSpec + AgentObservationProvider + runCaseV3 tests and execute registered MCP verification runs.",
   "author": {
     "name": "LeonEvo1103",

@@ -18,6 +18,7 @@ export function parseRelativeLocator(locator: unknown): readonly string[] {
   if (typeof locator !== "string" || locator.length === 0 || locator.length > 500) {
     throw unsafe("Workspace source locator must be a bounded relative path.");
   }
+  if (locator === ".") return [];
   if (path.isAbsolute(locator) || /^[A-Za-z]:[\\/]/u.test(locator)) {
     throw unsafe("Workspace source locator must not be absolute.");
   }
@@ -44,7 +45,7 @@ export async function resolveSourcePath(
     realpath(sourceRoot),
     realpath(current),
   ]);
-  if (!isWithin(canonicalRoot, canonicalSource)) {
+  if (segments.length === 0 ? canonicalSource !== canonicalRoot : !isWithin(canonicalRoot, canonicalSource)) {
     throw unsafe("Workspace source escapes the configured source root.");
   }
   return {
@@ -104,7 +105,9 @@ export async function verifyWorkspacePathIdentities(
     verifyDirectoryIdentity(source.source, "Workspace source path"),
     verifyDirectoryIdentity(snapshotRoot, "Workspace snapshot root"),
   ]);
-  if (!isWithin(currentSourceRoot, currentSource)) {
+  if (source.source.canonicalPath === source.root.canonicalPath
+    ? currentSource !== currentSourceRoot
+    : !isWithin(currentSourceRoot, currentSource)) {
     throw unsafe("Workspace source no longer belongs to its configured root.");
   }
 }

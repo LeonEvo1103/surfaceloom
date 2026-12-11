@@ -1,6 +1,6 @@
 {
   "name": "@surfaceloom/component-catalog",
-  "version": "0.2.0-alpha.1",
+  "version": "0.2.0-alpha.2",
   "license": "MIT",
   "private": true,
   "repository": {
@@ -38,5 +38,18 @@
   },
   "engines": {
     "node": ">=20"
+  },
+  "description": "Machine-readable desktop and AI agent component manifests with capabilities, locators and side-effect contracts.",
+  "keywords": [
+    "ai-agent-testing",
+    "component-catalog",
+    "desktop-automation",
+    "tool-approval",
+    "human-in-the-loop",
+    "typescript"
+  ],
+  "homepage": "https://leonevo1103.github.io/surfaceloom/",
+  "bugs": {
+    "url": "https://github.com/LeonEvo1103/surfaceloom/issues"
   }
 }

@@ -1,6 +1,6 @@
 {
   "name": "surfaceloom",
-  "version": "0.2.0-alpha.1",
+  "version": "0.2.0-alpha.2",
   "description": "Official SurfaceLoom skills for authoring deterministic AI agent verification Cases and executing MCP verification runs.",
   "author": {
     "name": "LeonEvo1103",
