@@ -1,6 +1,6 @@
 {
   "name": "@surfaceloom/agent-loop",
-  "version": "0.2.0-alpha.1",
+  "version": "0.2.0-alpha.2",
   "license": "MIT",
   "private": true,
   "repository": {
@@ -34,7 +34,7 @@
     "test": "npm run build && node ../../scripts/run-typescript-package-tests.mjs && node ../../scripts/test-agent-loop-external-adapter.mjs"
   },
   "peerDependencies": {
-    "@surfaceloom/core": "0.2.0-alpha.1"
+    "@surfaceloom/core": "0.2.0-alpha.2"
   },
   "devDependencies": {
     "@surfaceloom/core": "file:../core",
@@ -44,5 +44,18 @@
   },
   "engines": {
     "node": ">=20"
+  },
+  "description": "Normalize and redact AI agent traces into a shared timeline with correlation helpers and an offline viewer.",
+  "keywords": [
+    "ai-agent-testing",
+    "agent-tracing",
+    "trace-viewer",
+    "observability",
+    "tool-calls",
+    "typescript"
+  ],
+  "homepage": "https://leonevo1103.github.io/surfaceloom/",
+  "bugs": {
+    "url": "https://github.com/LeonEvo1103/surfaceloom/issues"
   }
 }

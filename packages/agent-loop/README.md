@@ -1,4 +1,12 @@
-# `@surfaceloom/agent-loop`
+# @surfaceloom/agent-loop
+
+Normalize and redact AI agent traces into a shared timeline with correlation helpers and an offline viewer.
+
+```bash
+npm install @surfaceloom/agent-loop
+```
+
+[Documentation](https://leonevo1103.github.io/surfaceloom/)
 
 把不同 Agent runtime、模型、工具、审批、桌面和浏览器事件归一到同一条安全时间线。
 

@@ -9,10 +9,22 @@ const sourceManifestFields = [
   "name", "version", "license", "private", "repository", "type", "main", "types",
   "exports", "bin", "files", "scripts", "dependencies", "peerDependencies",
   "peerDependenciesMeta", "optionalDependencies", "devDependencies", "engines",
+  "description", "keywords", "homepage", "bugs", "mcpName",
 ];
 
 export function packageDescriptor(packageJson) {
   const source = record(packageJson, "package manifest", sourceManifestFields, ["name", "version", "license"]);
+  if (source.description !== undefined) string(source.description, "description", /\S/u);
+  if (source.keywords !== undefined) {
+    const keywords = list(source.keywords, "keywords", { min: 1 })
+      .map(value => string(value, "keyword", /\S/u));
+    if (new Set(keywords).size !== keywords.length) fail("duplicateKeyword", "keywords must be unique.");
+  }
+  if (source.homepage !== undefined) httpsUrl(source.homepage, "homepage");
+  if (source.bugs !== undefined) httpsUrl(record(source.bugs, "bugs", ["url"]).url, "bugs.url");
+  if (source.mcpName !== undefined) {
+    string(source.mcpName, "mcpName", /^io\.github\.[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/u);
+  }
   const peerDependencies = dependencyMap(source.peerDependencies, "peerDependencies");
   return Object.freeze({
     name: string(source.name, "package name"),
@@ -158,4 +170,11 @@ function jsonValue(value, label, seen = new Set()) {
   for (const [key, entry] of Object.entries(input)) output[key] = jsonValue(entry, `${label}.${key}`, seen);
   seen.delete(value);
   return Object.freeze(output);
+}
+
+function httpsUrl(value, label) {
+  string(value, label);
+  let url;
+  try { url = new URL(value); } catch { fail("invalidUrl", `${label} must be an https URL.`); }
+  if (url.protocol !== "https:") fail("invalidUrl", `${label} must be an https URL.`);
 }

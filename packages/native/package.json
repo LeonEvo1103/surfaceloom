@@ -1,6 +1,6 @@
 {
   "name": "@surfaceloom/native",
-  "version": "0.2.0-alpha.1",
+  "version": "0.2.0-alpha.2",
   "license": "MIT",
   "private": true,
   "repository": {
@@ -51,7 +51,7 @@
     "typescript": "^5.7.2"
   },
   "peerDependencies": {
-    "@surfaceloom/test": "0.2.0-alpha.1"
+    "@surfaceloom/test": "0.2.0-alpha.2"
   },
   "peerDependenciesMeta": {
     "@surfaceloom/test": {
@@ -60,5 +60,18 @@
   },
   "engines": {
     "node": ">=20"
+  },
+  "description": "Native automation wire protocol, Node transport and typed macOS AX and Windows UIA bindings for SurfaceLoom.",
+  "keywords": [
+    "desktop-automation",
+    "accessibility",
+    "macos",
+    "windows",
+    "uia",
+    "typescript"
+  ],
+  "homepage": "https://leonevo1103.github.io/surfaceloom/",
+  "bugs": {
+    "url": "https://github.com/LeonEvo1103/surfaceloom/issues"
   }
 }

@@ -5,7 +5,7 @@ license: MIT
 compatibility: "Works in any coding agent supporting SKILL.md and MCP client connections (Claude Code, Cursor, Codex, Antigravity). Requires Node.js >= 20 and a project or SurfaceLoom checkout exposing @surfaceloom/service/mcp."
 metadata:
   author: "LeonEvo1103"
-  version: "0.2.0-alpha.1"
+  version: "0.2.0-alpha.2"
   repository: "https://github.com/LeonEvo1103/surfaceloom"
 ---
 

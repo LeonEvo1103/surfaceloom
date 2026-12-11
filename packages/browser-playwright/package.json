@@ -1,6 +1,6 @@
 {
   "name": "@surfaceloom/browser-playwright",
-  "version": "0.2.0-alpha.1",
+  "version": "0.2.0-alpha.2",
   "license": "MIT",
   "private": true,
   "repository": {
@@ -35,7 +35,7 @@
     "playwright-core": "^1.63.0"
   },
   "peerDependencies": {
-    "@surfaceloom/test": "0.2.0-alpha.1"
+    "@surfaceloom/test": "0.2.0-alpha.2"
   },
   "peerDependenciesMeta": {
     "@surfaceloom/test": {
@@ -50,5 +50,18 @@
   },
   "engines": {
     "node": ">=20"
+  },
+  "description": "Optional Playwright browser backend for SurfaceLoom Cases, DOM actions and bounded screenshot evidence.",
+  "keywords": [
+    "playwright",
+    "browser-automation",
+    "ai-agent-testing",
+    "e2e-testing",
+    "screenshot",
+    "typescript"
+  ],
+  "homepage": "https://leonevo1103.github.io/surfaceloom/",
+  "bugs": {
+    "url": "https://github.com/LeonEvo1103/surfaceloom/issues"
   }
 }

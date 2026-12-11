@@ -1,5 +1,13 @@
 # @surfaceloom/test
 
+Deterministic Case execution, AI agent assertions, evidence collection, and a sequential test CLI.
+
+```bash
+npm install @surfaceloom/test
+```
+
+[Documentation](https://leonevo1103.github.io/surfaceloom/)
+
 可嵌入的 Case 执行内核与最小顺序 CLI，对应框架任务 `SL-P1-010` 至 `SL-P1-070`。
 内核与 CLI 当前为 **contract-tested**；reference-agent 另有真实浏览器 fixture E2E，仍不代表
 native backend 的真实交互式 conformance。
@@ -256,7 +264,7 @@ in-process 异步任务会明确返回 `unconfirmed + tainted`。同步死循环
 
 ## 本地验证与打包
 
-本包已通过 `scripts/release/pack-npm-candidates.mjs` 发布实验性 npm 包 `@surfaceloom/test@0.2.0-alpha.1`（外部项目可直接 `npm install @surfaceloom/test`）；源码树内的 `package.json` 仍保留 `"private": true` 与 `file:../core`、`file:../llm-judge`、`file:../reporter` 以保证仓库 CI 封闭验证本地源码。先由仓库集成流程顺序构建上游依赖，再运行下列 scoped 命令。本包的 `build`/`test` 不会重新构建依赖，避免并行写入共享 dist。
+本包已通过 `scripts/release/pack-npm-candidates.mjs` 发布实验性 npm 包 `@surfaceloom/test@0.2.0-alpha.2`（外部项目可直接 `npm install @surfaceloom/test`）；源码树内的 `package.json` 仍保留 `"private": true` 与 `file:../core`、`file:../llm-judge`、`file:../reporter` 以保证仓库 CI 封闭验证本地源码。先由仓库集成流程顺序构建上游依赖，再运行下列 scoped 命令。本包的 `build`/`test` 不会重新构建依赖，避免并行写入共享 dist。
 
 ```bash
 npm --prefix packages/test ci

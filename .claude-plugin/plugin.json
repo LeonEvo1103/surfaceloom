@@ -1,6 +1,6 @@
 {
   "name": "surfaceloom",
-  "version": "0.2.0-alpha.1",
+  "version": "0.2.0-alpha.2",
   "description": "Deterministic three-way verification harness skills for AI agents: author CaseSpec + AgentObservationProvider + runCaseV3 tests (surfaceloom-author) and run registered verification Cases over loopback/stdio MCP (surfaceloom-verify).",
   "author": {
     "name": "LeonEvo1103",

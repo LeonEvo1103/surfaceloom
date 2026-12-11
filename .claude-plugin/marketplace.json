@@ -5,13 +5,13 @@
   },
   "metadata": {
     "description": "Official SurfaceLoom agent skills for authoring deterministic AI agent tool-approval tests and running MCP verification harnesses.",
-    "version": "0.2.0-alpha.1"
+    "version": "0.2.0-alpha.2"
   },
   "plugins": [
     {
       "name": "surfaceloom",
       "source": "./",
-      "version": "0.2.0-alpha.1",
+      "version": "0.2.0-alpha.2",
       "description": "Author SurfaceLoom v3 agent verification Cases (surfaceloom-author) and trigger registered MCP verification runs (surfaceloom-verify).",
       "license": "MIT"
     }

@@ -1,6 +1,6 @@
 {
   "name": "@surfaceloom/service",
-  "version": "0.2.0-alpha.1",
+  "version": "0.2.0-alpha.2",
   "license": "MIT",
   "private": true,
   "repository": {
@@ -19,6 +19,10 @@
     "./mcp": {
       "types": "./dist/mcp/index.d.ts",
       "import": "./dist/mcp/index.js"
+    },
+    "./cli": {
+      "types": "./dist/cli/index.d.ts",
+      "import": "./dist/cli/index.js"
     }
   },
   "files": [
@@ -44,5 +48,22 @@
     "@modelcontextprotocol/server": "2.0.0",
     "@surfaceloom/test": "file:../test",
     "zod": "4.6.5"
+  },
+  "description": "Local MCP service for discovering registered AI agent verification Cases, running tests and retrieving durable results.",
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "ai-agent-testing",
+    "test-orchestration",
+    "e2e-testing",
+    "typescript"
+  ],
+  "homepage": "https://leonevo1103.github.io/surfaceloom/",
+  "bugs": {
+    "url": "https://github.com/LeonEvo1103/surfaceloom/issues"
+  },
+  "mcpName": "io.github.LeonEvo1103/surfaceloom",
+  "bin": {
+    "surfaceloom-mcp": "./dist/cli/bin.js"
   }
 }

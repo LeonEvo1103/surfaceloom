@@ -12,7 +12,7 @@ Chrome/Chromium、Playwright v3 surface、Agent approval testing、独立 tool s
   `SURFACELOOM_BROWSER_EXECUTABLE` 为可执行文件的绝对路径。
 - 足够的磁盘空间安装每个 package 自己 lockfile 中固定的依赖。
 
-九个 `@surfaceloom/*` TypeScript 包已在 npm 发布 `0.2.0-alpha.1` 实验性预览版（在自有项目中接入可直接 `npm install @surfaceloom/test @surfaceloom/browser-playwright`）。本指南运行仓库自带的 reference-agent showcase 与原生夹具，因此使用仓库源码克隆与本地 `file:` 依赖。
+九个 `@surfaceloom/*` TypeScript 包的实验性预览版 `0.2.0-alpha.2` 已发布至 npm（在自有项目中接入可直接 `npm install @surfaceloom/test @surfaceloom/browser-playwright`）。本指南运行仓库自带的 reference-agent showcase 与原生夹具，因此使用仓库源码克隆与本地 `file:` 依赖。
 
 ## 克隆并构建
 

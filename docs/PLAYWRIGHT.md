@@ -127,4 +127,4 @@ localStorage；IndexedDB 需显式开启，sessionStorage 不导出。写入采�
 0600 partial 文件再 rename，同一路径已有 partial 时拒绝覆盖。凭据等价文件通过
 `context.storageStatePath` 重放，不进入 Git 或普通公开证据。
 
-实验性预览版 `@surfaceloom/browser-playwright@0.2.0-alpha.1` 已发布至 npm（可配合 `playwright-core` 与 `@surfaceloom/test@0.2.0-alpha.1` 直接 `npm install`）；源码树保持 `private: true` 供仓库封闭构建。若需验证未发布的仓库提交，可在 `packages/browser-playwright` 执行 `npm ci`、`npm run build`、`npm pack` 安装本地 `.tgz`。运行 `npm run test:packed` 可验证隔离消费者会验证公开 exports、类型与运行契约；贡献归属保留在提交元数据中。
+实验性预览版 `@surfaceloom/browser-playwright@0.2.0-alpha.2` 已发布至 npm（可配合 `playwright-core` 与 `@surfaceloom/test@0.2.0-alpha.2` 直接 `npm install`）；源码树保持 `private: true` 供仓库封闭构建。若需验证未发布的仓库提交，可在 `packages/browser-playwright` 执行 `npm ci`、`npm run build`、`npm pack` 安装本地 `.tgz`。运行 `npm run test:packed` 可验证隔离消费者会验证公开 exports、类型与运行契约；贡献归属保留在提交元数据中。

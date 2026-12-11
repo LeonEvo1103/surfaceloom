@@ -18,8 +18,8 @@ and cancellation signal, disable SDK retries, record bounded provider metadata,
 and map authentication, rate-limit, server, and malformed-response failures to
 explicit non-passing outcomes.
 
-The SDKs are optional peer dependencies. Experimental alpha releases
-(`@surfaceloom/llm-judge@0.2.0-alpha.1`) are published on npm—install the package
+The SDKs are optional peer dependencies. Experimental alpha packages
+(`@surfaceloom/llm-judge@0.2.0-alpha.2`) are published on npm—install the package
 together with only the SDK needed by your consumer:
 
 ```bash

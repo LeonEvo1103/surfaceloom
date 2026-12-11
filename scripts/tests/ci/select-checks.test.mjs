@@ -70,7 +70,6 @@ test("documentation-only changes need no heavy check", () => {
     "README.md",
     "website/index.html",
     ".github/workflows/pages.yml",
-    "glama.json",
     "Dockerfile",
     ".dockerignore",
   ]);
@@ -84,6 +83,7 @@ test("release schemas under docs still run the TypeScript suite that parses them
 
 test("agent skills and plugin manifests run the TypeScript contract suite", () => {
   for (const file of [
+    "server.json", "glama.json",
     "skills/surfaceloom-author/SKILL.md",
     "skills/surfaceloom-author/references/browser-approval-template.ts",
     "skills/surfaceloom-verify/SKILL.md",

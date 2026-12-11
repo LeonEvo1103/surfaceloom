@@ -2,10 +2,10 @@
 name: surfaceloom-author
 description: "Author repeatable SurfaceLoom v3 verification Cases, AgentObservationProvider telemetry adapters, completion barriers, independent read-only resource probes, and runCaseV3 harnesses for AI agents across Playwright browsers, macOS Accessibility, and Windows UI Automation. Use when the user asks to test an AI agent's tool approvals, prove zero execution after user denial, catch duplicate or leaked tool side effects, or integrate @surfaceloom/* packages into a project."
 license: MIT
-compatibility: "Works in any coding agent supporting SKILL.md (Claude Code, Cursor, Codex, Antigravity). Target projects require Node.js >= 20 and @surfaceloom/*@0.2.0-alpha.1 from npm (plus Chrome/Chromium for Playwright browser surfaces, or built native hosts from a SurfaceLoom checkout for desktop surfaces)."
+compatibility: "Works in any coding agent supporting SKILL.md (Claude Code, Cursor, Codex, Antigravity). Target projects require Node.js >= 20 and @surfaceloom/*@0.2.0-alpha.2 from npm (plus Chrome/Chromium for Playwright browser surfaces, or built native hosts from a SurfaceLoom checkout for desktop surfaces)."
 metadata:
   author: "LeonEvo1103"
-  version: "0.2.0-alpha.1"
+  version: "0.2.0-alpha.2"
   repository: "https://github.com/LeonEvo1103/surfaceloom"
 ---
 
@@ -34,9 +34,9 @@ Before writing code, consult:
 
 For web/browser agent UIs:
 ```bash
-npm install -D @surfaceloom/core@0.2.0-alpha.1 @surfaceloom/test@0.2.0-alpha.1 @surfaceloom/browser-playwright@0.2.0-alpha.1 playwright-core
+npm install -D @surfaceloom/core@0.2.0-alpha.2 @surfaceloom/test@0.2.0-alpha.2 @surfaceloom/browser-playwright@0.2.0-alpha.2 playwright-core
 ```
-Add `@surfaceloom/native@0.2.0-alpha.1` for macOS Accessibility (`/macos`, `/macos/v3`) or Windows UI Automation (`/windows`, `/windows/v3`), `@surfaceloom/service@0.2.0-alpha.1` to expose registered Cases over `stdio` or loopback HTTP MCP, and `@surfaceloom/llm-judge@0.2.0-alpha.1` (plus optional peer `openai` or `@anthropic-ai/sdk`) only when a Case needs opt-in evidence-bound semantic criteria.
+Add `@surfaceloom/native@0.2.0-alpha.2` for macOS Accessibility (`/macos`, `/macos/v3`) or Windows UI Automation (`/windows`, `/windows/v3`), `@surfaceloom/service@0.2.0-alpha.2` to expose registered Cases over `stdio` or loopback HTTP MCP, and `@surfaceloom/llm-judge@0.2.0-alpha.2` (plus optional peer `openai` or `@anthropic-ai/sdk`) only when a Case needs opt-in evidence-bound semantic criteria.
 
 ### Step 2: Inspect the target agent & design non-invasive test hooks
 

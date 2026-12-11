@@ -1,6 +1,6 @@
 {
   "name": "@surfaceloom/core",
-  "version": "0.2.0-alpha.1",
+  "version": "0.2.0-alpha.2",
   "license": "MIT",
   "private": true,
   "repository": {
@@ -32,5 +32,18 @@
   },
   "engines": {
     "node": ">=20"
+  },
+  "description": "Platform-neutral CaseSpec, locator, capability and execution contracts for AI agent and desktop testing.",
+  "keywords": [
+    "ai-agent-testing",
+    "desktop-automation",
+    "test-contracts",
+    "typescript",
+    "case-spec",
+    "e2e-testing"
+  ],
+  "homepage": "https://leonevo1103.github.io/surfaceloom/",
+  "bugs": {
+    "url": "https://github.com/LeonEvo1103/surfaceloom/issues"
   }
 }

@@ -6,6 +6,12 @@ pattern. Each manifest declares platforms, driver capabilities, semantic locator
 ownership, actions, assertions, deterministic fixture ids, and a policy-friendly
 side-effect ceiling.
 
+```bash
+npm install @surfaceloom/component-catalog
+```
+
+[Documentation](https://leonevo1103.github.io/surfaceloom/)
+
 ```ts
 import {
   fixtureCatalog,
