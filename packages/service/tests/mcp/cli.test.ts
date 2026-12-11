@@ -75,7 +75,11 @@ export ${named ? 'async function createService' : 'default async function'}(opti
 });
 
 test("HTTP reports its loopback URL and closes on EOF or signals", async () => {
-  for (const signal of [undefined, "SIGINT", "SIGTERM"] as const) {
+  // On Windows, libuv implements child.kill("SIGINT" | "SIGTERM") via unconditional TerminateProcess.
+  const signals = process.platform === "win32"
+    ? ([undefined] as const)
+    : ([undefined, "SIGINT", "SIGTERM"] as const);
+  for (const signal of signals) {
     const child = spawn(process.execPath, [bin, "--http", "--port", "0"], { stdio: "pipe" });
     const exited = once(child, "exit");
     const [chunk] = await Promise.race([once(child.stdout, "data"),
