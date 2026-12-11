@@ -14,13 +14,60 @@ const questions = [
     text: 'Keep unknown execution, missing evidence, and unconfirmed cleanup visible in the report.',
     link: '/guide/capabilities.html', action: 'Understand the boundaries' },
 ];
+
+const listings = [
+  {
+    id: 'awesome-testing',
+    tone: 'awesome',
+    badge: 'AWESOME · FEATURED',
+    title: 'Awesome Testing',
+    detail: 'Curated in TheJambo/awesome-testing under AI & LLM Testing.',
+    href: 'https://github.com/TheJambo/awesome-testing#ai--llm-testing',
+  },
+  {
+    id: 'awesome-claude',
+    tone: 'claude',
+    badge: 'AWESOME · SKILLS',
+    title: 'Awesome Claude',
+    detail: 'Listed for official surfaceloom-author & surfaceloom-verify agent skills.',
+    href: 'https://github.com/JSONbored/awesome-claude/blob/main/content/skills/surfaceloom.mdx',
+  },
+  {
+    id: 'mcp-registry',
+    tone: 'mcp',
+    badge: 'OFFICIAL · ACTIVE',
+    title: 'Official MCP Registry',
+    detail: 'Indexed as io.github.LeonEvo1103/surfaceloom.',
+    href: 'https://registry.modelcontextprotocol.io/?q=surfaceloom',
+  },
+  {
+    id: 'glama',
+    tone: 'glama',
+    badge: 'VERIFIED · RATED B',
+    title: 'Glama MCP Directory',
+    detail: 'Maintainer-claimed MCP server with automated container & quality score.',
+    href: 'https://glama.ai/mcp/servers/LeonEvo1103/surfaceloom',
+  },
+];
 </script>
 
 <template>
   <main class="loom-landing">
     <section class="loom-hero loom-wrap" aria-labelledby="hero-title">
       <div class="hero-copy">
-        <p class="loom-eyebrow"><span class="loom-dot" aria-hidden="true"></span> OPEN-SOURCE / AI AGENT TESTING</p>
+        <div class="hero-kicker-row">
+          <p class="loom-eyebrow"><span class="loom-dot" aria-hidden="true"></span> OPEN-SOURCE / AI AGENT TESTING</p>
+          <a class="awesome-hero-pill" href="https://github.com/TheJambo/awesome-testing#ai--llm-testing">
+            <span class="awesome-emblem" aria-hidden="true">
+              <svg viewBox="0 0 24 10" fill="none">
+                <path d="M1 2h9v2.2L8.7 8H3.1L1.8 4.2H1V2Zm13 0h9v2.2h-.8L20.9 8h-5.6L14 4.2V2Zm-4 1.2h4v1.5h-4V3.2Z" fill="currentColor" />
+              </svg>
+            </span>
+            <span class="awesome-pill-tag">AWESOME</span>
+            <span class="awesome-pill-text">Featured in Awesome Testing</span>
+            <span class="awesome-pill-arrow" aria-hidden="true">↗</span>
+          </a>
+        </div>
         <h1 id="hero-title">Test what your<br>agent <em>actually did.</em></h1>
         <p class="hero-description">Approval decisions. Tool calls. Real side effects.<br class="desktop-break">
           Bring them together in one repeatable test, with evidence you can inspect.</p>
@@ -28,9 +75,42 @@ const questions = [
           <a class="loom-button primary" :href="withBase('/guide/quick-start.html')">Run the example <span aria-hidden="true">↗</span></a>
           <a class="loom-button secondary" href="https://github.com/LeonEvo1103/surfaceloom">View on GitHub <span aria-hidden="true">↗</span></a>
         </div>
-        <p class="hero-footnote">Real Chrome / Chromium. No model API key. <span class="footnote-sep" aria-hidden="true">·</span> Listed in <a href="https://github.com/TheJambo/awesome-testing#ai--llm-testing">Awesome Testing ↗</a></p>
+        <p class="hero-footnote">Real Chrome / Chromium <span class="footnote-sep" aria-hidden="true">·</span> No model API key <span class="footnote-sep" aria-hidden="true">·</span> <code>@surfaceloom/*</code> on <a href="https://www.npmjs.com/package/@surfaceloom/test">npm ↗</a></p>
       </div>
       <div class="hero-evidence"><EvidencePanel /></div>
+    </section>
+
+    <section class="loom-ecosystem loom-wrap" aria-label="Curated directories and official registries">
+      <div class="ecosystem-header">
+        <span class="ecosystem-kicker"><span class="ecosystem-pulse" aria-hidden="true"></span> RECOGNIZED &amp; INDEXED ACROSS THE ECOSYSTEM</span>
+        <span class="ecosystem-rule" aria-hidden="true"></span>
+        <span class="ecosystem-count">CURATED LISTS &amp; OFFICIAL REGISTRIES</span>
+      </div>
+      <div class="ecosystem-grid">
+        <a v-for="item in listings" :key="item.id" class="ecosystem-card" :class="`is-${item.tone}`" :href="item.href">
+          <div class="ecosystem-card-top">
+            <span class="ecosystem-icon" aria-hidden="true">
+              <svg v-if="item.tone === 'awesome' || item.tone === 'claude'" viewBox="0 0 24 10" fill="none">
+                <path d="M1 2h9v2.2L8.7 8H3.1L1.8 4.2H1V2Zm13 0h9v2.2h-.8L20.9 8h-5.6L14 4.2V2Zm-4 1.2h4v1.5h-4V3.2Z" fill="currentColor" />
+              </svg>
+              <svg v-else-if="item.tone === 'mcp'" viewBox="0 0 16 16" fill="none">
+                <circle cx="4" cy="8" r="2.1" stroke="currentColor" stroke-width="1.5" />
+                <circle cx="12" cy="4" r="2.1" stroke="currentColor" stroke-width="1.5" />
+                <circle cx="12" cy="12" r="2.1" stroke="currentColor" stroke-width="1.5" />
+                <path d="M5.9 7.1 10.1 4.9M5.9 8.9l4.2 2.2" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" />
+              </svg>
+              <svg v-else viewBox="0 0 16 16" fill="none">
+                <path d="M8 1.6 2.8 3.8v4.1c0 3.2 2.2 5.7 5.2 6.6 3-.9 5.2-3.4 5.2-6.6V3.8L8 1.6Z" stroke="currentColor" stroke-width="1.4" />
+                <path d="m5.6 8.1 1.7 1.7 3.3-3.4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+            </span>
+            <span class="ecosystem-badge">{{ item.badge }}</span>
+            <span class="ecosystem-arrow" aria-hidden="true">↗</span>
+          </div>
+          <h3>{{ item.title }}</h3>
+          <p>{{ item.detail }}</p>
+        </a>
+      </div>
     </section>
 
     <div class="loom-context loom-wrap">
