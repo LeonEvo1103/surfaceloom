@@ -97,7 +97,7 @@ for path in "$ROOT/Sources" "$ROOT/Tests" "$ROOT/Templates" \
 		[ ! -f "$file" ] || SHARED_SOURCE_FILES+=("$file")
 	done < <(walk_source_tree "$path")
 done
-for file in "$ROOT/Package.swift" "$ROOT/Package.resolved"; do
+for file in "$ROOT/Package.swift" "$ROOT/Package.resolved" "$ROOT/plugin.json" "$ROOT/mcp.json" "$ROOT/server.json" "$ROOT/glama.json"; do
 	if [ -L "$file" ]; then reject_source_symlink "$file"; fi
 	[ ! -f "$file" ] || SHARED_SOURCE_FILES+=("$file")
 done

@@ -66,7 +66,7 @@ const RULES = Object.freeze([
   [/^(?:skills|\.(?:claude|cursor|codex)-plugin)\//iu, TYPESCRIPT],
   [/^(?:docs|website)\//iu, NONE],
   [/^(?:README|CONTRIBUTING|SECURITY|AGENTS)\.md$/iu, NONE],
-  [/^(?:server|glama)\.json$/iu, TYPESCRIPT],
+  [/^(?:server|glama|plugin|mcp)\.json$/iu, TYPESCRIPT],
   [/^(?:Dockerfile|\.dockerignore)$/iu, NONE],
 ]);
 

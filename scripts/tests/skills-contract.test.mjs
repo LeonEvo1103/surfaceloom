@@ -187,6 +187,26 @@ test("cross-client plugin manifests are strict JSON aligned with repository vers
   assert.equal(marketplace.plugins[0].source, "./");
   assert.equal(marketplace.plugins[0].version, expectedVersion);
   assert.equal(marketplace.plugins[0].license, "MIT");
+
+  const rootPluginPath = path.join(repoRoot, "plugin.json");
+  assert.equal((await lstat(rootPluginPath)).isSymbolicLink(), false);
+  const rootPlugin = parseStrictJson(await readFile(rootPluginPath, "utf8"));
+  assert.equal(rootPlugin.$schema, "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json");
+  assert.equal(rootPlugin.name, "surfaceloom");
+  assert.equal(rootPlugin.version, expectedVersion);
+  assert.equal(rootPlugin.license, "MIT");
+  assert.equal(rootPlugin.repository, "https://github.com/LeonEvo1103/surfaceloom");
+  assert.equal(rootPlugin.homepage, "https://leonevo1103.github.io/surfaceloom/");
+
+  const rootMcpPath = path.join(repoRoot, "mcp.json");
+  assert.equal((await lstat(rootMcpPath)).isSymbolicLink(), false);
+  const rootMcp = parseStrictJson(await readFile(rootMcpPath, "utf8"));
+  assert.equal(rootMcp.$schema, "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json");
+  assert.deepEqual({ ...rootMcp.mcpServers?.surfaceloom }, {
+    type: "stdio",
+    command: "npx",
+    args: ["-y", `@surfaceloom/service@${expectedVersion}`],
+  });
 });
 
 test("surfaceloom-author browser-approval-template.ts typechecks against built @surfaceloom/* types", async () => {
