@@ -1,0 +1,21 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "surfaceloom",
+  "version": "0.2.0-alpha.2",
+  "description": "Three-way AI agent verification skills and local MCP server checking live UI state, closed tool-call ledgers, and independent side-effect probes.",
+  "author": {
+    "name": "SurfaceLoom Contributors",
+    "url": "https://github.com/LeonEvo1103/surfaceloom"
+  },
+  "homepage": "https://leonevo1103.github.io/surfaceloom/",
+  "repository": "https://github.com/LeonEvo1103/surfaceloom",
+  "license": "MIT",
+  "keywords": [
+    "ai-agent-testing",
+    "mcp",
+    "playwright",
+    "tool-approval",
+    "e2e-testing",
+    "verification"
+  ]
+}
