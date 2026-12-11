@@ -111,12 +111,15 @@ struct NativeHostContractTests {
     @Test("Deadline accounts for non-cooperative work without claiming forced stop")
     func deadlineDoesNotForceStopHandler() throws {
         let hostID = "macos-noncooperative"
-        let dispatcher = NativeHostDispatcher(descriptor: descriptor(hostID: hostID)) { _, _ in
-            Thread.sleep(forTimeInterval: 0.02)
+        let dispatcher = NativeHostDispatcher(descriptor: descriptor(hostID: hostID)) { _, context in
+            let safetyLimit = Date().addingTimeInterval(2)
+            while !context.deadline.isExpired(), Date() < safetyLimit {
+                Thread.sleep(forTimeInterval: 0.005)
+            }
             return .object(["late": .bool(true)])
         }
         let wire = request(id: "late", method: "test.mutate", intent: "mutate", hostID: hostID,
-                           operationID: "operation-late", timeout: 5) + "\n"
+                           operationID: "operation-late", timeout: 150) + "\n"
         let result = run(Data(wire.utf8), dispatcher: dispatcher)
         let response = try responseLines(result.output).first!
         #expect(response.error?.code == "deadline_exceeded")

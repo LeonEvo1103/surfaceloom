@@ -16,11 +16,13 @@ struct MacOSNativeBackendFinalAuditTests {
         let dispatcher = NativeHostDispatcher(backend: backend)
         let pipes = NativeHostContractTests.HostPipes()
         let finished = DispatchSemaphore(value: 0)
+        let launchEntered = DispatchSemaphore(value: 0)
         let status = NativeHostContractTests.LockedInt()
+        platform.onBeginLaunch = { launchEntered.signal() }
         let request = support.call(
             id: "pending-launch", method: "session.launch", intent: .lifecycle,
             scope: .host(hostInstanceID: backend.descriptor.hostInstanceID),
-            payload: launchPayload(), operationID: "operation-pending", timeout: 5
+            payload: launchPayload(), operationID: "operation-pending", timeout: 5_000
         )
         DispatchQueue.global().async {
             status.set(Int(NativeStdioHost(dispatcher: dispatcher).run(
@@ -31,9 +33,13 @@ struct MacOSNativeBackendFinalAuditTests {
             finished.signal()
         }
         pipes.input.fileHandleForWriting.write(try NativeWireCodec.encode(.request(request)))
+        #expect(launchEntered.wait(timeout: .now() + 5) == .success)
+        pipes.input.fileHandleForWriting.write(try NativeWireCodec.encode(.cancel(
+            NativeCancel(id: "cancel-pending-launch", requestID: "pending-launch", reason: .caller)
+        )))
         pipes.closeInput()
-        let pendingDeadline = Date().addingTimeInterval(2)
-        while backend.registry.pendingLaunchCount() == 0, Date() < pendingDeadline {
+        let settledDeadline = Date().addingTimeInterval(5)
+        while dispatcher.isOutstanding("pending-launch"), Date() < settledDeadline {
             Thread.sleep(forTimeInterval: 0.001)
         }
         Thread.sleep(forTimeInterval: 0.05)
@@ -72,15 +78,21 @@ struct MacOSNativeBackendFinalAuditTests {
         let request = support.call(
             id: "late-cleanup", method: "session.launch", intent: .lifecycle,
             scope: .host(hostInstanceID: backend.descriptor.hostInstanceID),
-            payload: launchPayload(), operationID: "operation-late-cleanup", timeout: 5
+            payload: launchPayload(), operationID: "operation-late-cleanup", timeout: 5_000
         )
         pipes.input.fileHandleForWriting.write(try NativeWireCodec.encode(.request(request)))
-        pipes.closeInput()
         DispatchQueue.global().async {
             guard launchEntered.wait(timeout: .now() + 10) == .success else {
+                pipes.closeInput()
                 callbackDone.signal()
                 return
             }
+            if let cancelFrame = try? NativeWireCodec.encode(.cancel(
+                NativeCancel(id: "cancel-late-cleanup", requestID: "late-cleanup", reason: .caller)
+            )) {
+                pipes.input.fileHandleForWriting.write(cancelFrame)
+            }
+            pipes.closeInput()
             let deadline = Date().addingTimeInterval(10)
             while dispatcher.isOutstanding("late-cleanup"), Date() < deadline {
                 Thread.sleep(forTimeInterval: 0.001)

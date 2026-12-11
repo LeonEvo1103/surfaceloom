@@ -77,7 +77,7 @@ struct MacOSNativeBackendContractTests {
         let prepared = try dispatcher.prepare(support.call(
             id: "launch-late", method: "session.launch", intent: .lifecycle,
             scope: .host(hostInstanceID: backend.descriptor.hostInstanceID),
-            payload: launchPayload(), operationID: "operation-late", timeout: 20
+            payload: launchPayload(), operationID: "operation-late", timeout: 150
         ), receivedUptimeNanoseconds: DispatchTime.now().uptimeNanoseconds)
         let output = NativeHostContractTests.LockedData()
         let completed = DispatchSemaphore(value: 0)
