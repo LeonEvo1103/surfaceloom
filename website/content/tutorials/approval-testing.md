@@ -81,3 +81,5 @@ Keep your approval locators, run/call identity mapping, and resource reader in a
 For a real tool, independently inspect the relevant resource: for example, a persisted record or a sandboxed output file. Declare and authorize any effects explicitly. The reference fixture's local note store is not an external-service guarantee.
 
 Continue with [duplicate tool effects](./tool-side-effects), the [Case specification guide](https://github.com/LeonEvo1103/surfaceloom/blob/main/docs/CASE_SPEC.md), or the [reference agent source](https://github.com/LeonEvo1103/surfaceloom/tree/main/examples/reference-agent).
+
+For late work after cancellation, test [Stop and cancel race conditions](./stop-and-cancel-race-conditions). If a decision request fails, verify [approval rollback and retry](./optimistic-approval-rollback) before treating disabled controls as a completed decision.

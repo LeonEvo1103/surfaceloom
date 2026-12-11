@@ -29,7 +29,7 @@ npx skills add LeonEvo1103/surfaceloom
 
 ## 1. Implement `AgentObservationProvider`
 
-`AgentObservationProvider` (from `@surfaceloom/test`) separates how your product stores agent telemetry from how Cases assert behavior. Every method must perform a **fresh read** on each attempt and return a frozen `Observation` envelope:
+`AgentObservationProvider` (from `@surfaceloom/test`) separates how your product stores agent telemetry from how Cases assert behavior. Every method must perform a **fresh read** on each attempt and return a newly allocated `Observation` envelope:
 
 ```ts
 import {
@@ -37,12 +37,13 @@ import {
   type AgentObservationProvider,
   type BrowserSurfaceAuthor,
   type ObservationCompleteness,
+  type ObservationReadContext,
 } from "@surfaceloom/test";
 
 export class MyAgentProvider implements AgentObservationProvider {
   constructor(private readonly page: BrowserSurfaceAuthor, private readonly apiBaseUrl: string) {}
 
-  async readRunState({ runId }: { runId: string }) {
+  async readRunState({ runId }: { runId: string }, _context?: ObservationReadContext) {
     const state = String(await this.page.perform({
       kind: "readText", locator: { kind: "testId", key: "run.status", value: "run.status" },
     })).trim();
@@ -50,7 +51,7 @@ export class MyAgentProvider implements AgentObservationProvider {
     return { state: "available" as const, value: { runId, state } };
   }
 
-  async readApproval({ runId, callId }: { runId: string; callId: string }) {
+  async readApproval({ runId, callId }: { runId: string; callId: string }, _context?: ObservationReadContext) {
     const snap = await this.fetchJson(`/test-hooks/runs/${encodeURIComponent(runId)}`);
     const call = snap.calls.find((c: { id: string }) => c.id === callId);
     if (!call) return { state: "unknown" as const, reason: "call_not_recorded_yet" };
@@ -60,7 +61,7 @@ export class MyAgentProvider implements AgentObservationProvider {
     };
   }
 
-  async readToolCall({ runId, callId }: { runId: string; callId: string }) {
+  async readToolCall({ runId, callId }: { runId: string; callId: string }, _context?: ObservationReadContext) {
     const snap = await this.fetchJson(`/test-hooks/runs/${encodeURIComponent(runId)}`);
     const call = snap.calls.find((c: { id: string }) => c.id === callId);
     if (!call) return { state: "unknown" as const, reason: "ledger_entry_missing" };
@@ -82,7 +83,7 @@ export class MyAgentProvider implements AgentObservationProvider {
     };
   }
 
-  async readExternalEffects({ runId, resource }: { runId: string; resource: string }) {
+  async readExternalEffects({ runId, resource }: { runId: string; resource: string }, _context?: ObservationReadContext) {
     const outbox = await this.fetchJson(`/test-hooks/outbox?runId=${encodeURIComponent(runId)}`);
     return {
       state: "available" as const,
@@ -234,6 +235,8 @@ const result = await runCaseV3(
 ```
 
 For native desktop agents or hybrid flows, swap or add a native surface (`createMacOSNativeSurfaceBackend` from `@surfaceloom/native/macos/v3` paired with `acquireInteractiveSessionLease` from `@surfaceloom/test`, or `createWindowsNativeSurfaceBackend` from `@surfaceloom/native/windows/v3` paired with `acquireWindowsExecutionGuiGate` from `@surfaceloom/test`). To let coding agents trigger your registered Cases over `stdio` or loopback HTTP MCP without holding verdict authority, register your Cases in `SurfaceLoomV3Executor` from `@surfaceloom/service`; import MCP transports `serveSurfaceLoomMcpStdio` and `listenSurfaceLoomMcp` from `@surfaceloom/service/mcp`.
+
+Apply these adapters to [Stop and cancel races](../tutorials/stop-and-cancel-race-conditions) and [approval rollback after request failures](../tutorials/optimistic-approval-rollback), with settlement barriers and independent probes.
 
 ## Detailed contracts and working templates
 

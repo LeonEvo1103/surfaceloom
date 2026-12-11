@@ -9,6 +9,30 @@ const socialCardWidth = 1200;
 const socialCardHeight = 630;
 const socialCardImage = `social-card-${socialCardWidth}x${socialCardHeight}.png`;
 
+const sidebar = [
+  { text: 'Start here', items: [
+    { text: 'Run your first example', link: '/guide/quick-start' },
+    { text: 'Test your own AI agent', link: '/guide/testing-your-own-agent' },
+    { text: 'Vs Playwright & LLM evals', link: '/guide/when-to-use' },
+    { text: 'Support & limitations', link: '/guide/capabilities' },
+  ] },
+  { text: 'Test agent behavior', items: [
+    { text: 'Verify approval rejection', link: '/tutorials/approval-testing' },
+    { text: 'Stop and cancel races', link: '/tutorials/stop-and-cancel-race-conditions' },
+    { text: 'Approval failure rollback', link: '/tutorials/optimistic-approval-rollback' },
+    { text: 'Catch duplicate tool effects', link: '/tutorials/tool-side-effects' },
+  ] },
+  { text: 'Architecture & concepts', items: [
+    { text: 'CaseSpecs & Reporter v3', link: '/guide/case-spec-and-reporting' },
+    { text: 'MCP service & LLM Judge', link: '/guide/mcp-and-llm-judge' },
+    { text: 'Windows UIA & macOS AX', link: '/guide/native-desktop' },
+  ] },
+  { text: 'Build with SurfaceLoom', items: [
+    { text: 'Timeouts & runtime helpers', link: '/guide/runtime-helpers' },
+    { text: 'API & architecture reference', link: '/guide/reference' },
+  ] },
+];
+
 export default defineConfig({
   title: siteName,
   description: 'Test AI agent approvals, tool calls, and side effects with repeatable browser workflows and verifiable evidence.',
@@ -18,6 +42,7 @@ export default defineConfig({
   srcExclude: ['public/**'],
   lastUpdated: true,
   head: [
+    ['link', { rel: 'alternate', type: 'text/plain', href: `${base}llms.txt`, title: `${siteName} LLM documentation index` }],
     ['link', { rel: 'icon', type: 'image/svg+xml', href: `${base}mark.svg` }],
     ['meta', { name: 'theme-color', content: '#0d1b27' }],
     ['meta', { name: 'google-site-verification', content: 'kJm0XCNSoEba193mtntaH2z8gjJCrr_J-z0Ec3G6sPA' }],
@@ -29,6 +54,8 @@ export default defineConfig({
     ['meta', { name: 'twitter:image:alt', content: `${siteName} — Open-source AI agent testing framework` }],
   ],
   async buildEnd({ srcDir, outDir }) {
+    const { writeLlmsCorpus } = await import('./llms.mts');
+    await writeLlmsCorpus({ srcDir, outDir, sidebar, siteUrl: `${origin}${base}`, repository });
     // Loaded here so the dev server never loads the renderer.
     const { readFile, writeFile } = await import('node:fs/promises');
     const { createRequire } = await import('node:module');
@@ -125,27 +152,7 @@ export default defineConfig({
       { text: 'Capabilities', link: '/guide/capabilities' },
       { text: 'Reference', link: '/guide/reference' },
     ],
-    sidebar: [
-      { text: 'Start here', items: [
-        { text: 'Run your first example', link: '/guide/quick-start' },
-        { text: 'Test your own AI agent', link: '/guide/testing-your-own-agent' },
-        { text: 'Vs Playwright & LLM evals', link: '/guide/when-to-use' },
-        { text: 'Support & limitations', link: '/guide/capabilities' },
-      ] },
-      { text: 'Test agent behavior', items: [
-        { text: 'Verify approval rejection', link: '/tutorials/approval-testing' },
-        { text: 'Catch duplicate tool effects', link: '/tutorials/tool-side-effects' },
-      ] },
-      { text: 'Architecture & concepts', items: [
-        { text: 'CaseSpecs & Reporter v3', link: '/guide/case-spec-and-reporting' },
-        { text: 'MCP service & LLM Judge', link: '/guide/mcp-and-llm-judge' },
-        { text: 'Windows UIA & macOS AX', link: '/guide/native-desktop' },
-      ] },
-      { text: 'Build with SurfaceLoom', items: [
-        { text: 'Timeouts & runtime helpers', link: '/guide/runtime-helpers' },
-        { text: 'API & architecture reference', link: '/guide/reference' },
-      ] },
-    ],
+    sidebar,
     search: { provider: 'local' },
     socialLinks: [{ icon: 'github', link: repository }],
     editLink: { pattern: `${repository}/edit/main/website/content/:path` },

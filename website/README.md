@@ -17,6 +17,10 @@ audit rejects checked-in binaries, so the PNG is never committed and does not
 exist in development mode. The build fails if the rendered size differs from the
 size declared in the page head.
 
+The same `buildEnd` hook dynamically loads `.vitepress/llms.mts` to emit
+`llms.txt` (the sidebar index) and `llms-full.txt` (home page plus sidebar pages).
+Both are generated from Markdown at build time and are not checked in.
+
 ```bash
 npm --prefix website ci
 npm --prefix website run dev
