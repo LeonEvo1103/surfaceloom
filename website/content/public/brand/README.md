@@ -1,14 +1,13 @@
 # SurfaceLoom mark
 
-Two broad interface surfaces interlace around an open center. **Surface** is the
-pair of interface planes; **Loom** is their alternating over-under crossing,
-which brings independent traces into one readable structure. Rounded outer ends
-keep the mark calm while the two deliberate cuts make the weave legible.
+Two isometric interface planes interlace around an open center on an exact 3:5
+grid with 180-degree rotational symmetry. **Surface** is the pair of interface
+planes; **Loom** is their alternating over-under crossing with parallel-bevel
+negative-space cuts, bringing independent traces into one readable structure.
 
-The geometry began as an image-model concept selected for its woven-surface
-idea, then was rebuilt and hand-refined as vector paths. The checked-in SVGs use
-consistent curve tension, band width and crossing space; they contain no bitmap,
-font, gradient, filter or external dependency.
+The checked-in SVGs are constructed directly as exact mathematical vector paths
+with uniform band width and crossing clearance; they contain no bitmap, font,
+gradient, filter, mask, or external dependency.
 
 ## Assets
 
@@ -25,10 +24,12 @@ Use the badge at 16 px or larger. Use the transparent symbol at 24 px or larger;
 32 px works well beside a navigation wordmark. Preserve the square viewBox and
 its built-in clear space. Do not add a stroke to the symbol or close its gaps.
 
-The symbol uses deep petrol `#123640` on light surfaces and pale silver
-`#e6eef0` on dark surfaces. Its weave is defined by negative space rather than
-color changes. The favicon uses a darker petrol field, `#0b232b`, to keep the
-silhouette distinct at small sizes. The monochrome asset inherits `currentColor`.
+The symbol uses deep petrol `#123640` paired with muted slate-teal `#4b8394` on
+light surfaces, and pale silver `#e6eef0` paired with mist teal `#7eb0bf` on
+dark surfaces. Parallel-bevel negative-space cuts keep the over-under weave
+legible even in single-color reproduction. The favicon uses a darker petrol
+field, `#0b232b`, to keep the silhouette distinct at small sizes. The monochrome
+asset inherits `currentColor`.
 
 When the image stands alone, give its containing `<img>` the alt text
 `SurfaceLoom`. When the same link already contains the visible wordmark, use
