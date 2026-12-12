@@ -82,9 +82,9 @@
 .dark .ecosystem-pulse { background: #ff77b7; box-shadow: 0 0 0 4px rgba(255, 119, 183, .18); }
 .ecosystem-rule { flex: 1; height: 1px; background: linear-gradient(90deg, var(--vp-c-divider), transparent 95%); }
 .ecosystem-count { font-family: var(--vp-font-family-mono); font-size: 10px; letter-spacing: .1em; color: var(--vp-c-text-2); white-space: nowrap; }
-.ecosystem-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; }
+.ecosystem-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
 .ecosystem-card {
-  position: relative; display: flex; flex-direction: column; padding: 15px 15px 14px; border-radius: 6px;
+  position: relative; display: flex; flex-direction: column; padding: 15px 17px 14px; border-radius: 6px;
   background: var(--vp-c-bg-soft); border: 1px solid var(--vp-c-divider);
   transition: transform .16s, border-color .16s, box-shadow .16s, background .16s; overflow: hidden; min-width: 0;
 }
@@ -92,11 +92,15 @@
   content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px; opacity: .9;
   background: var(--eco-accent, var(--vp-c-brand-1));
 }
+.ecosystem-card.is-agentic {
+  --eco-accent: linear-gradient(90deg, #7c5cff, #ff5ca8);
+  --eco-pill-bg: rgba(124, 92, 255, .13); --eco-pill-fg: #5e3dd6; --eco-icon-bg: linear-gradient(135deg, #7c5cff, #ff5ca8);
+  background: linear-gradient(180deg, rgba(124, 92, 255, .07) 0%, var(--vp-c-bg-soft) 68%);
+  border-color: rgba(124, 92, 255, .36);
+}
 .ecosystem-card.is-harness {
-  --eco-accent: linear-gradient(90deg, #ff5ca8, #7c5cff);
-  --eco-pill-bg: rgba(164, 69, 217, .12); --eco-pill-fg: #872ab8; --eco-icon-bg: linear-gradient(135deg, #ff5ca8, #7c5cff);
-  background: linear-gradient(180deg, rgba(180, 82, 224, .07) 0%, var(--vp-c-bg-soft) 68%);
-  border-color: rgba(180, 82, 224, .34);
+  --eco-accent: linear-gradient(90deg, #ff5ca8, #9d4edd);
+  --eco-pill-bg: rgba(164, 69, 217, .12); --eco-pill-fg: #872ab8; --eco-icon-bg: linear-gradient(135deg, #ff5ca8, #9d4edd);
 }
 .ecosystem-card.is-awesome {
   --eco-accent: linear-gradient(90deg, #ff5ca8, #d9458f);
@@ -114,10 +118,13 @@
   --eco-accent: linear-gradient(90deg, #1f8a5b, #38b27d);
   --eco-pill-bg: rgba(31, 138, 91, .12); --eco-pill-fg: #186b46; --eco-icon-bg: linear-gradient(135deg, #1f8a5b, #2fa370);
 }
+.dark .ecosystem-card.is-agentic {
+  --eco-pill-bg: rgba(154, 130, 255, .18); --eco-pill-fg: #cfc1ff;
+  background: linear-gradient(180deg, rgba(124, 92, 255, .13) 0%, var(--vp-c-bg-soft) 72%);
+  border-color: rgba(154, 130, 255, .4);
+}
 .dark .ecosystem-card.is-harness {
   --eco-pill-bg: rgba(198, 120, 255, .17); --eco-pill-fg: #e0b3ff;
-  background: linear-gradient(180deg, rgba(168, 92, 255, .12) 0%, var(--vp-c-bg-soft) 72%);
-  border-color: rgba(198, 120, 255, .38);
 }
 .dark .ecosystem-card.is-awesome {
   --eco-pill-bg: rgba(255, 115, 181, .16); --eco-pill-fg: #ff9fd0;
@@ -126,6 +133,7 @@
 .dark .ecosystem-card.is-mcp { --eco-pill-bg: rgba(125, 197, 200, .15); --eco-pill-fg: #9ce0e3; }
 .dark .ecosystem-card.is-glama { --eco-pill-bg: rgba(74, 201, 142, .15); --eco-pill-fg: #8ce6bc; }
 .ecosystem-card:hover { transform: translateY(-2.5px); border-color: var(--vp-c-brand-1); box-shadow: 0 14px 28px -18px rgba(16, 32, 43, .35); }
+.ecosystem-card.is-agentic:hover { border-color: #9a82ff; box-shadow: 0 16px 32px -16px rgba(124, 92, 255, .42); }
 .ecosystem-card.is-harness:hover { border-color: #b45cff; box-shadow: 0 16px 32px -16px rgba(180, 92, 255, .38); }
 .ecosystem-card.is-awesome:hover { border-color: #e0488d; box-shadow: 0 16px 32px -16px rgba(224, 72, 141, .38); }
 .dark .ecosystem-card:hover { box-shadow: 0 16px 32px -16px rgba(0, 0, 0, .65); }
@@ -141,8 +149,8 @@
 }
 .ecosystem-arrow { margin-left: auto; font-family: var(--vp-font-family-mono); font-size: 13px; color: var(--vp-c-text-2); transition: transform .16s, color .16s; }
 .ecosystem-card:hover .ecosystem-arrow { transform: translate(2px, -2px); color: var(--loom-ink); }
-.ecosystem-card h3 { margin-top: 11px; font-size: 14px; font-weight: 620; letter-spacing: -.02em; line-height: 1.35; }
-.ecosystem-card p { margin-top: 5px; font-size: 11.5px; line-height: 1.6; color: var(--vp-c-text-2); overflow-wrap: anywhere; }
+.ecosystem-card h3 { margin-top: 11px; font-size: 15px; font-weight: 620; letter-spacing: -.02em; line-height: 1.35; }
+.ecosystem-card p { margin-top: 5px; font-size: 12px; line-height: 1.65; color: var(--vp-c-text-2); overflow-wrap: anywhere; }
 .loom-context { position: relative; display: flex; align-items: center; gap: 25px; border-block: 1px solid var(--vp-c-divider); padding-block: 23px; font-size: 12px; font-weight: 500; }
 .context-label { margin-right: 14px; font-family: var(--vp-font-family-mono); font-size: 10px; letter-spacing: .12em; color: var(--vp-c-text-2); }
 .context-arrow { color: var(--vp-c-text-2); }
