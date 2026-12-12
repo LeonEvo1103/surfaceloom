@@ -33,6 +33,182 @@ Automated test planning and patch authoring (`Planner`) is tracked separately in
 
 Runs are persisted before dispatch, and repeating `run` with the same `requestId` and intent returns the original `runId` without re-running side effects. Unfinished runs discovered after a service restart become `interrupted` (`tainted: true`) without replay. Runs whose executor cleanup cannot be confirmed finish as `failed` with `error.code: "cleanup_unconfirmed"`, and runs whose workspace snapshot release cannot be confirmed finish as `failed` with `error.code: "workspace_release_unconfirmed"` while preserving recorded artifacts and quarantining the snapshot. See [`@surfaceloom/service`](https://github.com/LeonEvo1103/surfaceloom/blob/main/packages/service/README.md) for embedding APIs and [`examples/reference-agent`](https://github.com/LeonEvo1103/surfaceloom/blob/main/examples/reference-agent/README.md) for the runnable `stdio` and `--http` MCP server CLI.
 
+## Registering your own Case with `surfaceloom-mcp --module`
+
+To expose your own `defineCaseV3` Cases to Claude Code, Cursor, Codex, or any MCP client over `stdio`, install `@surfaceloom/test` and `@surfaceloom/service`:
+
+```bash
+npm install -D @surfaceloom/test@0.2.0-alpha.2 @surfaceloom/service@0.2.0-alpha.2
+```
+
+Export an async `createService({ repositoryRoot, stateDir })` function from a local module such as `service.mjs`. This minimal example registers one Case in `SurfaceLoomV3Executor` and publishes a full Reporter v3 bundle (`report.json`, `index.html`, `ai-review.md`, `complete.json`):
+
+```js
+// service.mjs
+import { mkdtemp, realpath } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import { defineCaseV3, defineExecutionPlan } from "@surfaceloom/test";
+import {
+  AgentTestService, FileArtifactStore, FileRunStore,
+  LocalGitWorkspaceProvider, PersistentRunService,
+  SurfaceLoomV3Executor, TestCatalog,
+} from "@surfaceloom/service";
+
+const testId = "service-test:my-agent/reject-has-no-side-effects";
+const caseSpecId = "my-agent.reject-no-side-effects";
+const spec = {
+  id: caseSpecId,
+  locale: "en-US",
+  platforms: ["web"],
+  suite: { id: "my-agent", name: "My Agent" },
+  name: "Reject stops side effects",
+  intent: "Confirm clicking Reject leaves the UI cancelled and triggers zero backend mutations.",
+  preconditions: [],
+  acceptanceCriteria: [{ id: "no-mutation", text: "UI shows cancelled and outbox stays empty." }],
+  sideEffect: "writesLocal",
+};
+
+const definition = defineCaseV3({
+  spec,
+  run: async (context) => {
+    const page = context.surface("page");
+    if (page.kind !== "browser") throw new Error("Expected browser surface.");
+    const status = await page.perform({
+      kind: "readText",
+      locator: { kind: "testId", key: "testId", value: "status" },
+    });
+    await context.criterion("no-mutation", () => {
+      // Check both UI state and your real backend/outbox here.
+      if (status !== "cancelled") throw new Error(`Expected cancelled, got ${status}.`);
+    });
+  },
+});
+
+const surfaces = { page: { kind: "browser", capabilities: ["browser.dom.inspect"] } };
+const plan = defineExecutionPlan({
+  spec,
+  requirements: { host: { os: ["macos", "linux", "windows"] }, surfaces },
+  effects: [
+    { resource: "browser.session", operation: "execute", boundary: "local", securitySensitive: false, recovery: "unknown" },
+    { resource: "browser.readText", operation: "read", boundary: "local", securitySensitive: false, recovery: "notNeeded" },
+  ],
+});
+
+// Swap in @surfaceloom/browser-playwright to drive a real Chromium browser.
+const browserBackend = {
+  hostId: "local",
+  capabilities: ["browser.dom.inspect"],
+  launch: async (_req, call) => {
+    call.beforeSubmit();
+    return {
+      identity: { hostId: "local", sessionId: "session-1" },
+      invoke: async (_action, op) => { op.beforeSubmit(); return "cancelled"; },
+      close: async () => ({ kind: "browserSessionClosed", hostId: "local", sessionId: "session-1" }),
+    };
+  },
+};
+
+export async function createService({ repositoryRoot = process.cwd(), stateDir } = {}) {
+  const repo = await realpath(repositoryRoot);
+  const state = await realpath(stateDir ?? await mkdtemp(path.join(tmpdir(), "surfaceloom-mcp-")));
+  const artifactStore = await FileArtifactStore.open(path.join(state, "artifacts"));
+  const runStore = await FileRunStore.open(path.join(state, "runs"));
+  const provider = new LocalGitWorkspaceProvider({
+    sourceRoot: repo,
+    snapshotRoot: path.join(state, "snapshots"),
+  });
+  const hostOs = process.platform === "darwin" ? "macos" : process.platform === "win32" ? "windows" : "linux";
+  const executor = new SurfaceLoomV3Executor("surfaceloom.v3", {
+    artifactStore,
+    workRoot: path.join(state, "work"),
+    registrations: [{
+      testId,
+      caseSpecId,
+      resolve: () => ({
+        definition,
+        options: {
+          platform: "web",
+          runnerHostId: "local",
+          run: {
+            title: "My Agent Verification",
+            app: { id: "my-agent", name: "My Agent" },
+            hosts: [{ id: "local", os: hostOs }],
+          },
+          surfaces: [{
+            kind: "browser",
+            backend: browserBackend,
+            requirement: {
+              kind: "browser", surfaceId: "page", expectedHostId: "local",
+              capabilities: ["browser.dom.inspect"], engine: "chromium",
+            },
+          }],
+          execution: {
+            plan,
+            environment: { platform: "web", host: { os: hostOs }, surfaces },
+            policy: {
+              maximumSideEffect: "writesLocal",
+              grants: [
+                { resource: "browser.session", operations: ["execute"], boundaries: ["local"], allowUnknownRecovery: true },
+                { resource: "browser.readText", operations: ["read"], boundaries: ["local"] },
+              ],
+            },
+            timeoutMs: 30_000,
+            cancellationGraceMs: 2_000,
+            cleanupTimeoutMs: 5_000,
+          },
+        },
+      }),
+    }],
+  });
+  const runs = await PersistentRunService.create({
+    runStore, artifactStore, executor, workspaceLifecycle: provider,
+  });
+  const service = new AgentTestService({
+    catalog: new TestCatalog([{
+      schemaVersion: 1,
+      testId,
+      title: spec.name,
+      description: spec.intent,
+      caseSpecs: [{ id: caseSpecId }],
+      coverage: { includes: ["approval-reject"], exclusions: [] },
+      parameters: { type: "object", properties: {}, required: [], additionalProperties: false },
+      runtime: { executorId: "surfaceloom.v3", kind: "surfaceloom-v3" },
+      effect: "writesLocal",
+      requirements: { platforms: ["darwin", "linux", "win32"], capabilities: ["browser.dom.inspect"], environment: [] },
+      output: {
+        resultFormat: "surfaceloom.run-result/v1",
+        artifacts: [
+          { name: "report.json", mediaType: "application/json", required: true },
+          { name: "index.html", mediaType: "text/html", required: true },
+          { name: "ai-review.md", mediaType: "text/markdown", required: true },
+          { name: "complete.json", mediaType: "application/json", required: true },
+        ],
+      },
+    }]),
+    runs,
+    workspaceProvider: provider,
+    workspaceSources: { repository: { provider: provider.id, locator: "." } },
+  });
+  return { service, close: async () => {} };
+}
+```
+
+Start the `stdio` server directly or wire it into your MCP client configuration (`mcp.json`, Claude Code, Cursor, or Codex):
+
+```json
+{
+  "mcpServers": {
+    "surfaceloom": {
+      "command": "npx",
+      "args": ["-y", "@surfaceloom/service@0.2.0-alpha.2", "--module", "./service.mjs", "--repo", "."]
+    }
+  }
+}
+```
+
+Pass `--repo <git-dir>` pointing at a clean local Git repository so `prepare` can snapshot committed revisions, and optionally `--state-dir <dir>` outside the repo to retain run history and artifacts across restarts.
+
 ## Evidence-bound LLM Judge (`@surfaceloom/llm-judge`)
 
 When a UI or artifact check is genuinely semantic—such as classifying an ambiguous error banner—a Case can declare an opt-in Judge criterion without letting an LLM invent execution facts:

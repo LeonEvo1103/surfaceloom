@@ -234,7 +234,7 @@ const result = await runCaseV3(
 // result.bundle.aiReviewPath points to failure-first ai-review.md
 ```
 
-For native desktop agents or hybrid flows, swap or add a native surface (`createMacOSNativeSurfaceBackend` from `@surfaceloom/native/macos/v3` paired with `acquireInteractiveSessionLease` from `@surfaceloom/test`, or `createWindowsNativeSurfaceBackend` from `@surfaceloom/native/windows/v3` paired with `acquireWindowsExecutionGuiGate` from `@surfaceloom/test`). To let coding agents trigger your registered Cases over `stdio` or loopback HTTP MCP without holding verdict authority, register your Cases in `SurfaceLoomV3Executor` from `@surfaceloom/service`; import MCP transports `serveSurfaceLoomMcpStdio` and `listenSurfaceLoomMcp` from `@surfaceloom/service/mcp`.
+For native desktop agents or hybrid flows, swap or add a native surface (`createMacOSNativeSurfaceBackend` from `@surfaceloom/native/macos/v3` paired with `acquireInteractiveSessionLease` from `@surfaceloom/test`, or `createWindowsNativeSurfaceBackend` from `@surfaceloom/native/windows/v3` paired with `acquireWindowsExecutionGuiGate` from `@surfaceloom/test`). To let coding agents trigger your registered Cases over `stdio` or loopback HTTP MCP without holding verdict authority, follow the runnable [`service.mjs` registration guide](./mcp-and-llm-judge#registering-your-own-case-with-surfaceloom-mcp-module) for `surfaceloom-mcp --module ./service.mjs --repo .`.
 
 Apply these adapters to [Stop and cancel races](../tutorials/stop-and-cancel-race-conditions) and [approval rollback after request failures](../tutorials/optimistic-approval-rollback), with settlement barriers and independent probes.
 

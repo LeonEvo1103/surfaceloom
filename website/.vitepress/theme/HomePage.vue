@@ -88,10 +88,10 @@ const listings = [
         <p class="hero-description">Approval decisions. Tool calls. Real side effects.<br class="desktop-break">
           Bring them together in one repeatable test, with evidence you can inspect.</p>
         <div class="hero-actions">
-          <a class="loom-button primary" :href="withBase('/guide/quick-start.html')">Run the example <span aria-hidden="true">↗</span></a>
-          <a class="loom-button secondary" href="https://github.com/LeonEvo1103/surfaceloom">View on GitHub <span aria-hidden="true">↗</span></a>
+          <a class="loom-button primary" :href="withBase('/guide/testing-your-own-agent.html')">Test your own agent <span aria-hidden="true">↗</span></a>
+          <a class="loom-button secondary" :href="withBase('/guide/quick-start.html')">Run the showcase <span aria-hidden="true">↗</span></a>
         </div>
-        <p class="hero-footnote">Real Chrome / Chromium <span class="footnote-sep" aria-hidden="true">·</span> No model API key <span class="footnote-sep" aria-hidden="true">·</span> <code>@surfaceloom/*</code> on <a href="https://www.npmjs.com/package/@surfaceloom/test">npm ↗</a></p>
+        <p class="hero-footnote">Real Chrome / Chromium <span class="footnote-sep" aria-hidden="true">·</span> No model API key <span class="footnote-sep" aria-hidden="true">·</span> <code>@surfaceloom/*</code> on <a href="https://www.npmjs.com/package/@surfaceloom/test">npm ↗</a> <span class="footnote-sep" aria-hidden="true">·</span> <a href="https://github.com/LeonEvo1103/surfaceloom">GitHub ↗</a></p>
       </div>
       <div class="hero-evidence"><EvidencePanel /></div>
     </section>
