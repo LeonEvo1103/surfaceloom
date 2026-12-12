@@ -4,6 +4,7 @@
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![npm](https://img.shields.io/npm/v/@surfaceloom/test?label=%40surfaceloom%2F%2A)](https://www.npmjs.com/package/@surfaceloom/test)
+[![Agentic Awesome Skills](https://img.shields.io/badge/Awesome-Agentic%20Skills-7c5cff?logo=awesome-lists&logoColor=white)](https://github.com/sickn33/agentic-awesome-skills/blob/main/skills/surfaceloom-verify/SKILL.md)
 [![Awesome Harness Engineering](https://img.shields.io/badge/Awesome-Harness%20Engineering-fc60a8?logo=awesome-lists&logoColor=white)](https://github.com/ai-boost/awesome-harness-engineering#verification--ci-integration)
 [![Mentioned in Awesome Testing](https://awesome.re/mentioned-badge.svg)](https://github.com/TheJambo/awesome-testing#ai--llm-testing)
 [![SurfaceLoom MCP server](https://glama.ai/mcp/servers/LeonEvo1103/surfaceloom/badges/score.svg)](https://glama.ai/mcp/servers/LeonEvo1103/surfaceloom)

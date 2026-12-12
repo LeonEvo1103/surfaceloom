@@ -17,11 +17,19 @@ const questions = [
 
 const listings = [
   {
+    id: 'agentic-awesome-skills',
+    tone: 'agentic',
+    badge: 'AWESOME · SKILLS',
+    title: 'Agentic Awesome Skills',
+    detail: 'Merged surfaceloom-verify skill in sickn33/agentic-awesome-skills.',
+    href: 'https://github.com/sickn33/agentic-awesome-skills/blob/main/skills/surfaceloom-verify/SKILL.md',
+  },
+  {
     id: 'awesome-harness',
     tone: 'harness',
     badge: 'AWESOME · HARNESS',
-    title: 'Awesome Harness',
-    detail: 'Curated in Awesome Harness Engineering (Verification & CI).',
+    title: 'Awesome Harness Engineering',
+    detail: 'Curated in ai-boost/awesome-harness-engineering (Verification & CI).',
     href: 'https://github.com/ai-boost/awesome-harness-engineering#verification--ci-integration',
   },
   {
@@ -29,15 +37,15 @@ const listings = [
     tone: 'awesome',
     badge: 'AWESOME · TESTING',
     title: 'Awesome Testing',
-    detail: 'Curated in TheJambo/awesome-testing (AI & LLM Testing).',
+    detail: 'Curated in TheJambo/awesome-testing under AI & LLM Testing.',
     href: 'https://github.com/TheJambo/awesome-testing#ai--llm-testing',
   },
   {
     id: 'awesome-claude',
     tone: 'claude',
-    badge: 'AWESOME · SKILLS',
+    badge: 'AWESOME · CLAUDE',
     title: 'Awesome Claude',
-    detail: 'Listed for official surfaceloom-author & verify skills.',
+    detail: 'Listed for official surfaceloom-author & surfaceloom-verify skills.',
     href: 'https://github.com/JSONbored/awesome-claude/blob/main/content/skills/surfaceloom.mdx',
   },
   {
@@ -45,7 +53,7 @@ const listings = [
     tone: 'mcp',
     badge: 'OFFICIAL · ACTIVE',
     title: 'Official MCP Registry',
-    detail: 'Indexed as io.github.LeonEvo1103/surfaceloom.',
+    detail: 'Published as io.github.LeonEvo1103/surfaceloom over stdio.',
     href: 'https://registry.modelcontextprotocol.io/?q=surfaceloom',
   },
   {
@@ -53,7 +61,7 @@ const listings = [
     tone: 'glama',
     badge: 'VERIFIED · RATED B',
     title: 'Glama MCP Directory',
-    detail: 'Claimed MCP server with automated quality score.',
+    detail: 'Maintainer-claimed MCP server with automated quality score.',
     href: 'https://glama.ai/mcp/servers/LeonEvo1103/surfaceloom',
   },
 ];
@@ -65,14 +73,14 @@ const listings = [
       <div class="hero-copy">
         <div class="hero-kicker-row">
           <p class="loom-eyebrow"><span class="loom-dot" aria-hidden="true"></span> OPEN-SOURCE / AI AGENT TESTING</p>
-          <a class="awesome-hero-pill" href="https://github.com/ai-boost/awesome-harness-engineering#verification--ci-integration">
+          <a class="awesome-hero-pill" href="https://github.com/sickn33/agentic-awesome-skills/blob/main/skills/surfaceloom-verify/SKILL.md">
             <span class="awesome-emblem" aria-hidden="true">
               <svg viewBox="0 0 24 10" fill="none">
                 <path d="M1 2h9v2.2L8.7 8H3.1L1.8 4.2H1V2Zm13 0h9v2.2h-.8L20.9 8h-5.6L14 4.2V2Zm-4 1.2h4v1.5h-4V3.2Z" fill="currentColor" />
               </svg>
             </span>
             <span class="awesome-pill-tag">AWESOME</span>
-            <span class="awesome-pill-text">Awesome Harness Engineering</span>
+            <span class="awesome-pill-text">Agentic Awesome Skills</span>
             <span class="awesome-pill-arrow" aria-hidden="true">↗</span>
           </a>
         </div>
@@ -98,7 +106,7 @@ const listings = [
         <a v-for="item in listings" :key="item.id" class="ecosystem-card" :class="`is-${item.tone}`" :href="item.href">
           <div class="ecosystem-card-top">
             <span class="ecosystem-icon" aria-hidden="true">
-              <svg v-if="item.tone === 'harness' || item.tone === 'awesome' || item.tone === 'claude'" viewBox="0 0 24 10" fill="none">
+              <svg v-if="item.tone === 'agentic' || item.tone === 'harness' || item.tone === 'awesome' || item.tone === 'claude'" viewBox="0 0 24 10" fill="none">
                 <path d="M1 2h9v2.2L8.7 8H3.1L1.8 4.2H1V2Zm13 0h9v2.2h-.8L20.9 8h-5.6L14 4.2V2Zm-4 1.2h4v1.5h-4V3.2Z" fill="currentColor" />
               </svg>
               <svg v-else-if="item.tone === 'mcp'" viewBox="0 0 16 16" fill="none">
