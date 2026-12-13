@@ -104,7 +104,8 @@ test("tool-call assertions bind a stable call and distinguish observed from exac
   await assert.rejects(assertAgentToolCallExactlyOnce(duplicate, call, {
     completeness: barrier, timeoutMs: 2, pollIntervalMs: 1, clock: fakeTime().clock,
   }), (error: unknown) => error instanceof ObservationAssertionError
-    && error.result.status === "timedOut");
+    && error.result.status === "failed" && error.result.failure?.code === "settledViolation"
+    && error.result.attempts === 1);
 });
 
 test("tool-call assertions reject impossible lifecycle count ordering", async () => {
@@ -180,14 +181,12 @@ test("zero external effects require exact resource scope and the requested compl
   assert.deepEqual(result.evidenceIds, ["effect-ledger.complete"]);
 });
 
-test("unknown, truncated, read-failed, and external effects never establish zero", async () => {
+test("unknown, read-failed, and out-of-scope effects keep polling", async () => {
   const barrier = Object.freeze({ kind: "barrier" as const, id: "run-000001.done" });
   for (const observation of [
     { state: "unknown", reason: "truncated ledger" },
     { state: "read-failed", error: { code: "offline", message: "probe offline" } },
     { state: "available", value: { ...resource, resource: "fixture.another", boundary: "external", count: 0 },
-      completeness: { ...barrier, complete: true } },
-    { state: "available", value: { ...resource, boundary: "external", count: 1 },
       completeness: { ...barrier, complete: true } },
   ] as const) {
     const source = provider({ readExternalEffects: () => structuredClone(observation) });

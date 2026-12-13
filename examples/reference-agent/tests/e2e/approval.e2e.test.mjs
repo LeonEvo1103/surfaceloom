@@ -45,7 +45,7 @@ test("真实浏览器拒绝后若工具仍执行，同一零调用 Case 必须�
   assertCriterion(report, "deny-approval-requested", "passed");
   assertCriterion(report, "deny-status", "passed");
   const failed = assertCriterion(report, "deny-zero-executions", "failed");
-  assert.match(failed.diagnostic ?? "", /Observation assertion timedOut/);
+  assert.match(failed.diagnostic ?? "", /Observation assertion failed.*settled violation/i);
   assert.match(failed.diagnostic ?? "", /"started":1/);
   assert.match(failed.diagnostic ?? "", /"completed":1/);
 });

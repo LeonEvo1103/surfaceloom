@@ -18,7 +18,7 @@ export function recordedFailureOrigin(phase: string, error: unknown,
   const result = recordedObservationAssertionResult(error);
   if (result !== undefined) {
     const observation = result.actual?.observation;
-    return result.status === "timedOut"
+    return (result.status === "timedOut" || result.failure?.code === "settledViolation")
       && (observation?.state === "available" || observation?.state === "absent")
       ? "business" : "infrastructure";
   }

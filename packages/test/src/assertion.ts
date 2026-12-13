@@ -2,7 +2,7 @@ import type { TraceValue } from "@surfaceloom/core";
 import { assertIdentifier } from "./definition.js";
 import { attachErrorDiagnostic, attachErrorExpectation, errorSummary } from "./errors.js";
 import { AssertionTimer } from "./assertion-clock.js";
-import { matchesExpectation, snapshotExpectation } from "./assertion-expectation.js";
+import { evaluateExpectation, snapshotExpectation } from "./assertion-expectation.js";
 import type { AssertionFailure, ObservationAssertionOptions, ObservationAssertionResult } from "./assertion-contracts.js";
 import type { ObservationAttempt, ObservationReader, ObservationSnapshot } from "./observation.js";
 import { evidenceIds, snapshotObservation } from "./observation-values.js";
@@ -17,8 +17,13 @@ const observationAssertionResult = Symbol.for("@surfaceloom/test/observation-ass
  * Awaited readers/sleepers are not forcibly cancelled: a hung reader remains pending,
  * and a late completion can exceed timeoutMs in elapsed time (SL-P1-050 owns isolation).
  */
-export async function waitForObservation<T extends TraceValue>(reader: ObservationReader<T>,
+export function waitForObservation<T extends TraceValue>(reader: ObservationReader<T>,
   options: ObservationAssertionOptions<T>): Promise<ObservationAssertionResult<T>> {
+  return pollObservation(reader, options);
+}
+
+async function pollObservation<T extends TraceValue>(reader: ObservationReader<T>,
+  options: ObservationAssertionOptions<T>, inScope?: (value: T) => boolean): Promise<ObservationAssertionResult<T>> {
   if (typeof reader !== "function") throw new Error("Assertions require an observation reader, not a snapshot or promise.");
   const expectation = snapshotExpectation(options.expectation);
   const expected: TraceValue = expectation.kind === "absent" ? "absent" : expectation.expected;
@@ -89,10 +94,11 @@ export async function waitForObservation<T extends TraceValue>(reader: Observati
       if (invalidRead && observation.state === "read-failed") return finish("failed", observation.error);
       if (finishedAtMs > timer.deadlineMs) return timedOut();
       phase = "matcherFailed";
-      const matched = matchesExpectation(expectation, observation, finishedAtMs);
+      const outcome = evaluateExpectation(expectation, observation, finishedAtMs, inScope);
       phase = "clockFailed";
       if (timer.read() > timer.deadlineMs) return timedOut();
-      if (matched) return finish("passed");
+      if (outcome === "matched") return finish("passed");
+      if (outcome !== "pending") return finish("failed", outcome);
       if (timer.currentMs >= timer.deadlineMs) return timedOut();
       phase = "sleepFailed";
       await timer.pause();
@@ -160,9 +166,15 @@ export function recordedObservationAssertionResult(error: unknown):
 }
 
 /** Await inside context.criterion() to let the existing execution kernel record failure. */
-export async function assertObservation<T extends TraceValue>(reader: ObservationReader<T>,
+export function assertObservation<T extends TraceValue>(reader: ObservationReader<T>,
   options: ObservationAssertionOptions<T>): Promise<ObservationAssertionResult<T>> {
-  const result = await waitForObservation(reader, options);
+  return assertScopedObservation(reader, options);
+}
+
+/** A barrier can only settle a count for the requested call or resource. */
+export async function assertScopedObservation<T extends TraceValue>(reader: ObservationReader<T>,
+  options: ObservationAssertionOptions<T>, inScope?: (value: T) => boolean): Promise<ObservationAssertionResult<T>> {
+  const result = await pollObservation(reader, options, inScope);
   if (result.status !== "passed") throw new ObservationAssertionError(result);
   return result;
 }

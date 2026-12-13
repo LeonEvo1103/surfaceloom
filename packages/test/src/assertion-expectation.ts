@@ -1,5 +1,5 @@
 import type { TraceValue } from "@surfaceloom/core";
-import type { CompletenessRequirement, ObservationExpectation } from "./assertion-contracts.js";
+import type { AssertionFailure, CompletenessRequirement, ObservationExpectation } from "./assertion-contracts.js";
 import type { ObservationSnapshot } from "./observation.js";
 import { assertIdentifier } from "./definition.js";
 import { interval, snapshotValue } from "./observation-values.js";
@@ -16,10 +16,24 @@ export function snapshotExpectation<T extends TraceValue>(input: ObservationExpe
     : Object.freeze({ kind, expected, matches, completeness: completeness! });
 }
 
-export function matchesExpectation<T extends TraceValue>(expectation: ObservationExpectation<T>,
-  observation: ObservationSnapshot<T>, observedAtMs: number): boolean {
-  if (observation.state === "unknown" || observation.state === "read-failed") return false;
-  if (expectation.kind !== "value" && !hasCompleteness(observation, expectation.completeness, observedAtMs)) return false;
+export function evaluateExpectation<T extends TraceValue>(expectation: ObservationExpectation<T>,
+  observation: ObservationSnapshot<T>, observedAtMs: number,
+  inScope?: (value: T) => boolean): "matched" | "pending" | AssertionFailure {
+  if (expectation.kind !== "value" && !hasCompleteness(observation, expectation.completeness, observedAtMs)) {
+    return "pending";
+  }
+  if (observation.state === "available" && inScope && !inScope(observation.value)) return "pending";
+  if (matchesExpectation(expectation, observation)) return "matched";
+  if (observation.state === "available" && expectation.kind !== "value"
+      && expectation.completeness.kind === "barrier") {
+    return Object.freeze({ code: "settledViolation",
+      message: `Settled violation: the value at barrier '${expectation.completeness.id}' failed the assertion.` });
+  }
+  return "pending";
+}
+
+function matchesExpectation<T extends TraceValue>(expectation: ObservationExpectation<T>,
+  observation: ObservationSnapshot<T>): boolean {
   if (expectation.kind === "absent") return observation.state === "absent";
   if (observation.state !== "available") return false;
   const result: unknown = expectation.matches(observation.value);

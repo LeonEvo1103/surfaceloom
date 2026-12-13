@@ -6,6 +6,7 @@ import { jsonSnapshot } from "./json-data.js";
 
 export type EvidenceCompletenessReason =
   | "producerDeclaredIncomplete"
+  | "contentTruncated"
   | "journalUnsealed"
   | "journalSequenceIncomplete";
 
@@ -71,8 +72,15 @@ export function normalizeEvidenceContent(input: unknown, maxBytes: number): Norm
   if (normalizedSizeBytes > maxBytes) {
     throw new Error("Normalized evidence content exceeds its byte budget.");
   }
+  if (hasTruncationMarker(content)) reasons.push("contentTruncated");
   return Object.freeze({ content, forcedIncompleteReasons: Object.freeze(reasons),
     rawSizeBytes, normalizedSizeBytes });
+}
+
+// Core may already have truncated the trace before Reporter applies its own depth limit.
+function hasTruncationMarker(value: unknown): boolean {
+  if (value === "[TRUNCATED]") return true;
+  return value !== null && typeof value === "object" && Object.values(value).some(hasTruncationMarker);
 }
 
 export function normalizeCompleteness(
@@ -86,8 +94,8 @@ export function normalizeCompleteness(
       throw new Error("Incomplete evidence must include a reason.");
     }
     for (const reason of input.reasons) {
-      if (reason !== "producerDeclaredIncomplete" && reason !== "journalUnsealed"
-          && reason !== "journalSequenceIncomplete") {
+      if (reason !== "producerDeclaredIncomplete" && reason !== "contentTruncated"
+          && reason !== "journalUnsealed" && reason !== "journalSequenceIncomplete") {
         throw new Error("Unknown evidence completeness reason.");
       }
       reasons.add(reason);
