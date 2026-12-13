@@ -20,7 +20,7 @@ npm install -D @surfaceloom/core @surfaceloom/test @surfaceloom/browser-playwrig
 
 (Add `@surfaceloom/native`, `@surfaceloom/service`, or `@surfaceloom/llm-judge` as needed; native desktop host binaries `surfaceloom-macos-host` and `SurfaceLoom.WindowsHost` currently build from a repository clone.)
 
-Using Claude Code, Cursor, Codex, or Antigravity? Install the repository's type-checked authoring and MCP verification skills (`surfaceloom-author` and `surfaceloom-verify`):
+Using Claude Code, Cursor, Codex, or Antigravity? Install the repository's adapter, authoring, and MCP verification skills (`surfaceloom-adapter`, `surfaceloom-author`, and `surfaceloom-verify`):
 
 ```bash
 npx skills add LeonEvo1103/surfaceloom
@@ -112,9 +112,15 @@ export class MyAgentProvider implements AgentObservationProvider {
 
 `readRunState` reads the live DOM (`browser.readText`, included in the effects below), `readToolCall` reads the closed backend ledger, and `readExternalEffects` reads the independent SMTP outbox probe. These provide three independent sources for the denial criteria.
 
-### Why `completeness` matters for zero-execution proofs
+### Late approvals and exact counts
 
-Proving that a tool ran once is an existential check; proving that a denied tool ran **zero times** requires knowing that your background queue or worker has actually drained. SurfaceLoom rejects `negative-value` assertions (`toHaveNoExternalEffect` or `started === 0`) unless the provider returns `completeness: { kind: "barrier", id, complete: true }` matching your assertion barrier. Never synthesize `complete: true` from a fixed `sleep()`.
+When using a checkout with `toHaveExternalEffectCount`, you can omit `approvalCallId` at binding time. Match the pending request to the run and source message before replying, then call `await expectAgent(run).toHaveRequestedApproval({ approvalCallId: pending.callId })`. This affects only that assertion.
+
+Pair an allow control with a denial using the same independent receiver. Call `await expectAgent(run.resource("smtp.outbox")).toHaveExternalEffectCount(expectedCount, { barrier })` with 1 for allow and 0 for deny. A settled, in-scope mismatch fails immediately with `settledViolation`.
+
+### Why `completeness` matters for exact counts
+
+Both **exactly once** and **zero times** require proof that the background queue has drained and all writers have finished. SurfaceLoom rejects `negative-value` assertions (`toHaveNoExternalEffect` or `started === 0`) unless the provider returns `completeness: { kind: "barrier", id, complete: true }` matching your assertion barrier. Never synthesize `complete: true` from a fixed `sleep()`.
 
 ## 2. Declare a `CaseSpec` and `defineCaseV3` Case
 

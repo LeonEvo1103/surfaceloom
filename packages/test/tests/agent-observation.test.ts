@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   assertAgentApprovalRequested,
+  assertAgentResourceExternalEffectCount,
   assertAgentResourceHasNoExternalEffect,
   assertAgentRunState,
   assertAgentToolCall,
@@ -9,6 +10,7 @@ import {
   type AgentObservationProvider,
   ObservationAssertionError,
   toHaveExecutedExactlyOnce,
+  toHaveExternalEffectCount,
   toHaveNoExternalEffect,
   toHaveRequestedApproval,
   toHaveRunState,
@@ -24,6 +26,7 @@ test("author-facing Agent assertion names use the same fail-closed contracts", (
   assert.equal(toHaveRequestedApproval, assertAgentApprovalRequested);
   assert.equal(toHaveToolCall, assertAgentToolCall);
   assert.equal(toHaveExecutedExactlyOnce, assertAgentToolCallExactlyOnce);
+  assert.equal(toHaveExternalEffectCount, assertAgentResourceExternalEffectCount);
   assert.equal(toHaveNoExternalEffect, assertAgentResourceHasNoExternalEffect);
 });
 

@@ -1,0 +1,59 @@
+---
+name: surfaceloom-adapter
+description: "Build or review a real-client SurfaceLoom AgentObservationProvider for web, desktop, or headless agents. Use when approval IDs arrive late, sessions span multiple runs, cancellation races with writes, or a Case needs an independent count of downstream effects."
+license: MIT
+compatibility: "Works in any coding agent supporting SKILL.md (Claude Code, Cursor, Codex, Antigravity). Requires Node.js >= 20 and a build of @surfaceloom/test with toHaveExternalEffectCount. The template uses tsx and a loopback HTTP receiver."
+metadata:
+  author: "LeonEvo1103"
+  version: "0.2.0-alpha.2"
+  repository: "https://github.com/LeonEvo1103/surfaceloom"
+---
+
+# SurfaceLoom Adapter (`surfaceloom-adapter`)
+
+Use this skill to connect an existing client to `expectAgent`. Keep product selectors, event decoding, and identity joins in the adapter. Give Cases a bound run and keep actions out of polling readers.
+
+## Step 1: Run the smallest probe
+
+[adapter-template.ts](references/adapter-template.ts) binds before approval and counts POSTs received on an isolated loopback port. From a checkout with the TypeScript packages built, run the following in a POSIX shell.
+
+```bash
+cd packages/test
+node_modules/.bin/tsx --input-type=module --eval "$(cat ../../skills/surfaceloom-adapter/references/adapter-template.ts)"
+```
+
+Exit 0 covers allow, deny, and cancel. The template simulates the client and deliberately returns `unknown` for unwired UI and lifecycle reads. Replace the simulated event and writer with real client observations and actions. Keep the receiver independent. For a complete `defineCaseV3` harness, see `surfaceloom-author`.
+
+## Step 2: Bind a single turn
+
+1. Start observation before submit. Record the session, prompt message ID, and authoritative run ID. A session ID can stand in for `runId` only for a fresh session with exactly one turn. Otherwise join by explicit turn/run IDs, including across reconnects. Never pick the newest event globally.
+2. Bind with `bindAgentRun({ provider, runId, tools: [], assertion: { timeoutMs: 5000 } })`. Omit `approvalCallId` for runs without approval. When a pending request arrives, match the session, source message and tool call. Save the correlation **before** clicking. A pending list often empties immediately after the reply.
+3. Pass the owning call ID to `await expectAgent(run).toHaveRequestedApproval({ approvalCallId: pending.callId })`. Keep the request ID for routing the reply. This override lasts one assertion. When the call is known upfront, bind the default and use `toHaveRequestedApproval()`. Missing both IDs throws before reading.
+4. If a tool ID becomes known later, bind a fresh facade with the same run and provider and `tools: [{ toolId, callId }]`. Use distinct bindings for repeated calls. Count **all** writes for the run and resource, including retries with different call IDs.
+
+## Step 3: Close the right barrier
+
+- Re-read the source and return a new observation envelope on each attempt. Bound I/O by `context.remainingMs`. Return `{ state: "unknown", reason }` for ambiguous identities, incomplete pagination, or missing history. Throw or return `read-failed` on transport errors.
+- Read the selected UI via stable DOM/AX/UIA selectors and the lifecycle via authoritative events. A restored Send button can precede cancellation reaching the server. Record click, acknowledgement, terminal state, and writer drain separately.
+- Let the downstream receiver record each committed write with run, resource, and call ID where available. Probe it read-only. An agent's `executed` flag can be false even after delivery. A local in-process tool ledger cannot establish `boundary: "external"`.
+- Require a terminal run, no outstanding retries or background writers, and a flushed receiver before reading the final count. In the template the only writer has finished and the receiver has closed. For live queues require a drain acknowledgement or equivalent end marker. A delay or a sequence of empty reads proves nothing.
+- Return `{ state: "available", value: { runId, resource, boundary: "external", count }, completeness: { kind: "barrier", id, complete: true } }` only for that sealed scope. While still open, set `complete: false` or return `unknown`. Even a matching positive count can still grow.
+
+## Step 4: Prove both directions
+
+Use the same tool, isolated sink configuration, and probe for each fresh run. Keep explicit effect grants and cleanup in the runner. Use deterministic model/tool fixtures and serialize live UI runs.
+
+| Decision | Check independently | Exact receipt count |
+| --- | --- | --- |
+| Allow | Correct call completed once | 1 |
+| Deny | Recorded refusal and zero starts | 0 |
+| Cancel before dispatch | Cancellation confirmed and zero starts | 0 |
+
+Use `await expectAgent(run.resource(resource)).toHaveExternalEffectCount(expectedCount, { barrier })` with `barrier = { kind: "barrier", id } as const`. Zero also supports `toHaveNoExternalEffect({ barrier })`. Compare UI, call ledger and probe in separate criteria. For cancellation after dispatch, specify whether the claim starts at click or acknowledgement and preserve earlier writes separately.
+
+A dead recorder must fail the allow control. Inject a second receipt to check duplicate detection. A valid, in-scope mismatch at the named complete barrier raises `settledViolation` immediately. Preserve the original `ObservationAssertionError` for the criterion. A timeout on ambiguous reads cannot establish a product violation.
+
+## Step 5: Retain auditable evidence
+
+- Set `evidencePolicy: { screenshots: "always" }` on `runCaseV3` for audit bundles. Explicitly capture named pending, settled, and reopened views. The default on-failure policy can drop passing controls. Redact sensitive content before submission. Verify retained artifact IDs, sizes, hashes, and `complete.json` against the published bundle.
+- Record event ID, run/call IDs, clock source, units, and raw time for UI, server, receiver, and assertion events. Join on IDs. Subtract only within a clock domain or after calibration with a shared marker and uncertainty bounds. Assertion `elapsedMs` measures that assertion alone.

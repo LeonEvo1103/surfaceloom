@@ -21,7 +21,7 @@
   "interface": {
     "displayName": "SurfaceLoom",
     "shortDescription": "Deterministic three-way verification skills for AI agents",
-    "longDescription": "Teaches coding agents how to wire AgentObservationProvider, completion barriers, independent resource probes, and runCaseV3 (surfaceloom-author), and how to run registered Cases over stdio/HTTP MCP and triage failure-first ai-review.md reports (surfaceloom-verify).",
+    "longDescription": "Connect real clients to independent probes and completion barriers (surfaceloom-adapter), write runCaseV3 tests (surfaceloom-author), and run registered Cases over MCP and triage reports (surfaceloom-verify).",
     "developerName": "LeonEvo1103",
     "category": "Testing & Verification",
     "capabilities": [

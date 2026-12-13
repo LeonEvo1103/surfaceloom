@@ -1,7 +1,7 @@
 import type { AssertionClock, CompletenessRequirement, ObservationAssertionResult } from "./assertion-contracts.js";
 import {
   assertAgentApprovalRequested,
-  assertAgentResourceHasNoExternalEffect,
+  assertAgentResourceExternalEffectCount,
   assertAgentRunState,
   assertAgentToolCall,
   assertAgentToolCallExactlyOnce,
@@ -29,6 +29,11 @@ export interface AgentAuthorAssertionOptions {
   readonly evidenceIds?: readonly string[];
 }
 
+export interface AgentAuthorApprovalOptions extends AgentAuthorAssertionOptions {
+  /** Overrides the bound default for this assertion only. */
+  readonly approvalCallId?: string;
+}
+
 export interface AgentAuthorCompletionOptions extends AgentAuthorAssertionOptions {
   readonly barrier: Extract<CompletenessRequirement, { readonly kind: "barrier" }>;
 }
@@ -43,8 +48,8 @@ export interface AgentToolBinding {
 export interface AgentRunBinding {
   readonly provider: AgentObservationProvider;
   readonly runId: string;
-  /** Exact call identity which owns this run's approval request. */
-  readonly approvalCallId: string;
+  /** Default approval call, if already known at binding time. */
+  readonly approvalCallId?: string;
   readonly tools: readonly AgentToolBinding[];
   readonly assertion: AgentAssertionDefaults;
 }
@@ -72,7 +77,7 @@ export interface AgentResource {
 export interface AgentRunExpectation {
   toHaveRunState(expectedState: string, options?: AgentAuthorAssertionOptions):
     Promise<ObservationAssertionResult<AgentRunStateObservation>>;
-  toHaveRequestedApproval(options?: AgentAuthorAssertionOptions):
+  toHaveRequestedApproval(options?: AgentAuthorApprovalOptions):
     Promise<ObservationAssertionResult<AgentApprovalObservation>>;
 }
 
@@ -85,7 +90,10 @@ export interface AgentToolExpectation {
 }
 
 export interface AgentResourceExpectation {
-  /** Valid only for a provider observation declaring boundary: "external". */
+  /** Exact counts require a completed external resource barrier, including positive counts. */
+  toHaveExternalEffectCount(expectedCount: number, options: AgentAuthorCompletionOptions):
+    Promise<ObservationAssertionResult<AgentExternalEffectObservation>>;
+  /** Equivalent to toHaveExternalEffectCount(0, options). */
   toHaveNoExternalEffect(options: AgentAuthorCompletionOptions):
     Promise<ObservationAssertionResult<AgentExternalEffectObservation>>;
 }
@@ -93,7 +101,7 @@ export interface AgentResourceExpectation {
 interface BoundRun {
   readonly provider: AgentObservationProvider;
   readonly runId: string;
-  readonly approvalCallId: string;
+  readonly approvalCallId: string | undefined;
   readonly tools: ReadonlyMap<string, string>;
   readonly assertion: AgentAssertionDefaults;
 }
@@ -105,7 +113,8 @@ const resources = new WeakMap<AgentResource, BoundRun>();
 /** Product adapters bind authoritative identities; Case authors receive only this facade. */
 export function bindAgentRun(input: AgentRunBinding): AgentRun {
   const runId = identifier(input.runId);
-  const approvalCallId = identifier(input.approvalCallId);
+  const { approvalCallId } = input;
+  if (approvalCallId !== undefined) assertIdentifier(approvalCallId);
   assertProvider(input.provider);
   const mappedTools = new Map<string, string>();
   const mappedCalls = new Set<string>();
@@ -147,9 +156,13 @@ function runExpectation(bound: BoundRun): AgentRunExpectation {
   return Object.freeze({
     toHaveRunState: (state: string, options?: AgentAuthorAssertionOptions) =>
       assertAgentRunState(bound.provider, { runId: bound.runId }, state, merged(bound, options)),
-    toHaveRequestedApproval: (options?: AgentAuthorAssertionOptions) =>
-      assertAgentApprovalRequested(bound.provider,
-        { runId: bound.runId, callId: bound.approvalCallId }, merged(bound, options)),
+    toHaveRequestedApproval: ({ approvalCallId = bound.approvalCallId, ...options }: AgentAuthorApprovalOptions = {}) => {
+      if (approvalCallId === undefined) {
+        throw new Error("Supply approvalCallId to bindAgentRun() or toHaveRequestedApproval().");
+      }
+      return assertAgentApprovalRequested(bound.provider,
+        { runId: bound.runId, callId: approvalCallId }, merged(bound, options));
+    },
   });
 }
 
@@ -166,11 +179,13 @@ function toolExpectation(bound: BoundRun, tool: AgentTool): AgentToolExpectation
 }
 
 function resourceExpectation(bound: BoundRun, resource: AgentResource): AgentResourceExpectation {
+  const scope = { runId: resource.runId, resource: resource.resource };
+  const toHaveExternalEffectCount = (expectedCount: number, { barrier, ...options }: AgentAuthorCompletionOptions) =>
+    assertAgentResourceExternalEffectCount(bound.provider, scope, expectedCount,
+      { ...merged(bound, options), completeness: barrier });
   return Object.freeze({
-    toHaveNoExternalEffect: ({ barrier, ...options }: AgentAuthorCompletionOptions) =>
-      assertAgentResourceHasNoExternalEffect(bound.provider,
-        { runId: resource.runId, resource: resource.resource },
-        { ...merged(bound, options), completeness: barrier }),
+    toHaveExternalEffectCount,
+    toHaveNoExternalEffect: (options: AgentAuthorCompletionOptions) => toHaveExternalEffectCount(0, options),
   });
 }
 

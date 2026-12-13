@@ -161,3 +161,60 @@ test("binding rejects ambiguous tools and expectAgent rejects fabricated author 
   assert.throws(() => expectAgent({ runId, tool: run.tool, resource: run.resource } as never),
     /requires an author facade/u);
 });
+
+test("approval is optional until asserted and a late call id is scoped to one assertion", async () => {
+  const calls: string[] = [];
+  const source = provider({
+    readRunState: (scope) => ({ state: "available", value: { ...scope, state: "running" } }),
+    readApproval: (scope, { attempt }) => {
+      calls.push(scope.callId);
+      const value = { ...scope, requested: true };
+      if (attempt === 1) value.runId = "another-run";
+      if (attempt === 2) value.callId = "another-call";
+      return { state: "available", value };
+    },
+  });
+  const input = { provider: source, runId, tools: [], assertion: {
+    timeoutMs: 5, pollIntervalMs: 1, clock: fakeTime(),
+  } };
+  const run = expectAgent(bindAgentRun(input));
+  await run.toHaveRunState("running");
+  assert.throws(() => run.toHaveRequestedApproval(), /approvalCallId/u);
+  assert.throws(() => bindAgentRun({ ...input, approvalCallId: "" }), /stable machine id/u);
+  assert.throws(() => run.toHaveRequestedApproval({ approvalCallId: "*" }), /stable machine id/u);
+  assert.deepEqual(calls, []);
+
+  const result = await run.toHaveRequestedApproval({ approvalCallId: callId, criterionId: "pending" });
+  assert.equal(result.attempts, 3);
+  assert.equal(result.criterionId, "pending");
+  assert.throws(() => run.toHaveRequestedApproval(), /approvalCallId/u);
+
+  const bound = expectAgent(bindAgentRun({ ...input, approvalCallId: "initial" }));
+  assert.throws(() => bound.toHaveRequestedApproval({ approvalCallId: null as never }), /stable machine id/u);
+  await bound.toHaveRequestedApproval({ approvalCallId: "later" });
+  await bound.toHaveRequestedApproval();
+  assert.deepEqual(calls, [callId, callId, callId, "later", "later", "later", "initial", "initial", "initial"]);
+});
+
+test("settled exact counts fail fast for missing, duplicate and denied writes", async () => {
+  for (const [expected, actual] of [[1, 0], [1, 2], [0, 1]] as const) {
+    const clock = fakeTime();
+    const run = bindAgentRun({ runId, tools: [], assertion: { timeoutMs: 10, clock },
+      provider: provider({
+        readExternalEffects: (scope) => ({ state: "available",
+          value: { ...scope, boundary: "external", count: actual },
+          completeness: { ...barrier, complete: true }, evidenceIds: ["ledger"] }),
+      }) });
+    await assert.rejects(expectAgent(run.resource("inbox")).toHaveExternalEffectCount(expected,
+      { barrier, criterionId: "writes", evidenceIds: ["receipt"] }), (error: unknown) => {
+      assert.ok(error instanceof ObservationAssertionError);
+      assert.equal(error.result.failure?.code, "settledViolation");
+      assert.equal(error.result.attempts, 1);
+      assert.equal(error.result.criterionId, "writes");
+      assert.deepEqual(error.result.evidenceIds, ["receipt", "ledger"]);
+      assert.deepEqual(error.result.expected, { runId, resource: "inbox", boundary: "external", count: expected });
+      return true;
+    });
+    assert.equal(clock.now(), 0);
+  }
+});
