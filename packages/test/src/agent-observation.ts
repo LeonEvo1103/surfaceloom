@@ -1,7 +1,7 @@
 import type {
   AssertionClock, CompletenessRequirement, ObservationAssertionResult,
 } from "./assertion-contracts.js";
-import { assertObservation } from "./assertion.js";
+import { assertObservation, assertScopedObservation } from "./assertion.js";
 import { assertIdentifier } from "./definition.js";
 import type { Observation, ObservationReadContext } from "./observation.js";
 
@@ -109,13 +109,12 @@ export function assertAgentToolCallExactlyOnce(provider: AgentObservationProvide
   const checked = callScope(scope);
   const { completeness: inputCompleteness, ...assertionOptions } = options;
   const completeness = completionBarrier(inputCompleteness);
-  return assertObservation((context) => provider.readToolCall(checked, context), {
+  return assertScopedObservation((context) => provider.readToolCall(checked, context), {
     ...assertionOptions,
     expectation: { kind: "negative-value", completeness,
       expected: { ...checked, requested: 1, started: 1, completed: 1 },
-      matches: (value) => sameCall(value, checked) && validCounts(value)
-        && value.requested === 1 && value.started === 1 && value.completed === 1 },
-  });
+      matches: (value) => value.requested === 1 && value.started === 1 && value.completed === 1 },
+  }, (value) => sameCall(value, checked) && validCounts(value));
 }
 
 /**
@@ -129,13 +128,13 @@ export function assertAgentResourceHasNoExternalEffect(provider: AgentObservatio
   const checked = resourceScope(scope);
   const { completeness: inputCompleteness, ...assertionOptions } = options;
   const completeness = completionBarrier(inputCompleteness);
-  return assertObservation((context) => provider.readExternalEffects(checked, context), {
+  return assertScopedObservation((context) => provider.readExternalEffects(checked, context), {
     ...assertionOptions,
     expectation: { kind: "negative-value",
       expected: { ...checked, boundary: "external", count: 0 }, completeness,
-      matches: (value) => value.runId === checked.runId && value.resource === checked.resource
-        && value.boundary === "external" && nonnegativeCount(value.count) && value.count === 0 },
-  });
+      matches: (value) => value.count === 0 },
+  }, (value) => value.runId === checked.runId && value.resource === checked.resource
+    && value.boundary === "external" && nonnegativeCount(value.count));
 }
 
 function runScope(scope: AgentRunScope): AgentRunScope {

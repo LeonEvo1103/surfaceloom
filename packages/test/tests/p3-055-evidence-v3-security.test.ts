@@ -152,6 +152,7 @@ test("materialized evidence never persists credential or absolute-path plaintext
   const input = submission(scope, "redacted", "artifact-redacted");
   input.content = { kind: "trace", schemaVersion: "trace/v1", trace: {
     apiToken: syntheticProviderSecret,
+    message: "Marker example: [TRUNCATED] in text",
     location: "/Users/synthetic/private/file.txt",
   } };
   const collector = new EvidenceSubmissionCollector(scope);
@@ -161,6 +162,35 @@ test("materialized evidence never persists credential or absolute-path plaintext
   assert.ok(!persisted.includes(syntheticProviderSecret));
   assert.doesNotMatch(persisted, /\/Users\/synthetic/);
   assert.match(persisted, /REDACTED|USER_HOME/);
+  assert.deepEqual(JSON.parse(persisted).completeness, { state: "complete" });
+});
+
+test("depth truncation marks both the persisted trace and its evidence graph incomplete", async (context) => {
+  const root = await mkdtemp(path.join(os.tmpdir(), "p3-055-truncated-"));
+  context.after(() => rm(root, { recursive: true, force: true }));
+  const scope = oneScope();
+  const collector = new EvidenceSubmissionCollector(scope);
+  const input = submission(scope, "deep", "artifact-deep");
+  let trace: unknown = { event: "nested" };
+  for (let i = 0; i < 9; i++) trace = [trace];
+  input.content = { kind: "trace", schemaVersion: "trace/v1", trace };
+  const item = collector.submit(input);
+  const snapshot = collector.seal({ capturedAt });
+  const materialized = await materializeEvidenceV3(snapshot, root);
+  const persisted = await readFile(materialized.artifacts[0]!.sourcePath!, "utf8");
+  assert.match(persisted, /\[TRUNCATED\]/);
+  assert.deepEqual(item.completeness, { state: "incomplete", reasons: ["contentTruncated"] });
+  assert.deepEqual(JSON.parse(persisted).completeness, item.completeness);
+  assert.deepEqual(snapshot.completeness, item.completeness);
+});
+
+test("upstream truncation retains independent journal completeness reasons", () => {
+  const scope = oneScope();
+  const input = submission(scope, "journal", "artifact-journal");
+  input.content = { kind: "nativeJournal", bounded: true,
+    entries: [{ ...entry(1), detail: { payload: "[TRUNCATED]" } }] };
+  const item = new EvidenceSubmissionCollector(scope).submit(input);
+  assert.deepEqual(item.completeness, { state: "incomplete", reasons: ["contentTruncated", "journalUnsealed"] });
 });
 
 test("bounded journals without a trustworthy seal and sequence stay incomplete", () => {

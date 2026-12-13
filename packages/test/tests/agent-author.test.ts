@@ -70,6 +70,31 @@ test("author facade binds semantic tools to exact call identities and reuses Age
   ]);
 });
 
+test("a settled external effect fails on the first read without sleeping", async () => {
+  const clock = fakeTime();
+  let reads = 0;
+  const run = bindAgentRun({ provider: provider({
+    readExternalEffects: (scope) => {
+      reads += 1;
+      return { state: "available", value: { ...scope, boundary: "external", count: 1 },
+        completeness: { ...barrier, complete: true }, evidenceIds: ["effects"] };
+    },
+  }), runId, approvalCallId: callId, tools: [], assertion: { timeoutMs: 10, pollIntervalMs: 1, clock } });
+
+  await assert.rejects(expectAgent(run.resource("notes.external")).toHaveNoExternalEffect({ barrier }),
+    (error: unknown) => {
+      assert.ok(error instanceof ObservationAssertionError);
+      assert.equal(error.result.status, "failed");
+      assert.equal(error.result.failure?.code, "settledViolation");
+      assert.match(error.message, /settled violation/i);
+      assert.ok(error.message.includes(barrier.id));
+      assert.deepEqual(error.result.evidenceIds, ["effects"]);
+      return true;
+    });
+  assert.equal(reads, 1);
+  assert.equal(clock.now(), 0);
+});
+
 test("facade cannot turn an incomplete exact-call or local effect observation into proof", async () => {
   const clock = fakeTime();
   const run = bindAgentRun({ provider: provider({

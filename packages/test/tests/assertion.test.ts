@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { assertObservation, ObservationAssertionError, waitForObservation } from "../src/assertion.js";
 import { executeCase } from "../src/execute.js";
+import { recordedFailureOrigin } from "../src/failure-origin.js";
 import type { Observation } from "../src/observation.js";
 import { spec, validReport } from "./support.js";
 
@@ -70,6 +71,24 @@ test("zero-count assertions cannot pass from incomplete available snapshots", as
     timeoutMs: 10, clock: time.clock,
   });
   assert.equal(passed.status, "passed");
+});
+
+test("a counterexample becomes a business failure only at the requested complete barrier", async () => {
+  const time = fakeTime();
+  const barrier = { kind: "barrier" as const, id: "run.done" };
+  const result = await waitForObservation(({ attempt }) => ({
+    state: "available", value: 1,
+    completeness: { ...barrier, id: attempt === 2 ? "other.done" : barrier.id, complete: attempt > 1 },
+  }), {
+    expectation: { kind: "negative-value", expected: 0, matches: (value) => value === 0,
+      completeness: barrier },
+    timeoutMs: 20, pollIntervalMs: 2, clock: time.clock,
+  });
+  assert.equal(result.status, "failed");
+  assert.equal(result.failure?.code, "settledViolation");
+  assert.equal(result.attempts, 3);
+  assert.deepEqual(time.sleeps, [2, 2]);
+  assert.equal(recordedFailureOrigin("criterion", new ObservationAssertionError(result), true), "business");
 });
 
 test("negative intervals require full coverage with no claims from the future", async () => {
