@@ -68,6 +68,7 @@ export type {
 } from "./agent-observation.js";
 export {
   assertAgentApprovalRequested,
+  assertAgentResourceExternalEffectCount,
   assertAgentResourceHasNoExternalEffect,
   assertAgentRunState,
   assertAgentToolCall,
@@ -78,10 +79,12 @@ export {
   assertAgentApprovalRequested as toHaveRequestedApproval,
   assertAgentToolCall as toHaveToolCall,
   assertAgentToolCallExactlyOnce as toHaveExecutedExactlyOnce,
+  assertAgentResourceExternalEffectCount as toHaveExternalEffectCount,
   assertAgentResourceHasNoExternalEffect as toHaveNoExternalEffect,
 } from "./agent-observation.js";
 export type {
   AgentAssertionDefaults,
+  AgentAuthorApprovalOptions,
   AgentAuthorAssertionOptions,
   AgentAuthorCompletionOptions,
   AgentResource,

@@ -12,7 +12,7 @@
       "name": "surfaceloom",
       "source": "./",
       "version": "0.2.0-alpha.2",
-      "description": "Author SurfaceLoom v3 agent verification Cases (surfaceloom-author) and trigger registered MCP verification runs (surfaceloom-verify).",
+      "description": "Build SurfaceLoom adapters (surfaceloom-adapter), author Cases (surfaceloom-author) and run MCP verification (surfaceloom-verify).",
       "license": "MIT"
     }
   ]

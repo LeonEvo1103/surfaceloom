@@ -84,6 +84,8 @@ test("release schemas under docs still run the TypeScript suite that parses them
 test("agent skills and plugin manifests run the TypeScript contract suite", () => {
   for (const file of [
     "server.json", "glama.json", "plugin.json", "mcp.json",
+    "skills/surfaceloom-adapter/SKILL.md",
+    "skills/surfaceloom-adapter/references/adapter-template.ts",
     "skills/surfaceloom-author/SKILL.md",
     "skills/surfaceloom-author/references/browser-approval-template.ts",
     "skills/surfaceloom-verify/SKILL.md",

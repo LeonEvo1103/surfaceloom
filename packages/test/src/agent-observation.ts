@@ -125,14 +125,24 @@ export function assertAgentToolCallExactlyOnce(provider: AgentObservationProvide
 export function assertAgentResourceHasNoExternalEffect(provider: AgentObservationProvider,
   scope: AgentResourceScope, options: NoExternalEffectAssertionOptions):
   Promise<ObservationAssertionResult<AgentExternalEffectObservation>> {
+  return assertAgentResourceExternalEffectCount(provider, scope, 0, options);
+}
+
+/** Every exact count includes an upper bound, so it needs the same proof as zero. */
+export function assertAgentResourceExternalEffectCount(provider: AgentObservationProvider,
+  scope: AgentResourceScope, expectedCount: number, options: AgentCompletionAssertionOptions):
+  Promise<ObservationAssertionResult<AgentExternalEffectObservation>> {
+  if (!nonnegativeCount(expectedCount)) {
+    throw new Error("Expected external effect count must be a nonnegative safe integer.");
+  }
   const checked = resourceScope(scope);
   const { completeness: inputCompleteness, ...assertionOptions } = options;
   const completeness = completionBarrier(inputCompleteness);
   return assertScopedObservation((context) => provider.readExternalEffects(checked, context), {
     ...assertionOptions,
     expectation: { kind: "negative-value",
-      expected: { ...checked, boundary: "external", count: 0 }, completeness,
-      matches: (value) => value.count === 0 },
+      expected: { ...checked, boundary: "external", count: expectedCount }, completeness,
+      matches: (value) => value.count === expectedCount },
   }, (value) => value.runId === checked.runId && value.resource === checked.resource
     && value.boundary === "external" && nonnegativeCount(value.count));
 }

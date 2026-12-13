@@ -12,7 +12,7 @@ import { parseStrictJson } from "../release/strict-json.mjs";
 const execFileAsync = promisify(execFile);
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const skillsRoot = path.join(repoRoot, "skills");
-const expectedSkills = ["surfaceloom-author", "surfaceloom-verify"];
+const expectedSkills = ["surfaceloom-adapter", "surfaceloom-author", "surfaceloom-verify"];
 const maxSkillFileLines = 250;
 
 async function readExpectedVersion() {
@@ -78,7 +78,7 @@ async function typecheckTemplateSource(sourceText) {
   const tscCli = path.join(repoRoot, "packages/test/node_modules/typescript/bin/tsc");
   const tempDir = await mkdtemp(path.join(tmpdir(), "surfaceloom-skill-tsc-"));
   try {
-    const templateFile = path.join(tempDir, "browser-approval-template.ts");
+    const templateFile = path.join(tempDir, "template.ts");
     const tsconfigFile = path.join(tempDir, "tsconfig.json");
     await writeFile(templateFile, sourceText, "utf8");
     const tsconfig = {
@@ -111,7 +111,7 @@ async function typecheckTemplateSource(sourceText) {
           ],
         },
       },
-      files: ["./browser-approval-template.ts"],
+      files: ["./template.ts"],
     };
     await writeFile(tsconfigFile, JSON.stringify(tsconfig, null, 2), "utf8");
     return await execFileAsync(process.execPath, [tscCli, "-p", tsconfigFile], {
@@ -209,13 +209,20 @@ test("cross-client plugin manifests are strict JSON aligned with repository vers
   });
 });
 
-test("surfaceloom-author browser-approval-template.ts typechecks against built @surfaceloom/* types", async () => {
-  const templatePath = path.join(
-    skillsRoot,
-    "surfaceloom-author/references/browser-approval-template.ts",
-  );
-  const source = await readFile(templatePath, "utf8");
-  await typecheckTemplateSource(source);
+for (const template of [
+  "surfaceloom-adapter/references/adapter-template.ts",
+  "surfaceloom-author/references/browser-approval-template.ts",
+]) {
+  test(`${template} typechecks against built @surfaceloom/* types`, async () => {
+    await typecheckTemplateSource(await readFile(path.join(skillsRoot, template), "utf8"));
+  });
+}
+
+test("adapter template runs the allow, deny and cancel controls through the package entry", async () => {
+  const cwd = path.join(repoRoot, "packages/test");
+  const cli = path.join(cwd, "node_modules/tsx/dist/cli.mjs");
+  const source = await readFile(path.join(skillsRoot, "surfaceloom-adapter/references/adapter-template.ts"), "utf8");
+  await execFileAsync(process.execPath, [cli, "--input-type=module", "--eval", source], { cwd, timeout: 30_000 });
 });
 
 test("template typecheck rejects drifted @surfaceloom/* API identifiers", async () => {

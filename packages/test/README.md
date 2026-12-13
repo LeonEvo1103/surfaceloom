@@ -119,6 +119,23 @@ await context.criterion("run-completed", () =>
 最后一次有效 observation、最后一次读取错误、deadline、criterion 与 evidence，并通过标准
 `context.criterion` 写入 Reporter 的结构化 diagnostic。
 
+### Agent 审批和外部计数
+
+沿用 `SL-P3-085` 和 `SL-P3-090` 的作用域与完整性契约。无审批或审批尚未出现时可省略
+`approvalCallId`。待批事件到达后，先核对所属运行，再传入发起审批的调用 ID。
+
+```ts
+const run = bindAgentRun({ provider, runId, tools: [], assertion: { timeoutMs: 5000 } });
+await expectAgent(run).toHaveRequestedApproval({ approvalCallId: pending.callId });
+const barrier = { kind: "barrier", id: runId + ".drained" } as const;
+await expectAgent(run.resource("delivery.inbox")).toHaveExternalEffectCount(1, { barrier });
+```
+
+单次传入的 ID 优先于绑定时的默认值，且不会修改默认值。两处都缺失时，审批断言在读取前抛错。
+精确计数接受非负安全整数，`toHaveNoExternalEffect({ barrier })` 等价于断言 0。
+只有同一 run、同一资源、`boundary: "external"` 且匹配的 barrier 已完成时才判定计数，
+不符立即返回 `settledViolation`。详见[适配器模板](../../skills/surfaceloom-adapter/SKILL.md)。
+
 ### 有界 observation 与诊断采集
 
 `waitForObservationBounded` 在现有 observation 语义外增加一个覆盖全部轮询和单次 reader 的总

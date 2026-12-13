@@ -157,10 +157,10 @@ diagnostic collection, and Playwright v3 configuration.
 
 ### Coding agent skills (`Claude Code`, `Cursor`, `Codex`, `Antigravity`)
 
-Install the official repository skills so your coding agent can author
-`AgentObservationProvider` + `defineCaseV3` tests (`surfaceloom-author`) and run
-registered verification Cases over `stdio` or loopback HTTP MCP without holding
-pass/fail authority (`surfaceloom-verify`):
+Install the official repository skills to connect real clients and independent
+effect probes ([`surfaceloom-adapter`](skills/surfaceloom-adapter/SKILL.md)),
+author `defineCaseV3` tests (`surfaceloom-author`), and run registered Cases
+over `stdio` or loopback HTTP MCP (`surfaceloom-verify`). The kernel determines the verdict.
 
 ```bash
 npx skills add LeonEvo1103/surfaceloom
