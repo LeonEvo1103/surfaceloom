@@ -38,7 +38,8 @@
 - `waitForObservation` 和 `waitForObservationBounded` 返回非通过结果即失败，其他成功不能抵消。
   探索性等待放在验收作用域外。`captureBoundedDiagnostic` 内的诊断采集不参与判定。
 - 捕获 `expectAgent`、`assertObservation` 或 `assertObservationBounded` 的异常仍会失败。
-  只有同一回调内后续受管检查通过、且无其他失败或未完成检查时才带警告通过。警告写入步骤诊断。
+  只有在该失败之后重新开始的同一检查通过，且无其他失败或未完成检查时，才带警告通过，警告写入步骤诊断。
+  同一检查指同一读取函数（`expectAgent` 为同一 provider）且期望值相同；并行运行的检查和其他检查的通过都不算重试。
 
 ```ts
 await context.criterion("job.completed", () => assertObservationBounded(

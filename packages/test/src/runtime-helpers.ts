@@ -1,7 +1,7 @@
 import type { TraceValue } from "@surfaceloom/core";
 import { observationExpectation, observationSummary, pollObservation } from "./assertion.js";
 import { cancellationAwareClock } from "./runtime-helper-clock.js";
-import { diagnosticOnly, managedCheck } from "./verdict-ledger.js";
+import { checkIdentity, diagnosticOnly, managedCheck } from "./verdict-ledger.js";
 import type { AssertionFailure, ObservationAssertionResult } from "./assertion-contracts.js";
 import type { DeadlineTaskContext, DeadlineTaskOutcome } from "./deadline-contracts.js";
 import { startDeadlineTask } from "./deadline.js";
@@ -104,7 +104,9 @@ function boundedCheck<T extends TraceValue>(reader: BoundedObservationReader<T>,
     }
     return error;
   }
-  return managedCheck(mode, () => pollBounded(observed, options), failureFor);
+  // A deadline can stop the inner poll before it reports what it expected.
+  return managedCheck(mode, () => pollBounded(observed, options), failureFor,
+    (result) => checkIdentity(reader, result.assertion?.expected ?? declaredExpected(options)));
 }
 
 function describeRead(envelope: unknown): TraceValue | undefined {

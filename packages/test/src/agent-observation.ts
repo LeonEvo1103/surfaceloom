@@ -76,7 +76,7 @@ export const assertAgentRunState = assertionSetup((
     ...options,
     expectation: { kind: "value", expected: { ...checked, state: expectedState },
       matches: (value) => value.state === expectedState },
-  }, (value) => value.runId === checked.runId && typeof value.state === "string" && intact(value));
+  }, (value) => value.runId === checked.runId && typeof value.state === "string" && intact(value), provider);
 });
 
 export const assertAgentApprovalRequested = assertionSetup((
@@ -88,7 +88,7 @@ export const assertAgentApprovalRequested = assertionSetup((
     ...options,
     expectation: { kind: "value", expected: { ...checked, requested: true },
       matches: (value) => value.requested === true },
-  }, (value) => sameCall(value, checked) && typeof value.requested === "boolean" && intact(value));
+  }, (value) => sameCall(value, checked) && typeof value.requested === "boolean" && intact(value), provider);
 });
 
 /** Establishes that the selected lifecycle phase was observed at least once. */
@@ -102,7 +102,7 @@ export const assertAgentToolCall = assertionSetup((
     ...options,
     expectation: { kind: "value", expected: { ...checked, phase: checkedPhase, countAtLeast: 1 },
       matches: (value) => value[checkedPhase] >= 1 },
-  }, (value) => sameCall(value, checked) && validCounts(value));
+  }, (value) => sameCall(value, checked) && validCounts(value), provider);
 });
 
 /** Establishes one requested -> started -> completed lifecycle for the exact call id. */
@@ -118,7 +118,7 @@ export const assertAgentToolCallExactlyOnce = assertionSetup((
     expectation: { kind: "negative-value", completeness,
       expected: { ...checked, requested: 1, started: 1, completed: 1 },
       matches: (value) => value.requested === 1 && value.started === 1 && value.completed === 1 },
-  }, (value) => sameCall(value, checked) && validCounts(value));
+  }, (value) => sameCall(value, checked) && validCounts(value), provider);
 });
 
 /**
@@ -149,7 +149,7 @@ export const assertAgentResourceExternalEffectCount = assertionSetup((
       expected: { ...checked, boundary: "external", count: expectedCount }, completeness,
       matches: (value) => value.count === expectedCount },
   }, (value) => value.runId === checked.runId && value.resource === checked.resource
-    && intact(value) && value.boundary === "external" && nonnegativeCount(value.count));
+    && intact(value) && value.boundary === "external" && nonnegativeCount(value.count), provider);
 });
 
 function runScope(scope: AgentRunScope): AgentRunScope {

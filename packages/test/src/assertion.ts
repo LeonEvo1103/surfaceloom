@@ -1,4 +1,4 @@
-import { managedCheck } from "./verdict-ledger.js";
+import { checkIdentity, managedCheck } from "./verdict-ledger.js";
 import type { TraceValue } from "@surfaceloom/core";
 import { assertIdentifier } from "./definition.js";
 import { attachErrorDiagnostic, attachErrorExpectation, errorSummary } from "./errors.js";
@@ -23,7 +23,7 @@ const observationAssertionResult = Symbol.for("@surfaceloom/test/observation-ass
 export function waitForObservation<T extends TraceValue>(reader: ObservationReader<T>,
   options: ObservationAssertionOptions<T>): Promise<ObservationAssertionResult<T>> {
   return managedCheck("wait", () => pollObservation(reader, options),
-    (result) => new ObservationAssertionError(result));
+    (result) => new ObservationAssertionError(result), (result) => checkIdentity(reader, result.expected));
 }
 
 /** Internal polling primitive. Only the outermost receipt determines the verdict. */
@@ -186,9 +186,13 @@ export function assertObservation<T extends TraceValue>(reader: ObservationReade
   return assertScopedObservation(reader, options);
 }
 
-/** A barrier can only settle a count for the requested call or resource. */
+/**
+ * A barrier can only settle a count for the requested call or resource. `subject` names the
+ * check for retry matching; Agent facades pass their provider because each call builds a new reader.
+ */
 export function assertScopedObservation<T extends TraceValue>(reader: ObservationReader<T>,
-  options: ObservationAssertionOptions<T>, inScope?: (value: T) => boolean): Promise<ObservationAssertionResult<T>> {
+  options: ObservationAssertionOptions<T>, inScope?: (value: T) => boolean,
+  subject: unknown = reader): Promise<ObservationAssertionResult<T>> {
   return managedCheck("assert", () => pollObservation(reader, options, inScope),
-    (result) => new ObservationAssertionError(result));
+    (result) => new ObservationAssertionError(result), (result) => checkIdentity(subject, result.expected));
 }

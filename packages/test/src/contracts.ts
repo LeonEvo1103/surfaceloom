@@ -19,7 +19,8 @@ export interface CaseContext {
   /** Runs once, records completion, and rethrows failures. Await this promise. */
   step<T>(step: CaseStep, body: () => T | Promise<T>): Promise<T>;
   /** Throw or return false to fail. Await all managed checks. Failed waits and
-   * unrecovered throws fail the criterion. A later managed pass after a caught throw adds a warning. */
+   * unrecovered throws fail the criterion. A caught throw is recovered, with a warning, only when
+   * the same check (reader or Agent provider, plus expected value) passes on a retry started after it. */
   criterion<T>(id: string, check: () => T | Promise<T>): Promise<T>;
   /** Cooperative lifecycle cancellation; it does not imply forced JavaScript stop. */
   readonly signal: AbortSignal;

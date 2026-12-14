@@ -21,9 +21,28 @@ function options() {
   return { expectation, timeoutMs: 5, clock };
 }
 
+const mismatch = () => ({ state: "available", value: false } as const);
 const pass = () => src.assertObservation(available, options());
 const failedWait = () => src.waitForObservation(unreadable, options());
 const swallow = async (fn: () => unknown) => { try { await fn(); } catch { /* author ignored it */ } };
+
+/** Retries the same reader and expectation after the observed value becomes true. */
+async function retried() {
+  let ready = false;
+  const flaky = () => ({ state: "available", value: ready } as const);
+  await swallow(() => src.assertObservation(flaky, options()));
+  ready = true;
+  await src.assertObservation(flaky, options());
+}
+
+/** A clock that waits for the test to open it; a jump past the timeout forces the next poll to time out. */
+function gated(jumpMs?: number) {
+  let now = 0;
+  let open!: () => void;
+  const gate = new Promise<void>((resolve) => { open = resolve; });
+  const clock = { now: () => now, sleep: async (ms: number) => { await gate; now += jumpMs ?? ms; } };
+  return { open, options: { expectation, timeoutMs: 100, clock } };
+}
 
 async function run(body: Parameters<typeof execute>[2]) {
   const { report, failureOrigin } = await execute({ spec: spec(), run() {} }, { platform: "web" }, body);
@@ -72,7 +91,17 @@ for (const kind of ["criterion", "step"] as const) {
     assert.equal(JSON.parse(result.checks[0]!.diagnostic!).details.data.status, "timedOut");
   });
 
-  test(kind + " passes with a visible warning only after a later managed pass", async () => {
+  test(kind + " rejects a caught failure followed by a different passing check", async () => {
+    const result = await check(async () => {
+      await swallow(() => src.assertObservation(mismatch, options()));
+      await pass();
+    });
+    assert.equal(result.status, "failed");
+    assert.equal(result.failureOrigin, "business");
+    assert.equal(result.error?.actual, false);
+  });
+
+  test(kind + " passes with a visible warning only after the same check passes on retry", async () => {
     const result = await check(async () => {
       await swallow(() => src.assertObservationBounded(available, bounded));
       await pass();
@@ -144,8 +173,7 @@ test("pending defeats a retry, late rejection stays in the closed scope", async 
   const gate = new Promise<void>((resolve) => { release = resolve; });
   const result = await run(async (ctx) => {
     await swallow(() => ctx.criterion("verified", async () => {
-      await swallow(() => src.assertObservation(unreadable, options()));
-      await pass();
+      await retried();
       void src.assertObservation(async () => { await gate; return unreadable(); }, options());
     }));
     await ctx.criterion("verified", async () => { release(); await nextTurn(); });
@@ -168,6 +196,69 @@ test("parallel scopes isolate throws from passing checks", async () => {
   });
   assert.deepEqual(result.checks.map((s) => s.status), ["failed", "passed"]);
   assert.equal(result.checks[1]!.diagnostic, undefined);
+});
+
+for (const order of ["failure first", "pass first"] as const) {
+  test("parallel runs of the same check never recover each other: " + order, async () => {
+    const failing = gated(1000);
+    const passing = gated();
+    let ready = false;
+    const reader = () => ({ state: "available", value: ready } as const);
+    const result = await run(async (ctx) => { await ctx.criterion("verified", async () => {
+      const first = swallow(() => src.assertObservation(reader, failing.options));
+      const second = src.assertObservation(reader, passing.options);
+      await nextTurn();
+      if (order === "failure first") {
+        failing.open(); await first;
+        ready = true; passing.open(); await second;
+      } else {
+        ready = true; passing.open(); await second;
+        ready = false; failing.open(); await first;
+      }
+    }); });
+    assert.equal(result.status, "failed");
+    assert.equal(result.failureOrigin, "business");
+    assert.equal(result.checks[0]!.diagnostic?.startsWith("⚠️"), false);
+  });
+}
+
+test("Agent retries match by provider and expected scope, not by any later pass", async () => {
+  let state = "running";
+  const provider = src.createAgentProvider({
+    readRunState: (scope) => ({ state: "available", value: { ...scope, state } }),
+  });
+  const bound = () => src.expectAgent(src.bindAgentRun({ runId: "run", tools: [], assertion: options(), provider }));
+  const other = await run(async (ctx) => { await ctx.criterion("verified", async () => {
+    await swallow(() => bound().toHaveRunState("completed"));
+    await bound().toHaveRunState("running");
+  }); });
+  assert.equal(other.status, "failed");
+  assert.deepEqual(other.error?.expected, { runId: "run", state: "completed" });
+  const same = await run(async (ctx) => { await ctx.criterion("verified", async () => {
+    await swallow(() => bound().toHaveRunState("completed"));
+    state = "completed";
+    await bound().toHaveRunState("completed");
+  }); });
+  assert.equal(same.status, "passed");
+  assert.match(same.checks[0]!.diagnostic!, /retry of the same managed check/);
+});
+
+test("recovering one caught failure leaves other caught failures in force", async () => {
+  const result = await run(async (ctx) => { await ctx.criterion("verified", async () => {
+    await swallow(() => src.assertObservation(unreadable, options()));
+    await retried();
+  }); });
+  assert.equal(result.status, "failed");
+  assert.match(String(result.error?.actual), /reader offline/);
+});
+
+test("a caught setup error cannot be recovered by a later pass", async () => {
+  const result = await run(async (ctx) => { await ctx.criterion("verified", async () => {
+    await swallow(() => agent().toHaveRequestedApproval());
+    await pass();
+  }); });
+  assert.equal(result.status, "failed");
+  assert.match(result.error!.message, /approvalCallId/);
 });
 
 test("custom assertions, unlinked steps and best-effort diagnostics remain valid", async () => {
@@ -233,10 +324,7 @@ test("only the outer deadline decides a bounded tie, even when the inner poll pa
 
 test("v3 renders retry warnings and captures only hard failures once", async (t) => {
   const { events, result } = await runV3(t, { body: async (ctx) => {
-    await ctx.criterion("verified", async () => {
-      await swallow(() => src.assertObservation(unreadable, options()));
-      await pass();
-    });
+    await ctx.criterion("verified", () => retried());
   } });
   assert.equal(result.exitCode, 0);
   assert.ok(!events.includes("screenshot"));
