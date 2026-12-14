@@ -2,7 +2,7 @@
 
 Even the test session feels pressure to deliver green Cases. Use both this checklist and SurfaceLoom's runtime Verdict Ledger where available. The ledger can flag managed assertion failures, but it cannot decide whether a check matches the requirement or a probe observes the real destination. On builds without the ledger, inspect every failure path manually.
 
-1. **Swallowed managed assertion.** Follow each `try/catch` around `expectAgent` or `assertObservation`. Rethrow the original failure after collecting diagnostics. Logging it and continuing can hide a mismatch.
+1. **Swallowed managed assertion.** Follow each `try/catch` around `expectAgent` or `assertObservation`. Rethrow the original failure after collecting diagnostics; logging and continuing can hide a mismatch. If a step diagnostic reports a recovered same-check retry warning (yellow pass), verify that the retry is legitimate rather than treating it as a clean green.
 2. **Ignored observation result.** An awaited `waitForObservation` can resolve with `failed` or `timedOut`. Require `status === "passed"` and propagate every other outcome, or use `assertObservation`.
 3. **Boolean failure.** A criterion callback that uses `return false` still resolves. Require an assertion that throws or rejects on mismatch.
 4. **Placeholder criterion.** Reject an empty callback or a lone `console.log`. Identify the observed value and the expected value it must satisfy.
