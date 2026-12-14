@@ -157,10 +157,12 @@ diagnostic collection, and Playwright v3 configuration.
 
 ### Coding agent skills (`Claude Code`, `Cursor`, `Codex`, `Antigravity`)
 
-Install the official repository skills to connect real clients and independent
-effect probes ([`surfaceloom-adapter`](skills/surfaceloom-adapter/SKILL.md)),
-author `defineCaseV3` tests (`surfaceloom-author`), and run registered Cases
-over `stdio` or loopback HTTP MCP (`surfaceloom-verify`). The kernel determines the verdict.
+Install the official skills for your coding agent. The kernel determines the verdict.
+
+- [`surfaceloom-adapter`](skills/surfaceloom-adapter/SKILL.md) connects real clients to independent effect probes.
+- [`surfaceloom-author`](skills/surfaceloom-author/SKILL.md) helps write deterministic `defineCaseV3` tests.
+- [`surfaceloom-review`](skills/surfaceloom-review/SKILL.md) guides a separate QA session through blind coverage checks and proof that each new Case can fail.
+- [`surfaceloom-verify`](skills/surfaceloom-verify/SKILL.md) runs registered Cases over `stdio` or loopback HTTP MCP.
 
 ```bash
 npx skills add LeonEvo1103/surfaceloom

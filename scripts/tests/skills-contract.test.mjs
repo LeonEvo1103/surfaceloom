@@ -12,7 +12,7 @@ import { parseStrictJson } from "../release/strict-json.mjs";
 const execFileAsync = promisify(execFile);
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const skillsRoot = path.join(repoRoot, "skills");
-const expectedSkills = ["surfaceloom-adapter", "surfaceloom-author", "surfaceloom-verify"];
+const expectedSkills = ["surfaceloom-adapter", "surfaceloom-author", "surfaceloom-review", "surfaceloom-verify"];
 const maxSkillFileLines = 250;
 
 async function readExpectedVersion() {
@@ -156,6 +156,14 @@ test("official skills declare valid SKILL.md frontmatter, version parity, and <=
   }
 });
 
+test("independent review links to a bundled nine-point checklist", async () => {
+  const root = path.join(skillsRoot, "surfaceloom-review");
+  const reference = "references/review-checklist.md";
+  assert.ok((await readFile(path.join(root, "SKILL.md"), "utf8")).includes(`](${reference})`));
+  const checklist = await readFile(path.join(root, reference), "utf8");
+  assert.equal(checklist.match(/^\d+\. \S/gmu)?.length, 9);
+});
+
 test("cross-client plugin manifests are strict JSON aligned with repository version and skills path", async () => {
   const expectedVersion = await readExpectedVersion();
   for (const relPath of [
@@ -171,6 +179,8 @@ test("cross-client plugin manifests are strict JSON aligned with repository vers
     assert.equal(manifest.version, expectedVersion, relPath);
     assert.equal(manifest.license, "MIT", relPath);
     assert.equal(manifest.repository, "https://github.com/LeonEvo1103/surfaceloom", relPath);
+    const description = manifest.interface?.longDescription ?? manifest.description;
+    for (const name of expectedSkills) assert.ok(description.includes(name), `${relPath} omits ${name}`);
     assert.match(manifest.skills, /^\.\/skills\/?$/u, relPath);
   }
 
@@ -187,6 +197,7 @@ test("cross-client plugin manifests are strict JSON aligned with repository vers
   assert.equal(marketplace.plugins[0].source, "./");
   assert.equal(marketplace.plugins[0].version, expectedVersion);
   assert.equal(marketplace.plugins[0].license, "MIT");
+  for (const name of expectedSkills) assert.ok(marketplace.plugins[0].description.includes(name), name);
 
   const rootPluginPath = path.join(repoRoot, "plugin.json");
   assert.equal((await lstat(rootPluginPath)).isSymbolicLink(), false);

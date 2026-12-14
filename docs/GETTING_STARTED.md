@@ -14,6 +14,15 @@ Chrome/Chromium、Playwright v3 surface、Agent approval testing、独立 tool s
 
 九个 `@surfaceloom/*` TypeScript 包的实验性预览版 `0.2.0-alpha.2` 已发布至 npm（在自有项目中接入可直接 `npm install @surfaceloom/test @surfaceloom/browser-playwright`）。本指南运行仓库自带的 reference-agent showcase 与原生夹具，因此使用仓库源码克隆与本地 `file:` 依赖。
 
+## 官方技能
+
+运行 `npx skills add LeonEvo1103/surfaceloom` 可安装四个技能。
+用 [`surfaceloom-adapter`](../skills/surfaceloom-adapter/SKILL.md) 接入独立探针，
+用 [`surfaceloom-author`](../skills/surfaceloom-author/SKILL.md) 编写 Case，
+用 [`surfaceloom-verify`](../skills/surfaceloom-verify/SKILL.md) 通过 MCP 执行。
+在独立测试会话中使用 [`surfaceloom-review`](../skills/surfaceloom-review/SKILL.md)，
+先按需求列出验收项，再对照开发者编写的 Case 查漏，并验证每个新 Case 都能捕获预期故障。
+
 ## 克隆并构建
 
 ```bash

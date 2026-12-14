@@ -1,7 +1,7 @@
 {
   "name": "surfaceloom",
   "version": "0.2.0-alpha.2",
-  "description": "Official SurfaceLoom skills for authoring deterministic AI agent verification Cases and executing MCP verification runs.",
+  "description": "Official SurfaceLoom skills for building adapters, authoring and independently reviewing Cases, and running MCP verification.",
   "author": {
     "name": "LeonEvo1103",
     "url": "https://github.com/LeonEvo1103"
@@ -21,7 +21,7 @@
   "interface": {
     "displayName": "SurfaceLoom",
     "shortDescription": "Deterministic three-way verification skills for AI agents",
-    "longDescription": "Connect real clients to independent probes and completion barriers (surfaceloom-adapter), write runCaseV3 tests (surfaceloom-author), and run registered Cases over MCP and triage reports (surfaceloom-verify).",
+    "longDescription": "Connect real clients to independent probes (surfaceloom-adapter), write runCaseV3 tests (surfaceloom-author), check coverage and mutation evidence in a separate QA session (surfaceloom-review), and run registered Cases over MCP (surfaceloom-verify).",
     "developerName": "LeonEvo1103",
     "category": "Testing & Verification",
     "capabilities": [

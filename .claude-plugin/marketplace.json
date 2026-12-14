@@ -4,7 +4,7 @@
     "name": "LeonEvo1103"
   },
   "metadata": {
-    "description": "Official SurfaceLoom agent skills for authoring deterministic AI agent tool-approval tests and running MCP verification harnesses.",
+    "description": "Official SurfaceLoom skills for adapter development, Case authoring, independent QA review, and MCP verification.",
     "version": "0.2.0-alpha.2"
   },
   "plugins": [
@@ -12,7 +12,7 @@
       "name": "surfaceloom",
       "source": "./",
       "version": "0.2.0-alpha.2",
-      "description": "Build SurfaceLoom adapters (surfaceloom-adapter), author Cases (surfaceloom-author) and run MCP verification (surfaceloom-verify).",
+      "description": "Build adapters (surfaceloom-adapter), author Cases (surfaceloom-author), review coverage independently (surfaceloom-review), and run MCP verification (surfaceloom-verify).",
       "license": "MIT"
     }
   ]

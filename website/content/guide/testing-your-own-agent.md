@@ -20,7 +20,9 @@ npm install -D @surfaceloom/core @surfaceloom/test @surfaceloom/browser-playwrig
 
 (Add `@surfaceloom/native`, `@surfaceloom/service`, or `@surfaceloom/llm-judge` as needed; native desktop host binaries `surfaceloom-macos-host` and `SurfaceLoom.WindowsHost` currently build from a repository clone.)
 
-Using Claude Code, Cursor, Codex, or Antigravity? Install the repository's adapter, authoring, and MCP verification skills (`surfaceloom-adapter`, `surfaceloom-author`, and `surfaceloom-verify`):
+In Claude Code, Cursor, Codex, or Antigravity, install all four skills with the command below. Use `surfaceloom-adapter` to connect probes, `surfaceloom-author` to write Cases, and `surfaceloom-verify` to run them over MCP.
+
+Start `surfaceloom-review` in a separate QA session. List acceptance checks from requirements before opening developer Cases, then compare coverage and confirm each new Case catches a deliberate fixture fault.
 
 ```bash
 npx skills add LeonEvo1103/surfaceloom

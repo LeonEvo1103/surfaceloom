@@ -88,6 +88,8 @@ test("agent skills and plugin manifests run the TypeScript contract suite", () =
     "skills/surfaceloom-adapter/references/adapter-template.ts",
     "skills/surfaceloom-author/SKILL.md",
     "skills/surfaceloom-author/references/browser-approval-template.ts",
+    "skills/surfaceloom-review/SKILL.md",
+    "skills/surfaceloom-review/references/review-checklist.md",
     "skills/surfaceloom-verify/SKILL.md",
     ".claude-plugin/plugin.json",
     ".claude-plugin/marketplace.json",
