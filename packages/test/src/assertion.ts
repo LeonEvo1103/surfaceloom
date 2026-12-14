@@ -96,12 +96,18 @@ async function pollObservation<T extends TraceValue>(reader: ObservationReader<T
       }
       if (finishedAtMs === null) return finish("failed", clockFailure!);
       if (invalidRead && observation.state === "read-failed") return finish("failed", observation.error);
-      pendingReason = "lateRead";
-      if (finishedAtMs > timer.deadlineMs) return timedOut();
+      if (finishedAtMs > timer.deadlineMs) {
+        pendingReason ??= "lateRead";
+        return timedOut();
+      }
       phase = "matcherFailed";
       const outcome = evaluateExpectation(expectation, observation, finishedAtMs, inScope);
       phase = "clockFailed";
-      if (timer.read() > timer.deadlineMs) return timedOut();
+      if (timer.read() > timer.deadlineMs) {
+        if (typeof outcome === "string" && outcome !== "matched") pendingReason = outcome;
+        else pendingReason ??= "lateRead";
+        return timedOut();
+      }
       if (outcome === "matched") return finish("passed");
       if (typeof outcome !== "string") return finish("failed", outcome);
       pendingReason = outcome;
