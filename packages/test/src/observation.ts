@@ -8,6 +8,8 @@ export type ObservationCompleteness =
       readonly complete: boolean };
 
 interface ObservationMetadata {
+  /** Explicitly partial source data is unusable even with a matching barrier. */
+  readonly truncated?: boolean;
   readonly evidenceIds?: readonly string[];
 }
 

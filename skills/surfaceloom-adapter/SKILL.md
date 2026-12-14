@@ -2,7 +2,7 @@
 name: surfaceloom-adapter
 description: "Build or review a real-client SurfaceLoom AgentObservationProvider for web, desktop, or headless agents. Use when approval IDs arrive late, sessions span multiple runs, cancellation races with writes, or a Case needs an independent count of downstream effects."
 license: MIT
-compatibility: "Works in any coding agent supporting SKILL.md (Claude Code, Cursor, Codex, Antigravity). Requires Node.js >= 20 and a build of @surfaceloom/test with toHaveExternalEffectCount. The template uses tsx and a loopback HTTP receiver."
+compatibility: "Works in any coding agent supporting SKILL.md (Claude Code, Cursor, Codex, Antigravity). Requires Node.js >= 20 and a build of @surfaceloom/test with createHttpLedger and createAgentProvider. The template uses tsx and a loopback HTTP receiver."
 metadata:
   author: "LeonEvo1103"
   version: "0.2.0-alpha.2"
@@ -36,8 +36,30 @@ Exit 0 covers allow, deny, and cancel. The template simulates the client and del
 - Re-read the source and return a new observation envelope on each attempt. Bound I/O by `context.remainingMs`. Return `{ state: "unknown", reason }` for ambiguous identities, incomplete pagination, or missing history. Throw or return `read-failed` on transport errors.
 - Read the selected UI via stable DOM/AX/UIA selectors and the lifecycle via authoritative events. A restored Send button can precede cancellation reaching the server. Record click, acknowledgement, terminal state, and writer drain separately.
 - Let the downstream receiver record each committed write with run, resource, and call ID where available. Probe it read-only. An agent's `executed` flag can be false even after delivery. A local in-process tool ledger cannot establish `boundary: "external"`.
-- Require a terminal run, no outstanding retries or background writers, and a flushed receiver before reading the final count. In the template the only writer has finished and the receiver has closed. For live queues require a drain acknowledgement or equivalent end marker. A delay or a sequence of empty reads proves nothing.
+- Require a terminal run, no outstanding retries or background writers, and a flushed receiver before reading the final count. The template seals after its only writer finishes. The runner closes the receiver during cleanup. For live queues require a drain acknowledgement or equivalent end marker. A delay or a sequence of empty reads proves nothing.
 - Return `{ state: "available", value: { runId, resource, boundary: "external", count }, completeness: { kind: "barrier", id, complete: true } }` only for that sealed scope. While still open, set `complete: false` or return `unknown`. Even a matching positive count can still grow.
+
+### Wire an independent HTTP sink (checkout API)
+
+In a v3 adapter, import the helpers from `@surfaceloom/test`. Declare the receiver's effect in the execution plan as `{ resource, operation: "execute", boundary: "local", securitySensitive: false, recovery: "resettable" }` and grant that operation for this resource. Authorize client actions separately.
+
+```ts
+const resource = "delivery.inbox";
+const receiver = await createHttpLedger(ctx, { resource });
+const runId = await client.submitAndStop(receiver.url);
+const inbox = receiver.bind(runId);
+const provider = createAgentProvider({
+  readRunState: client.readRunState.bind(client),
+  readExternalEffects: inbox.readExternalEffects,
+});
+const run = bindAgentRun({ provider, runId, tools: [], assertion: { timeoutMs: 2000 } });
+const proof = await client.awaitProducerDrain({ runId, resource, receiverId: receiver.receiverId });
+await inbox.seal(proof);
+await ctx.criterion("no-external-delivery", () =>
+  expectAgent(run.resource(resource)).toHaveNoExternalEffect({ barrier: inbox.barrier }));
+```
+
+Use one URL per attempt. If endpoint ownership alone cannot identify the writer, supply an explicit `extractRunId` from trusted request metadata. The adapter must submit the drain evidence and include its nonempty `evidenceIds` in the proof. Missing readers return fresh `unknown` envelopes. Keep the receiver open through writer drain and assertions. Independently check `no-new-step-after-abort` using the executor's cancellation signal at step entry, even when the inbox is empty.
 
 ## Step 4: Prove both directions
 

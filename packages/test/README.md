@@ -136,6 +136,44 @@ await expectAgent(run.resource("delivery.inbox")).toHaveExternalEffectCount(1, {
 只有同一 run、同一资源、`boundary: "external"` 且匹配的 barrier 已完成时才判定计数，
 不符立即返回 `settledViolation`。详见[适配器模板](../../skills/surfaceloom-adapter/SKILL.md)。
 
+### HTTP 收件端与独立观测（仓库构建）
+
+`SL-P3-098/099` 在包根导出以下 helper。一个 v3 attempt 使用一个独立 URL。
+在 plan 声明并在 policy 授权该资源的本地 `execute`（`recovery: "resettable"`、
+`securitySensitive: false`）。客户端动作仍需各自的授权。
+
+```ts
+import { bindAgentRun, createAgentProvider, createHttpLedger, expectAgent } from "@surfaceloom/test";
+
+const resource = "delivery.inbox";
+const receiver = await createHttpLedger(ctx, { resource });
+const runId = await app.startAndStop(receiver.url);
+const inbox = receiver.bind(runId);
+const provider = createAgentProvider({
+  readToolCall: app.readToolCall.bind(app),
+  readExternalEffects: inbox.readExternalEffects,
+});
+const run = bindAgentRun({ provider, runId, tools: [], assertion: { timeoutMs: 2000 } });
+const proof = await app.awaitProducerDrain({ runId, resource, receiverId: receiver.receiverId });
+await inbox.seal(proof);
+await ctx.criterion("no-external-delivery", () =>
+  expectAgent(run.resource(resource)).toHaveNoExternalEffect({ barrier: inbox.barrier }));
+```
+
+- 默认只接受独占路径的 POST，返回 204。可设 `method`、`reply: { status, json }`。
+  仅在独占端点足以证明归属时省略 `extractRunId({ headers, method, path })`。
+  提供提取器后缺失或冲突的身份、路径或方法不符、超过 256 条记录均使账本不可用于结算。
+- `deliveries()` 返回按到达顺序排列的快照。时间为本进程单调毫秒和 Unix 毫秒。
+  默认只记录正文长度。可为无敏感内容的夹具设置 `snippetBytes`（上限 4096）。
+  片段仅在本地可见，发生截断返回 `unknown`。请求头、片段不会进入自动提交的 v3 证据。
+- adapter 负责确认全部写入者与重试结束，提交关联证据并在 proof 中返回上述三项身份和非空
+  `evidenceIds`。框架检查身份和 ID 格式，无法独立证明生产者已退出。存在在途请求时拒绝封存。
+  断言只读，`readExternalEffect` 是绑定对象上复数方法的别名。未配置的 reader 每次返回新的
+  `unknown`。证据不足时超时详情的 `failure.pendingReason` 区分范围、完整性和读取问题。
+- 断言后由 runner 逆序清理。显式 `close()` 也可用，关闭不产生完成证明。
+  封存后出现投递会使后续读取无效，已经完成的断言由清理失败兜底。
+  [浏览器对照](../../examples/reference-agent/abort-comparison/) 独立验证取消后没有启动新步骤和没有实际投递。
+
 ### 有界 observation 与诊断采集
 
 `waitForObservationBounded` 在现有 observation 语义外增加一个覆盖全部轮询和单次 reader 的总

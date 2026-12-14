@@ -51,6 +51,7 @@ export type {
   ObservationAssertionOptions,
   ObservationAssertionResult,
   ObservationExpectation,
+  ObservationPendingReason,
 } from "./assertion-contracts.js";
 export { assertObservation, ObservationAssertionError, waitForObservation } from "./assertion.js";
 export type {
@@ -187,3 +188,7 @@ export { loadProjectCases, ProjectLoadError } from "./loader.js";
 export * from "./native-binding/index.js";
 export * from "./cli/index.js";
 export * from "./report/index.js";
+export { createAgentProvider } from "./agent-provider.js";
+export { createHttpLedger } from "./http-ledger.js";
+export type { HttpLedger, HttpLedgerBinding, ProducerDrain } from "./http-ledger.js";
+export type { HttpDelivery, HttpLedgerOptions } from "./http-receiver.js";

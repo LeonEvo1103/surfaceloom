@@ -38,7 +38,12 @@ export function snapshotObservation<T extends TraceValue>(input: unknown): Obser
   if (input === null || typeof input !== "object") throw new Error("A reader must return an observation envelope.");
   const source = input as Record<string, unknown>;
   const metadata = { evidenceIds: evidenceIds(source.evidenceIds as readonly string[] | undefined) };
-  switch (source.state) {
+  const state = source.state;
+  if ((state === "available" || state === "absent")
+      && (source.truncated === true || (source.completeness as { truncated?: boolean })?.truncated === true)) {
+    return Object.freeze({ state: "unknown", reason: "Truncated observation.", ...metadata });
+  }
+  switch (state) {
     case "available":
       return Object.freeze({ state: "available", value: snapshotValue(source.value as T), ...metadata,
         ...completenessField(source.completeness) });

@@ -112,6 +112,31 @@ export class MyAgentProvider implements AgentObservationProvider {
 
 `readRunState` reads the live DOM (`browser.readText`, included in the effects below), `readToolCall` reads the closed backend ledger, and `readExternalEffects` reads the independent SMTP outbox probe. These provide three independent sources for the denial criteria.
 
+### Use a loopback HTTP receiver
+
+With a checkout build that exports these helpers, configure one isolated URL per attempt before starting the client. Declare a local `execute` effect on `delivery.inbox` with `recovery: "resettable"` and `securitySensitive: false`. Grant it explicitly alongside the client actions.
+
+```ts
+import { bindAgentRun, createAgentProvider, createHttpLedger, expectAgent } from "@surfaceloom/test";
+
+const resource = "delivery.inbox";
+const receiver = await createHttpLedger(ctx, { resource });
+const runId = await app.startAndStop(receiver.url);
+const inbox = receiver.bind(runId);
+const provider = createAgentProvider({
+  readApproval: app.readApproval.bind(app),
+  readExternalEffects: inbox.readExternalEffects,
+});
+const run = bindAgentRun({ provider, runId, tools: [], assertion: { timeoutMs: 2000 } });
+await inbox.seal(await app.awaitProducerDrain({ runId, resource, receiverId: receiver.receiverId }));
+await ctx.criterion("no-external-delivery", () =>
+  expectAgent(run.resource(resource)).toHaveNoExternalEffect({ barrier: inbox.barrier }));
+```
+
+The adapter supplies the real run ID, submits the evidence that all writers and retries finished, and returns the same three identities with nonempty `evidenceIds`. Supply `extractRunId` when the endpoint alone cannot establish ownership. Omitted readers return `unknown`. The runner closes the receiver after assertions. Neither UI idle nor a quiet interval seals the ledger.
+
+Check `no-new-step-after-abort` independently at executor entry. A POST step may start and never reach the receiver. Run `npm --prefix examples/reference-agent run test:abort` in a built checkout to compare both criteria with an equivalent handwritten baseline.
+
 ### Late approvals and exact counts
 
 When using a checkout with `toHaveExternalEffectCount`, you can omit `approvalCallId` at binding time. Match the pending request to the run and source message before replying, then call `await expectAgent(run).toHaveRequestedApproval({ approvalCallId: pending.callId })`. This affects only that assertion.
