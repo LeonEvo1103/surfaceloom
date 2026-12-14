@@ -1,7 +1,7 @@
 import type {
   AssertionClock, CompletenessRequirement, ObservationAssertionResult,
 } from "./assertion-contracts.js";
-import { assertObservation, assertScopedObservation } from "./assertion.js";
+import { assertScopedObservation } from "./assertion.js";
 import { assertIdentifier } from "./definition.js";
 import type { Observation, ObservationReadContext } from "./observation.js";
 
@@ -70,22 +70,22 @@ export function assertAgentRunState(provider: AgentObservationProvider, scope: A
   Promise<ObservationAssertionResult<AgentRunStateObservation>> {
   const checked = runScope(scope);
   assertIdentifier(expectedState);
-  return assertObservation((context) => provider.readRunState(checked, context), {
+  return assertScopedObservation((context) => provider.readRunState(checked, context), {
     ...options,
     expectation: { kind: "value", expected: { ...checked, state: expectedState },
-      matches: (value) => value.runId === checked.runId && value.state === expectedState },
-  });
+      matches: (value) => value.state === expectedState },
+  }, (value) => value.runId === checked.runId && typeof value.state === "string" && intact(value));
 }
 
 export function assertAgentApprovalRequested(provider: AgentObservationProvider,
   scope: AgentCallScope, options: AgentAssertionOptions):
   Promise<ObservationAssertionResult<AgentApprovalObservation>> {
   const checked = callScope(scope);
-  return assertObservation((context) => provider.readApproval(checked, context), {
+  return assertScopedObservation((context) => provider.readApproval(checked, context), {
     ...options,
     expectation: { kind: "value", expected: { ...checked, requested: true },
-      matches: (value) => sameCall(value, checked) && value.requested === true },
-  });
+      matches: (value) => value.requested === true },
+  }, (value) => sameCall(value, checked) && typeof value.requested === "boolean" && intact(value));
 }
 
 /** Establishes that the selected lifecycle phase was observed at least once. */
@@ -94,12 +94,11 @@ export function assertAgentToolCall(provider: AgentObservationProvider, scope: A
   Promise<ObservationAssertionResult<AgentToolCallObservation>> {
   const checked = callScope(scope);
   const checkedPhase = lifecyclePhase(phase);
-  return assertObservation((context) => provider.readToolCall(checked, context), {
+  return assertScopedObservation((context) => provider.readToolCall(checked, context), {
     ...options,
     expectation: { kind: "value", expected: { ...checked, phase: checkedPhase, countAtLeast: 1 },
-      matches: (value) => sameCall(value, checked) && validCounts(value)
-        && value[checkedPhase] >= 1 },
-  });
+      matches: (value) => value[checkedPhase] >= 1 },
+  }, (value) => sameCall(value, checked) && validCounts(value));
 }
 
 /** Establishes one requested -> started -> completed lifecycle for the exact call id. */
@@ -144,7 +143,7 @@ export function assertAgentResourceExternalEffectCount(provider: AgentObservatio
       expected: { ...checked, boundary: "external", count: expectedCount }, completeness,
       matches: (value) => value.count === expectedCount },
   }, (value) => value.runId === checked.runId && value.resource === checked.resource
-    && value.boundary === "external" && nonnegativeCount(value.count));
+    && intact(value) && value.boundary === "external" && nonnegativeCount(value.count));
 }
 
 function runScope(scope: AgentRunScope): AgentRunScope {
@@ -199,8 +198,12 @@ function sameCall(value: { readonly runId: string; readonly callId: string }, sc
   return value.runId === scope.runId && value.callId === scope.callId;
 }
 
+function intact(value: object): boolean {
+  return !("truncated" in value && value.truncated === true);
+}
+
 function validCounts(value: AgentToolCallObservation): boolean {
-  return nonnegativeCount(value.requested) && nonnegativeCount(value.started)
+  return intact(value) && nonnegativeCount(value.requested) && nonnegativeCount(value.started)
     && nonnegativeCount(value.completed)
     && value.requested >= value.started && value.started >= value.completed;
 }

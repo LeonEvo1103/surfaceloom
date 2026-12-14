@@ -1,7 +1,11 @@
 import type { TraceValue } from "@surfaceloom/core";
 import type { ObservationAttempt } from "./observation.js";
 
+export type ObservationPendingReason = "scopeMismatch" | "barrierMismatch" | "incompleteBarrier"
+  | "incompleteInterval" | "missingValue" | "unknown" | "read-failed" | "lateRead" | "valueMismatch";
+
 export interface AssertionFailure {
+  readonly pendingReason?: ObservationPendingReason;
   readonly code: string;
   readonly message: string;
 }

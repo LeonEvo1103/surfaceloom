@@ -8,6 +8,7 @@
   "scripts": {
     "test": "node --test test/*.test.mjs",
     "test:e2e": "node --test --test-concurrency=1 tests/e2e/*.test.mjs",
+    "test:abort": "node abort-comparison/verify.mjs",
     "test:showcase": "node --test test/showcase-aggregate.test.mjs",
     "test:showcase:live": "node --test tests/e2e/showcase.e2e.test.mjs",
     "test:mcp:live": "node --test tests/e2e/mcp.e2e.test.mjs",
@@ -23,7 +24,8 @@
     "@surfaceloom/test": "file:../../packages/test"
   },
   "devDependencies": {
-    "@modelcontextprotocol/client": "2.0.0"
+    "@modelcontextprotocol/client": "2.0.0",
+    "playwright-core": "1.63.0"
   },
   "engines": { "node": ">=20" }
 }

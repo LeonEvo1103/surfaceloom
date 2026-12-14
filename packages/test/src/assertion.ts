@@ -3,7 +3,9 @@ import { assertIdentifier } from "./definition.js";
 import { attachErrorDiagnostic, attachErrorExpectation, errorSummary } from "./errors.js";
 import { AssertionTimer } from "./assertion-clock.js";
 import { evaluateExpectation, snapshotExpectation } from "./assertion-expectation.js";
-import type { AssertionFailure, ObservationAssertionOptions, ObservationAssertionResult } from "./assertion-contracts.js";
+import type {
+  AssertionFailure, ObservationPendingReason, ObservationAssertionOptions, ObservationAssertionResult,
+} from "./assertion-contracts.js";
 import type { ObservationAttempt, ObservationReader, ObservationSnapshot } from "./observation.js";
 import { evidenceIds, snapshotObservation } from "./observation-values.js";
 
@@ -32,6 +34,7 @@ async function pollObservation<T extends TraceValue>(reader: ObservationReader<T
   const linkedEvidence = new Set(evidenceIds(options.evidenceIds));
   const timer = new AssertionTimer(options.timeoutMs, options.pollIntervalMs, options.clock);
   const seen = new WeakSet<object>();
+  let pendingReason: ObservationPendingReason | undefined;
   let attempts = 0;
   let actual: ObservationAttempt<T> | null = null;
   let lastValidObservation: ObservationAttempt<T> | null = null;
@@ -51,7 +54,8 @@ async function pollObservation<T extends TraceValue>(reader: ObservationReader<T
   }
 
   const timedOut = () => finish("timedOut", Object.freeze({
-    code: "deadlineExceeded", message: "The expected observation was not established before the deadline.",
+    code: "deadlineExceeded", ...(pendingReason === undefined ? {} : { pendingReason }),
+    message: "The expected observation was not established before the deadline.",
   }));
 
   try {
@@ -92,13 +96,15 @@ async function pollObservation<T extends TraceValue>(reader: ObservationReader<T
       }
       if (finishedAtMs === null) return finish("failed", clockFailure!);
       if (invalidRead && observation.state === "read-failed") return finish("failed", observation.error);
+      pendingReason = "lateRead";
       if (finishedAtMs > timer.deadlineMs) return timedOut();
       phase = "matcherFailed";
       const outcome = evaluateExpectation(expectation, observation, finishedAtMs, inScope);
       phase = "clockFailed";
       if (timer.read() > timer.deadlineMs) return timedOut();
       if (outcome === "matched") return finish("passed");
-      if (outcome !== "pending") return finish("failed", outcome);
+      if (typeof outcome !== "string") return finish("failed", outcome);
+      pendingReason = outcome;
       if (timer.currentMs >= timer.deadlineMs) return timedOut();
       phase = "sleepFailed";
       await timer.pause();

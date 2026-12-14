@@ -1,5 +1,7 @@
 import type { TraceValue } from "@surfaceloom/core";
-import type { AssertionFailure, CompletenessRequirement, ObservationExpectation } from "./assertion-contracts.js";
+import type {
+  AssertionFailure, CompletenessRequirement, ObservationExpectation, ObservationPendingReason,
+} from "./assertion-contracts.js";
 import type { ObservationSnapshot } from "./observation.js";
 import { assertIdentifier } from "./definition.js";
 import { interval, snapshotValue } from "./observation-values.js";
@@ -18,18 +20,27 @@ export function snapshotExpectation<T extends TraceValue>(input: ObservationExpe
 
 export function evaluateExpectation<T extends TraceValue>(expectation: ObservationExpectation<T>,
   observation: ObservationSnapshot<T>, observedAtMs: number,
-  inScope?: (value: T) => boolean): "matched" | "pending" | AssertionFailure {
-  if (expectation.kind !== "value" && !hasCompleteness(observation, expectation.completeness, observedAtMs)) {
-    return "pending";
+  inScope?: (value: T) => boolean): "matched" | ObservationPendingReason | AssertionFailure {
+  if (observation.state === "unknown" || observation.state === "read-failed") return observation.state;
+  if (observation.state === "available" && inScope && !inScope(observation.value)) return "scopeMismatch";
+  const proof = observation.completeness;
+  if (expectation.kind !== "value") {
+    const required = expectation.completeness;
+    if (required.kind === "barrier") {
+      if (!proof) return "incompleteBarrier";
+      if (proof.kind !== "barrier" || proof.id !== required.id) return "barrierMismatch";
+    } else if (proof?.kind !== "interval" || proof.fromMs > required.fromMs
+        || proof.toMs < required.toMs || proof.toMs > observedAtMs) return "incompleteInterval";
   }
-  if (observation.state === "available" && inScope && !inScope(observation.value)) return "pending";
+  if (proof && !proof.complete) return proof.kind === "barrier" ? "incompleteBarrier" : "incompleteInterval";
+  if (observation.state === "absent" && expectation.kind === "negative-value") return "missingValue";
   if (matchesExpectation(expectation, observation)) return "matched";
   if (observation.state === "available" && expectation.kind !== "value"
       && expectation.completeness.kind === "barrier") {
     return Object.freeze({ code: "settledViolation",
       message: `Settled violation: the value at barrier '${expectation.completeness.id}' failed the assertion.` });
   }
-  return "pending";
+  return "valueMismatch";
 }
 
 function matchesExpectation<T extends TraceValue>(expectation: ObservationExpectation<T>,
@@ -62,14 +73,4 @@ function snapshotRequirement(input: CompletenessRequirement): CompletenessRequir
     return Object.freeze({ kind, fromMs, toMs });
   }
   throw new Error("Negative assertions require a completion barrier or a complete interval.");
-}
-
-function hasCompleteness<T extends TraceValue>(observation: ObservationSnapshot<T>,
-  required: CompletenessRequirement, observedAtMs: number): boolean {
-  if (observation.state !== "available" && observation.state !== "absent") return false;
-  const proof = observation.completeness;
-  if (proof === undefined || !proof.complete || proof.kind !== required.kind) return false;
-  if (proof.kind === "barrier" && required.kind === "barrier") return proof.id === required.id;
-  return proof.kind === "interval" && required.kind === "interval"
-    && proof.fromMs <= required.fromMs && proof.toMs >= required.toMs && proof.toMs <= observedAtMs;
 }
