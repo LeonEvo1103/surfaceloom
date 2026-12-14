@@ -11,7 +11,7 @@ import type {
   SurfaceBackendCall,
 } from "@surfaceloom/test";
 
-import type { PlaywrightLoader } from "./contracts.js";
+import type { BrowserContextOptions, PlaywrightLoader } from "./contracts.js";
 import { BrowserAutomationError } from "./errors.js";
 import { defaultPlaywrightLoader, launchOwnedBrowser } from "./owned-browser.js";
 import type { PlaywrightBrowserSession } from "./session.js";
@@ -26,6 +26,7 @@ export interface PlaywrightBrowserSurfaceBackendOptions {
   readonly hostId?: string;
   readonly loader?: PlaywrightLoader;
   /** Optional owned-browser launch settings not represented by the v3 requirement. */
+  readonly context?: Pick<BrowserContextOptions, "locale" | "viewport">;
   readonly channel?: string;
   readonly executablePath?: string;
   readonly arguments?: readonly string[];
@@ -54,7 +55,12 @@ export class PlaywrightBrowserSurfaceBackend implements BrowserSurfaceBackendPor
   public constructor(options: PlaywrightBrowserSurfaceBackendOptions = {}) {
     this.hostId = stableId(options.hostId ?? "playwright.local", "Playwright hostId");
     this.#loader = options.loader ?? defaultPlaywrightLoader;
+    const { locale, viewport } = options.context ?? {};
     this.#launchOptions = Object.freeze({
+      context: Object.freeze({
+        ...(locale === undefined ? {} : { locale }),
+        ...(viewport === undefined ? {} : { viewport: Object.freeze({ ...viewport }) }),
+      }),
       ...(options.channel === undefined ? {} : { channel: options.channel }),
       ...(options.executablePath === undefined ? {} : { executablePath: options.executablePath }),
       ...(options.arguments === undefined ? {} : { arguments: Object.freeze([...options.arguments]) }),

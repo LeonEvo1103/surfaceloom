@@ -37,6 +37,9 @@ export interface DomLocator {
   readonly kind: "role" | "label" | "text" | "testId" | "css";
   readonly key: string;
   readonly value: string;
+  /** Accessible name and matching mode for role locators only. */
+  readonly name?: string;
+  readonly exact?: boolean;
 }
 
 export type BrowserAction =

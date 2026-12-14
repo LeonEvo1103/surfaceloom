@@ -25,6 +25,16 @@ Save the independent checklist **before opening developer-written Cases**, inclu
 
 Only now read implementation details needed for wiring. Use `surfaceloom-adapter` to locate observations and `surfaceloom-author` to wire missing checks against the locked expectations. Apply the [review checklist](references/review-checklist.md) to each Case, including those written by QA. Flag unobservable claims instead of inferring success.
 
+### Required downgrade checks
+
+In a separate review artifact, map each original requirement to actual sent input, actions, assertions, evidence and negative controls. Assign `full`, `partial` or `missing`. Preserve the runner verdict even when a passing script has partial coverage.
+
+- Autonomous tool selection fails if the prompt names the tool.
+- Reload must preserve session and message identity.
+- Stop then continue requires another completed turn. A visible input is insufficient.
+- Allow once requires independent zero writes before approval and one write after drain.
+- Never downgrade a side-effect Case to `expectReply`. Check declared effects against the ledger, independent probe and barrier.
+
 ## Step 3: Arbitrate failures
 
 Use `surfaceloom-verify` for registered MCP runs. Trace the failing criterion to `report.json` and its evidence. Separate product mismatches from missing evidence, harness faults, and cleanup failures.

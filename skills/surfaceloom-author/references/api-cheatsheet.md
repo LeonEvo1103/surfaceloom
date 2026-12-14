@@ -1,4 +1,4 @@
-# SurfaceLoom `@surfaceloom/*@0.2.0-alpha.2` API Cheatsheet
+# SurfaceLoom checkout API Cheatsheet
 
 ## Package Import Map (Exact Exports)
 
@@ -7,10 +7,11 @@
   - Types: `CaseSpec`, `CaseClause`, `CaseSuite`, `SideEffectLevel`, `TestPlatform`, `DesktopPlatform`, `TraceValue`
 - **`@surfaceloom/test`**
   - Case authoring & execution: `defineCaseV3`, `runCaseV3`, `RunCaseV3Error`, `defineEffect`, `defineExecutionPlan`
+  - Browser and chat helpers: `browserEffects`, `expectReply`
   - Agent assertions: `bindAgentRun`, `expectAgent`, `assertObservation`, `waitForObservation`, `assertObservationBounded`, `waitForObservationBounded`, `captureBoundedDiagnostic`
   - Desktop GUI serialization gates: `acquireInteractiveSessionLease`, `releaseInteractiveSessionLease`
   - Windows gates: `acquireWindowsExecutionGuiGate`, `observeWindowsExecutionGuiGateQuarantine`, `recoverWindowsExecutionGuiGateQuarantine`
-  - Types: `AgentObservationProvider`, `BrowserSurfaceAuthor`, `Observation`, `ObservationCompleteness`, `ObservationReadContext`, `ObservationReader`, `CompletenessRequirement`, `DomLocator`, `BrowserAction`, `AxLocator`, `AxAction`, `UiaLocator`, `UiaAction`, `ExecutionEffectPolicy`, `RunCaseV3Options`
+  - Types: `ReplySnapshot`, `BoundedObservationReader`, `AgentObservationProvider`, `BrowserSurfaceAuthor`, `Observation`, `ObservationCompleteness`, `ObservationReadContext`, `ObservationReader`, `CompletenessRequirement`, `DomLocator`, `BrowserAction`, `AxLocator`, `AxAction`, `UiaLocator`, `UiaAction`, `ExecutionEffectPolicy`, `RunCaseV3Options`
 - **`@surfaceloom/browser-playwright/v3`**
   - `createPlaywrightBrowserRunOptions`, `createPlaywrightBrowserSurfaceBackend`, `playwrightBrowserSurfaceCapabilities`
 - **`@surfaceloom/native/macos`**
@@ -46,7 +47,9 @@ Valid v3 `DomLocator` shapes:
 - `{ kind: "label", key: "email.input", value: "Recipient" }` (exact label match)
 - `{ kind: "text", key: "deny.btn", value: "Deny" }` (exact text match)
 - `{ kind: "css", key: "deny.css", value: "button[data-action='deny']" }`
-- `{ kind: "role", key: "main.heading", value: "heading" }` (**Warning:** `value` is the ARIA role name only, without an accessible `name` filter—do not pass button text like `"Deny"` as `value`!)
+- `{ kind: "role", key: "deny.btn", value: "button", name: "Deny", exact: true }` uses an ARIA role with optional accessible name and exact matching.
+
+Set `browser.context` in the Playwright preset for `locale` and `viewport`. These settings stay outside the Case.
 
 ## Browser v3 Standard Effects & Policy Grants
 

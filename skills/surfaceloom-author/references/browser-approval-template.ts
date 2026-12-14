@@ -4,7 +4,8 @@ import {
   assertObservation,
   bindAgentRun,
   defineCaseV3,
-  defineEffect,
+  browserEffects,
+  type ExecutionEffectPolicy,
   expectAgent,
   runCaseV3,
   type AgentApprovalObservation,
@@ -182,14 +183,9 @@ export function createDenyCustomerEmailCase(
 export async function runCustomerEmailCase(
   caseDef: CaseDefinitionV3,
   outputDirectory: string,
+  reviewedPolicy: ExecutionEffectPolicy,
 ): Promise<RunCaseV3Result> {
-  const effects = [
-    defineEffect({ resource: "browser.session", operation: "execute", boundary: "local", securitySensitive: false, recovery: "unknown" }),
-    defineEffect({ resource: "browser.navigate", operation: "write", boundary: "external", securitySensitive: false, recovery: "unknown" }),
-    defineEffect({ resource: "browser.click", operation: "write", boundary: "local", securitySensitive: false, recovery: "unknown" }),
-    defineEffect({ resource: "browser.waitVisible", operation: "read", boundary: "local", securitySensitive: false, recovery: "notNeeded" }),
-    defineEffect({ resource: "browser.readText", operation: "read", boundary: "local", securitySensitive: false, recovery: "notNeeded" }),
-  ];
+  const effects = browserEffects(["navigate", "click", "waitVisible", "readText"]);
   return runCaseV3(
     caseDef,
     createPlaywrightBrowserRunOptions({
@@ -197,15 +193,7 @@ export async function runCustomerEmailCase(
       run: { id: "agent-ci-001", title: "Agent Approval Suite", app: { id: "app.agent", name: "Target Agent" } },
       outputDirectory,
       effects,
-      policy: {
-        maximumSideEffect: "externalEffect",
-        grants: effects.map((e) => ({
-          resource: e.resource,
-          operations: [e.operation],
-          boundaries: [e.boundary],
-          ...(e.recovery === "unknown" ? { allowUnknownRecovery: true } : {}),
-        })),
-      },
+      policy: reviewedPolicy,
     }),
   );
 }

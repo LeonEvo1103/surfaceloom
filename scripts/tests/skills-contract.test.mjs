@@ -223,6 +223,7 @@ test("cross-client plugin manifests are strict JSON aligned with repository vers
 for (const template of [
   "surfaceloom-adapter/references/adapter-template.ts",
   "surfaceloom-author/references/browser-approval-template.ts",
+  "surfaceloom-author/references/simple-chat-template.ts",
 ]) {
   test(`${template} typechecks against built @surfaceloom/* types`, async () => {
     await typecheckTemplateSource(await readFile(path.join(skillsRoot, template), "utf8"));
@@ -278,4 +279,67 @@ test("API import map runtime and type exports exist in built packages", async ()
   const source = typeImports.map(([name, symbols]) => `import type { ${symbols.join(", ")} } from "${name}";`).join("\n");
   await typecheckTemplateSource(source);
   await assert.rejects(() => typecheckTemplateSource(source.replace("CaseSpec", "RenamedCaseSpec")));
+});
+
+test("author templates keep declarations independent and route by declared effects", async () => {
+  const root = path.join(skillsRoot, "surfaceloom-author");
+  const author = await readFile(path.join(root, "SKILL.md"), "utf8");
+  assert.match(author, /declared effects/iu);
+  assert.match(author, /never downgrade a side-effect Case to `expectReply`/iu);
+  for (const name of ["simple-chat", "browser-approval"]) {
+    const reference = `references/${name}-template.ts`;
+    assert.ok(author.includes(`](${reference})`));
+    const source = await readFile(path.join(root, reference), "utf8");
+    assert.match(source, /browserEffects\(/u);
+    assert.match(source, /policy: reviewedPolicy/u);
+    assert.doesNotMatch(source, /grants\s*:|effects\.map/u);
+    assert.match(source, name === "simple-chat" ? /await expectReply\(/u : /toHaveNoExternalEffect\(/u);
+  }
+});
+
+test("chat template rejects stale or missing data on either side, including after reload", async () => {
+  const cwd = path.join(repoRoot, "packages/test");
+  const cli = path.join(cwd, "node_modules/tsx/dist/cli.mjs");
+  const source = await readFile(path.join(skillsRoot, "surfaceloom-author/references/simple-chat-template.ts"), "utf8");
+  const controls = `
+    import assert from "node:assert/strict";
+    const turn = { workspace: "w", session: "s", runId: "r", userMessageId: "u", answerId: "a" };
+    const current = { ...turn, text: "expected" };
+    let pair = [current, current];
+    const read = bindReply(turn, async () => pair);
+    assert.equal((await read()).state, "available");
+    for (const key of Object.keys(turn)) {
+      const old = { ...current, [key]: "old" };
+      for (pair of [[old, current], [current, old], [old, old]]) {
+        assert.equal((await read()).state, "unknown", key);
+      }
+    }
+    pair = [current, undefined];
+    assert.equal((await read()).state, "unknown");
+    pair = [current, current];
+    assert.equal((await read()).state, "available");
+  `;
+  await execFileAsync(process.execPath, [cli, "--input-type=module", "--eval", source + controls],
+    { cwd, timeout: 30_000 });
+});
+
+test("review catches five requirement downgrades independently of the runner verdict", async () => {
+  for (const name of ["SKILL.md", "references/review-checklist.md"]) {
+    const guide = await readFile(path.join(skillsRoot, "surfaceloom-review", name), "utf8");
+    for (const rule of [/autonomous.*names the tool/iu, /reload.*session and message identity/iu,
+      /stop then continue.*another completed turn/iu, /allow once.*zero writes before approval/iu,
+      /side-effect Case.*expectReply/iu, /full.*partial.*missing/iu, /runner verdict/iu]) {
+      assert.match(guide, rule);
+    }
+  }
+});
+
+test("exit 37 requires structured evidence before attributing failure", async () => {
+  const adapter = await readFile(path.join(skillsRoot, "surfaceloom-adapter/SKILL.md"), "utf8");
+  assert.match(adapter, /workspace.*session.*runId.*messageId.*answerId/u);
+  assert.match(adapter, /never map.*non-zero exit code.*structured status.*exit 37/iu);
+  const verify = await readFile(path.join(skillsRoot, "surfaceloom-verify/SKILL.md"), "utf8");
+  assert.doesNotMatch(verify, /Product defect caught|fix the (?:product|application)/iu);
+  assert.match(verify, /confirm.*criterion.*evidence.*product.*harness.*test/iu);
+  assert.match(verify, /exit 37 alone cannot establish/iu);
 });

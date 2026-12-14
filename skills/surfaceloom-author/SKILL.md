@@ -2,7 +2,7 @@
 name: surfaceloom-author
 description: "Author repeatable SurfaceLoom v3 verification Cases, AgentObservationProvider telemetry adapters, completion barriers, independent read-only resource probes, and runCaseV3 harnesses for AI agents across Playwright browsers, macOS Accessibility, and Windows UI Automation. Use when the user asks to test an AI agent's tool approvals, prove zero execution after user denial, catch duplicate or leaked tool side effects, or integrate @surfaceloom/* packages into a project."
 license: MIT
-compatibility: "Works in any coding agent supporting SKILL.md (Claude Code, Cursor, Codex, Antigravity). Target projects require Node.js >= 20 and @surfaceloom/*@0.2.0-alpha.2 from npm (plus Chrome/Chromium for Playwright browser surfaces, or built native hosts from a SurfaceLoom checkout for desktop surfaces)."
+compatibility: "Works in any coding agent supporting SKILL.md (Claude Code, Cursor, Codex, Antigravity). Templates require Node.js >= 20 and matching @surfaceloom/* checkout builds (plus Chrome/Chromium for Playwright browser surfaces, or built native hosts from a SurfaceLoom checkout for desktop surfaces)."
 metadata:
   author: "LeonEvo1103"
   version: "0.2.0-alpha.2"
@@ -11,11 +11,13 @@ metadata:
 
 # SurfaceLoom Author (`surfaceloom-author`)
 
-Use this skill to integrate **SurfaceLoom** (`@surfaceloom/*`) into an AI agent codebase so human-in-the-loop approvals, tool-call lifecycles, and downstream side effects are verified deterministically rather than guessed from final chat text or screenshots.
+## Choose by the Case's declared effects
 
-Before writing code, consult:
-- `references/api-cheatsheet.md` for exact package exports, locator shapes, and effect-grant rules.
-- `references/browser-approval-template.ts` for a type-checked end-to-end template (`defineCaseSpec` + `AgentObservationProvider` + `defineCaseV3` + `createPlaywrightBrowserRunOptions` + `runCaseV3`).
+Compare the original requirement, CaseSpec and execution plan before choosing a template. Keep every required effect and criterion. Browser navigation alone can require an external ceiling.
+
+- **Simple chat** with only ordinary browser interaction and reply checks uses [simple-chat-template.ts](references/simple-chat-template.ts). Bind one reader per turn. `expectReply` checks both visible and persisted text. Choose `mode: "equals"`, `mode: "contains"` (string default), or a RegExp. Reuse the bound reader after a real reload. For a same-check retry stay inside one `ctx.criterion` callback with the same reader, mode and expectation.
+- **Approval, denial, cancellation, tool execution or resource effects** require the [full approval flow](references/browser-approval-template.ts) with ledger, probe and completion barrier. Never downgrade a side-effect Case to `expectReply`, even if the answer says the action succeeded. Resolve missing declarations before writing the Case.
+- Follow [the API cheatsheet](references/api-cheatsheet.md). `browserEffects` adds the session and deduplicates browser actions. Append any other declared effects. Inject a separately reviewed policy. Never derive grants from effects.
 
 ## Core Invariants (Never Violate)
 
@@ -32,20 +34,18 @@ Before writing code, consult:
 
 ### Step 1: Install the minimal `@surfaceloom/*` packages
 
-For web/browser agent UIs:
-```bash
-npm install -D @surfaceloom/core@0.2.0-alpha.2 @surfaceloom/test@0.2.0-alpha.2 @surfaceloom/browser-playwright@0.2.0-alpha.2 playwright-core
-```
-Add `@surfaceloom/native@0.2.0-alpha.2` for macOS Accessibility (`/macos`, `/macos/v3`) or Windows UI Automation (`/windows`, `/windows/v3`), `@surfaceloom/service@0.2.0-alpha.2` to expose registered Cases over `stdio` or loopback HTTP MCP, and `@surfaceloom/llm-judge@0.2.0-alpha.2` (plus optional peer `openai` or `@anthropic-ai/sdk`) only when a Case needs opt-in evidence-bound semantic criteria.
+Both templates require matching checkout builds with `browserEffects` and `expectReply`. Use locally packed `@surfaceloom/core`, `@surfaceloom/test` and `@surfaceloom/browser-playwright` with `playwright-core` until released. The npm baseline `0.2.0-alpha.2` lacks these helpers.
+
+Add a matching build of `@surfaceloom/native` for macOS Accessibility or Windows UI Automation, `@surfaceloom/service` for MCP, and `@surfaceloom/llm-judge` with its provider only for opt-in semantic criteria.
 
 ### Step 2: Inspect the target agent & design non-invasive test hooks
 
-Locate three seams in the user's application:
+For simple chat, wire the turn reader in `surfaceloom-adapter` and skip to Step 4. For the full flow locate these three seams.
 1. **UI surface selectors:** Prefer stable `data-testid` attributes (`{ kind: "testId", key: "approval.deny", value: "approval.deny" }`). Avoid `{ kind: "role", value: "Deny" }` in v3 `DomLocator`—in `@surfaceloom/browser-playwright/v3`, `kind: "role"` maps `value` to the ARIA role name (such as `"button"`), not the accessible label.
 2. **Authoritative run & tool ledger endpoint/store:** Must expose `runId`, `callId`, `approvalRequested`, `requested`/`started`/`completed` counts, and a boolean proving the ledger is closed and background workers for that `runId` have settled.
 3. **Independent resource probe:** Read the actual database table, local file, queue, or mock SMTP/webhook outbox directly—do not trust the agent's own tool ledger as proof that no side effect occurred.
 
-### Step 3: Implement `AgentObservationProvider` and `defineCaseV3`
+### Step 3 (full flow): Implement `AgentObservationProvider` and `defineCaseV3`
 
 Copy and adapt `references/browser-approval-template.ts`:
 - Bind `runId` and `callId` via `bindAgentRun({ provider, runId, approvalCallId: callId, tools: [{ toolId, callId }], assertion: { timeoutMs, pollIntervalMs } })`.
