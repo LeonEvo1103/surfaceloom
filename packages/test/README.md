@@ -63,8 +63,18 @@ const reportCase = await executeCase(registry.require("example.value-case"), {
   platform 在入口读取一次，执行中修改 options 不会改变最终报告验证的平台。
 - `context.fixture(definition)` 读取 Case 显式列出的 fixture；依赖仍由 Core 负责解析。
 - `context.step({ id, title, criterionIds? }, body)` 执行一次，记录耗时、结果与验收关联，返回回调值。
-  `context.criterion(id, check)` 用验收条款原文生成步骤。回调必须通过抛错表达失败；返回 `false`
-  不代表断言失败。两者都应 `await`，不会重试动作或重新读取 observation。
+  `context.criterion(id, check)` 用验收条款原文生成步骤。两者都应 `await`。
+
+### 未发布的判定变更（SL-P3-101）
+
+`criterion` 与 `criterionIds` 非空的 `step` 现在会在回调抛错、返回 `false` 或 Promise 解析为
+`false` 时失败。若预期值本身为 `false`，可写 `() => assert.equal(actual, false)`。普通未关联步骤
+仍可返回布尔数据。
+
+在同一验收回调中，必须等待所有受管检查结束。`waitForObservation` 及其有界版本的非通过结果
+即使被忽略或随后有其他检查通过，也会导致失败。捕获受管断言异常后，若后续受管检查通过且
+没有其他失败或未完成检查，该步骤通过并在 `diagnostic` 留下警告。否则原异常仍导致失败。
+探索性读取放在验收回调外。
 
 ## 生命周期和结果
 
@@ -91,7 +101,7 @@ Reporter v2 不增加字段：最早观察到的错误保存在 `result.error`�
 `AggregateError` 按其原始顺序展开，首个 setup 错误不会被 rollback/teardown 覆盖。
 错误属性无法安全读取时使用明确 fallback，不让 message/name/errors getter 的异常中断清理。
 循环错误、安全读取失败、超过 32 层或 1000 个错误节点的诊断会明确标记，避免无界展开。
-生命周期和自动 criterion 步骤使用保留的 `kernel.` ID 前缀。最终结果由 Reporter 自身验证；
+作者步骤不能使用保留前缀 `kernel.` 和 `surfaceloom.judge.pending.`。最终结果由 Reporter 自身验证；
 内部验证 envelope 不作为实际 run 发布。上层报告 run 的时间区间应包含整个 executeCase 调用。
 
 ## 自动 observation 与 assertion

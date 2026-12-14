@@ -41,7 +41,10 @@ function renderTest(test: ReportedTestCaseV3): string {
 function renderResult(result: ReportedCaseExecutionResult, criteria: readonly CaseClause[]): string {
   const error = result.error === undefined ? "" : renderError(result.error, result, criteria);
   const reason = result.reason === undefined ? "" : `<p class="reason">${html(result.reason)}</p>`;
-  const steps = result.steps.map((step) => `<li class="${css(step.status)}">${label(step.status)} · ${html(step.title)} · ${step.durationMs} ms</li>`).join("");
+  const steps = result.steps.map((step) => {
+    const warning = step.diagnostic?.startsWith("⚠️") ? ` <mark>${html(step.diagnostic)}</mark>` : "";
+    return `<li class="${css(step.status)}">${label(step.status)} · ${html(step.title)} · ${step.durationMs} ms${warning}</li>`;
+  }).join("");
   const artifacts = result.artifacts.map(renderArtifact).join("");
   return `<p><strong>${label(result.status)}</strong> · ${result.durationMs} ms</p>${reason}${error}<ol>${steps}</ol><div class="evidence">${artifacts}</div>`;
 }

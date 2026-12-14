@@ -1,3 +1,4 @@
+import { managedCheck } from "./verdict-ledger.js";
 import type { TraceValue } from "@surfaceloom/core";
 import { assertIdentifier } from "./definition.js";
 import { attachErrorDiagnostic, attachErrorExpectation, errorSummary } from "./errors.js";
@@ -21,10 +22,12 @@ const observationAssertionResult = Symbol.for("@surfaceloom/test/observation-ass
  */
 export function waitForObservation<T extends TraceValue>(reader: ObservationReader<T>,
   options: ObservationAssertionOptions<T>): Promise<ObservationAssertionResult<T>> {
-  return pollObservation(reader, options);
+  return managedCheck("wait", () => pollObservation(reader, options),
+    (result) => new ObservationAssertionError(result));
 }
 
-async function pollObservation<T extends TraceValue>(reader: ObservationReader<T>,
+/** Internal polling primitive. Only the outermost receipt determines the verdict. */
+export async function pollObservation<T extends TraceValue>(reader: ObservationReader<T>,
   options: ObservationAssertionOptions<T>, inScope?: (value: T) => boolean): Promise<ObservationAssertionResult<T>> {
   if (typeof reader !== "function") throw new Error("Assertions require an observation reader, not a snapshot or promise.");
   const expectation = snapshotExpectation(options.expectation);
@@ -184,9 +187,8 @@ export function assertObservation<T extends TraceValue>(reader: ObservationReade
 }
 
 /** A barrier can only settle a count for the requested call or resource. */
-export async function assertScopedObservation<T extends TraceValue>(reader: ObservationReader<T>,
+export function assertScopedObservation<T extends TraceValue>(reader: ObservationReader<T>,
   options: ObservationAssertionOptions<T>, inScope?: (value: T) => boolean): Promise<ObservationAssertionResult<T>> {
-  const result = await pollObservation(reader, options, inScope);
-  if (result.status !== "passed") throw new ObservationAssertionError(result);
-  return result;
+  return managedCheck("assert", () => pollObservation(reader, options, inScope),
+    (result) => new ObservationAssertionError(result));
 }

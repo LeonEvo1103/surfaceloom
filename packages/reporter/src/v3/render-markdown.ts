@@ -66,6 +66,7 @@ function renderResult(result: ReportedCaseExecutionResult, prefix: string,
   }
   for (const step of result.steps) {
     lines.push(`  - ${icon(step.status)} ${md(step.title)}（${step.durationMs} ms）`);
+    if (step.diagnostic?.startsWith("⚠️")) lines.push(`    - ${md(step.diagnostic)}`);
   }
   for (const artifact of result.artifacts) lines.push(renderArtifact(artifact));
   return lines;

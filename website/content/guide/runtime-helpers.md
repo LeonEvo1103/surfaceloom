@@ -18,6 +18,14 @@ SurfaceLoom provides reusable helpers for workflows that combine browser actions
 
 These package names are source-checkout imports, not currently published npm installation targets.
 
+## Acceptance callback changes (unreleased)
+
+A `criterion` or a `step` with nonempty `criterionIds` fails if the callback returns `false` or resolves to `false`. To verify a false value, use `assert.equal(actual, false)`. A step without linked criteria can still return boolean data.
+
+Await every managed check. An unfinished check at callback exit fails the step. A non-passing `waitForObservation` or `waitForObservationBounded` result also fails it, even if you ignore the result or another check passes. Keep exploratory waits outside acceptance callbacks.
+
+Catching an assertion error from `expectAgent`, `assertObservation` or `assertObservationBounded` preserves the original failure. If a later managed check passes in the same callback and no other failures or pending checks remain, the step passes with a visible warning in its diagnostic. Optional reads inside `captureBoundedDiagnostic` do not affect this verdict.
+
 ## Run the consumer recipe
 
 After the [quick-start setup](./quick-start), run:

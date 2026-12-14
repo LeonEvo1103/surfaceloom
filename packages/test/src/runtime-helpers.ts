@@ -1,6 +1,8 @@
 import type { TraceValue } from "@surfaceloom/core";
-import { observationExpectation, observationSummary, waitForObservation } from "./assertion.js";
-import type { AssertionClock, AssertionFailure, ObservationAssertionResult } from "./assertion-contracts.js";
+import { observationExpectation, observationSummary, pollObservation } from "./assertion.js";
+import { cancellationAwareClock } from "./runtime-helper-clock.js";
+import { diagnosticOnly, managedCheck } from "./verdict-ledger.js";
+import type { AssertionFailure, ObservationAssertionResult } from "./assertion-contracts.js";
 import type { DeadlineTaskContext, DeadlineTaskOutcome } from "./deadline-contracts.js";
 import { startDeadlineTask } from "./deadline.js";
 import { attachErrorDiagnostic, attachErrorExpectation, errorSummary } from "./errors.js";
@@ -25,7 +27,13 @@ const systemClock: RuntimeHelperClock = Object.freeze({
  * receives the shared cancellation signal and a per-attempt remaining budget. Cancellation
  * prevents every later real read; an in-flight reader can remain unconfirmed in-process.
  */
-export async function waitForObservationBounded<T extends TraceValue>(
+export function waitForObservationBounded<T extends TraceValue>(
+  reader: BoundedObservationReader<T>, options: BoundedObservationOptions<T>,
+): Promise<BoundedObservationResult<T>> {
+  return boundedCheck(reader, options, "wait");
+}
+
+async function pollBounded<T extends TraceValue>(
   reader: BoundedObservationReader<T>, options: BoundedObservationOptions<T>,
 ): Promise<BoundedObservationResult<T>> {
   if (typeof reader !== "function") throw new Error("Bounded observations require a reader function.");
@@ -33,7 +41,7 @@ export async function waitForObservationBounded<T extends TraceValue>(
   const task = startDeadlineTask(async (deadline) => {
     const timeoutMs = deadline.remainingMs();
     const assertionClock = cancellationAwareClock(deadline, clock, deadline.deadlineMs - timeoutMs);
-    const assertion = await waitForObservation(async (readContext) => {
+    const assertion = await pollObservation(async (readContext) => {
       try {
         deadline.throwIfCancelled();
         const remainingMs = Math.min(readContext.remainingMs, deadline.remainingMs());
@@ -68,9 +76,14 @@ export async function waitForObservationBounded<T extends TraceValue>(
 }
 
 /** Await inside context.criterion(); non-passing results carry a structured bounded receipt. */
-export async function assertObservationBounded<T extends TraceValue>(
+export function assertObservationBounded<T extends TraceValue>(
   reader: BoundedObservationReader<T>, options: BoundedObservationOptions<T>,
 ): Promise<BoundedObservationResult<T>> {
+  return boundedCheck(reader, options, "assert");
+}
+
+function boundedCheck<T extends TraceValue>(reader: BoundedObservationReader<T>,
+  options: BoundedObservationOptions<T>, mode: "assert" | "wait"): Promise<BoundedObservationResult<T>> {
   // Keep only a reference: the envelope is read once, by the assertion itself, so a
   // getter-backed envelope cannot behave differently for the verdict. Reads that
   // complete after cancellation are discarded by the assertion and are not kept here.
@@ -81,16 +94,17 @@ export async function assertObservationBounded<T extends TraceValue>(
       if (!context.signal.aborted) lastRead = { envelope: observation };
       return observation;
     };
-  const result = await waitForObservationBounded(observed, options);
-  if (result.status === "passed") return result;
-  const error = new BoundedObservationAssertionError(result);
-  // A deadline can stop the inner assertion before it returns. The verdict is fixed
-  // by now, so describing the last completed read cannot change it.
-  if (result.assertion === null) {
-    attachErrorExpectation(error, { expected: declaredExpected(options),
-      actual: lastRead === undefined ? undefined : describeRead(lastRead.envelope) });
+  function failureFor(result: BoundedObservationResult<T>) {
+    const error = new BoundedObservationAssertionError(result);
+    // A deadline can stop the inner assertion before it returns. The verdict is fixed
+    // by now, so describing the last completed read cannot change it.
+    if (result.assertion === null) {
+      attachErrorExpectation(error, { expected: declaredExpected(options),
+        actual: lastRead === undefined ? undefined : describeRead(lastRead.envelope) });
+    }
+    return error;
   }
-  throw error;
+  return managedCheck(mode, () => pollBounded(observed, options), failureFor);
 }
 
 function describeRead(envelope: unknown): TraceValue | undefined {
@@ -102,6 +116,12 @@ function declaredExpected<T extends TraceValue>(options: BoundedObservationOptio
   try {
     const expectation = options.expectation;
     return expectation.kind === "absent" ? "absent" : expectation.expected;
+  } catch { return undefined; }
+}
+
+export function recordedBoundedResult(error: unknown): BoundedObservationResult<TraceValue> | undefined {
+  try {
+    return Object.getOwnPropertyDescriptor(error, boundedObservationResult)?.value;
   } catch { return undefined; }
 }
 
@@ -125,9 +145,9 @@ export async function captureBoundedDiagnostic<T>(
   options: BoundedDiagnosticOptions,
 ): Promise<BoundedDiagnosticResult<T>> {
   if (typeof callback !== "function") throw new Error("Diagnostic capture callback must be a function.");
-  const task = startDeadlineTask((deadline) => Promise.resolve(callback(Object.freeze({
+  const task = startDeadlineTask((deadline) => Promise.resolve(diagnosticOnly(() => callback(Object.freeze({
     signal: deadline.signal, remainingMs: deadline.remainingMs,
-  }))).then(
+  })))).then(
     (payload) => { if (deadline.signal.aborted) deadline.acknowledgeCancellation(); return payload; },
     (error: unknown) => { if (deadline.signal.aborted) deadline.acknowledgeCancellation(); throw error; },
   ), options);
@@ -162,53 +182,6 @@ function observationResult<T extends TraceValue>(outcome: DeadlineTaskOutcome<Ob
     clockFailure: outcome.clockFailure,
   };
   return Object.freeze(result);
-}
-
-function cancellationAwareClock(deadline: DeadlineTaskContext, clock: RuntimeHelperClock,
-  initialNow: number): AssertionClock {
-  let first = true;
-  return Object.freeze({
-    now: () => {
-      if (first) { first = false; return initialNow; }
-      if (deadline.signal.aborted) throw deadline.signal.reason;
-      return clock.now();
-    },
-    sleep: (durationMs: number) => abortableSleep(clock, deadline.signal, durationMs),
-  });
-}
-
-function abortableSleep(clock: RuntimeHelperClock, signal: AbortSignal, durationMs: number): Promise<void> {
-  if (signal.aborted) return Promise.reject(signal.reason);
-  return new Promise<void>((resolve, reject) => {
-    let finished = false;
-    let scheduling = true;
-    let firedSynchronously = false;
-    let cancel: (() => void) | undefined;
-    const done = (action: () => void) => {
-      if (finished) return;
-      finished = true;
-      signal.removeEventListener("abort", aborted);
-      try { cancel?.(); } catch { /* The sleep is already logically closed. */ }
-      action();
-    };
-    const aborted = () => done(() => reject(signal.reason));
-    signal.addEventListener("abort", aborted, { once: true });
-    if (signal.aborted) { aborted(); return; }
-    try {
-      cancel = clock.schedule(() => {
-        if (scheduling) { firedSynchronously = true; return; }
-        done(resolve);
-      }, durationMs);
-      scheduling = false;
-      if (typeof cancel !== "function") throw new Error("Runtime helper scheduler must return a cancellation function.");
-      if (finished) { try { cancel(); } catch { /* The sleep already resolved from cancellation. */ } return; }
-      if (firedSynchronously) throw new Error("Runtime helper scheduler must invoke callbacks asynchronously.");
-      if (signal.aborted) aborted();
-    } catch (error) {
-      scheduling = false;
-      done(() => reject(error));
-    }
-  });
 }
 
 function diagnosticCommon<T>(outcome: DeadlineTaskOutcome<T>, context: DeadlineTaskContext) {

@@ -6,10 +6,10 @@ import type { ExecutionEffectPolicy } from "./policy-contracts.js";
 import type { ResourceRegistration } from "./resources-contracts.js";
 
 export interface CaseStep {
-  /** Stable report id; the kernel. prefix is reserved for lifecycle records. */
+  /** Stable report id; kernel. and surfaceloom.judge.pending. are reserved. */
   readonly id: string;
   readonly title: string;
-  /** A fulfilled callback records these criteria as passed. */
+  /** A nonempty list applies the same verdict rules as criterion(). */
   readonly criterionIds?: readonly string[];
 }
 
@@ -18,7 +18,8 @@ export interface CaseContext {
   fixture<T>(definition: FixtureDefinition<T>): T;
   /** Runs once, records completion, and rethrows failures. Await this promise. */
   step<T>(step: CaseStep, body: () => T | Promise<T>): Promise<T>;
-  /** Records an explicit criterion check. The callback must throw on failure. */
+  /** Throw or return false to fail. Await all managed checks. Failed waits and
+   * unrecovered throws fail the criterion. A later managed pass after a caught throw adds a warning. */
   criterion<T>(id: string, check: () => T | Promise<T>): Promise<T>;
   /** Cooperative lifecycle cancellation; it does not imply forced JavaScript stop. */
   readonly signal: AbortSignal;

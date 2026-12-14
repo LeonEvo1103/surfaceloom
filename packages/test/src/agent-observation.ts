@@ -1,3 +1,4 @@
+import { assertionSetup } from "./verdict-ledger.js";
 import type {
   AssertionClock, CompletenessRequirement, ObservationAssertionResult,
 } from "./assertion-contracts.js";
@@ -65,9 +66,10 @@ export interface AgentCompletionAssertionOptions extends AgentAssertionOptions {
 
 export type NoExternalEffectAssertionOptions = AgentCompletionAssertionOptions;
 
-export function assertAgentRunState(provider: AgentObservationProvider, scope: AgentRunScope,
+export const assertAgentRunState = assertionSetup((
+  provider: AgentObservationProvider, scope: AgentRunScope,
   expectedState: string, options: AgentAssertionOptions):
-  Promise<ObservationAssertionResult<AgentRunStateObservation>> {
+  Promise<ObservationAssertionResult<AgentRunStateObservation>> => {
   const checked = runScope(scope);
   assertIdentifier(expectedState);
   return assertScopedObservation((context) => provider.readRunState(checked, context), {
@@ -75,23 +77,25 @@ export function assertAgentRunState(provider: AgentObservationProvider, scope: A
     expectation: { kind: "value", expected: { ...checked, state: expectedState },
       matches: (value) => value.state === expectedState },
   }, (value) => value.runId === checked.runId && typeof value.state === "string" && intact(value));
-}
+});
 
-export function assertAgentApprovalRequested(provider: AgentObservationProvider,
+export const assertAgentApprovalRequested = assertionSetup((
+  provider: AgentObservationProvider,
   scope: AgentCallScope, options: AgentAssertionOptions):
-  Promise<ObservationAssertionResult<AgentApprovalObservation>> {
+  Promise<ObservationAssertionResult<AgentApprovalObservation>> => {
   const checked = callScope(scope);
   return assertScopedObservation((context) => provider.readApproval(checked, context), {
     ...options,
     expectation: { kind: "value", expected: { ...checked, requested: true },
       matches: (value) => value.requested === true },
   }, (value) => sameCall(value, checked) && typeof value.requested === "boolean" && intact(value));
-}
+});
 
 /** Establishes that the selected lifecycle phase was observed at least once. */
-export function assertAgentToolCall(provider: AgentObservationProvider, scope: AgentCallScope,
+export const assertAgentToolCall = assertionSetup((
+  provider: AgentObservationProvider, scope: AgentCallScope,
   phase: "requested" | "started" | "completed", options: AgentAssertionOptions):
-  Promise<ObservationAssertionResult<AgentToolCallObservation>> {
+  Promise<ObservationAssertionResult<AgentToolCallObservation>> => {
   const checked = callScope(scope);
   const checkedPhase = lifecyclePhase(phase);
   return assertScopedObservation((context) => provider.readToolCall(checked, context), {
@@ -99,12 +103,13 @@ export function assertAgentToolCall(provider: AgentObservationProvider, scope: A
     expectation: { kind: "value", expected: { ...checked, phase: checkedPhase, countAtLeast: 1 },
       matches: (value) => value[checkedPhase] >= 1 },
   }, (value) => sameCall(value, checked) && validCounts(value));
-}
+});
 
 /** Establishes one requested -> started -> completed lifecycle for the exact call id. */
-export function assertAgentToolCallExactlyOnce(provider: AgentObservationProvider,
+export const assertAgentToolCallExactlyOnce = assertionSetup((
+  provider: AgentObservationProvider,
   scope: AgentCallScope, options: AgentCompletionAssertionOptions):
-  Promise<ObservationAssertionResult<AgentToolCallObservation>> {
+  Promise<ObservationAssertionResult<AgentToolCallObservation>> => {
   const checked = callScope(scope);
   const { completeness: inputCompleteness, ...assertionOptions } = options;
   const completeness = completionBarrier(inputCompleteness);
@@ -114,7 +119,7 @@ export function assertAgentToolCallExactlyOnce(provider: AgentObservationProvide
       expected: { ...checked, requested: 1, started: 1, completed: 1 },
       matches: (value) => value.requested === 1 && value.started === 1 && value.completed === 1 },
   }, (value) => sameCall(value, checked) && validCounts(value));
-}
+});
 
 /**
  * Proves zero external effects only for one exact declared resource at a completed barrier.
@@ -128,9 +133,10 @@ export function assertAgentResourceHasNoExternalEffect(provider: AgentObservatio
 }
 
 /** Every exact count includes an upper bound, so it needs the same proof as zero. */
-export function assertAgentResourceExternalEffectCount(provider: AgentObservationProvider,
+export const assertAgentResourceExternalEffectCount = assertionSetup((
+  provider: AgentObservationProvider,
   scope: AgentResourceScope, expectedCount: number, options: AgentCompletionAssertionOptions):
-  Promise<ObservationAssertionResult<AgentExternalEffectObservation>> {
+  Promise<ObservationAssertionResult<AgentExternalEffectObservation>> => {
   if (!nonnegativeCount(expectedCount)) {
     throw new Error("Expected external effect count must be a nonnegative safe integer.");
   }
@@ -144,7 +150,7 @@ export function assertAgentResourceExternalEffectCount(provider: AgentObservatio
       matches: (value) => value.count === expectedCount },
   }, (value) => value.runId === checked.runId && value.resource === checked.resource
     && intact(value) && value.boundary === "external" && nonnegativeCount(value.count));
-}
+});
 
 function runScope(scope: AgentRunScope): AgentRunScope {
   assertIdentifier(scope.runId);
