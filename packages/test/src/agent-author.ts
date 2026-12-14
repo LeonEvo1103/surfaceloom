@@ -1,3 +1,4 @@
+import { assertionSetup } from "./verdict-ledger.js";
 import type { AssertionClock, CompletenessRequirement, ObservationAssertionResult } from "./assertion-contracts.js";
 import {
   assertAgentApprovalRequested,
@@ -149,40 +150,46 @@ AgentRunExpectation | AgentToolExpectation | AgentResourceExpectation {
   if (tool !== undefined) return toolExpectation(tool, target as AgentTool);
   const resource = resources.get(target as AgentResource);
   if (resource !== undefined) return resourceExpectation(resource, target as AgentResource);
-  throw new Error("expectAgent() requires an author facade returned by bindAgentRun().");
+  return invalidTarget();
 }
+
+const invalidTarget = assertionSetup(() => {
+  throw new Error("expectAgent() requires an author facade returned by bindAgentRun().");
+});
 
 function runExpectation(bound: BoundRun): AgentRunExpectation {
   return Object.freeze({
-    toHaveRunState: (state: string, options?: AgentAuthorAssertionOptions) =>
-      assertAgentRunState(bound.provider, { runId: bound.runId }, state, merged(bound, options)),
-    toHaveRequestedApproval: ({ approvalCallId = bound.approvalCallId, ...options }: AgentAuthorApprovalOptions = {}) => {
+    toHaveRunState: assertionSetup((state: string, options?: AgentAuthorAssertionOptions) =>
+      assertAgentRunState(bound.provider, { runId: bound.runId }, state, merged(bound, options))),
+    toHaveRequestedApproval: assertionSetup((input: AgentAuthorApprovalOptions = {}) => {
+      const { approvalCallId = bound.approvalCallId, ...options } = input;
       if (approvalCallId === undefined) {
         throw new Error("Supply approvalCallId to bindAgentRun() or toHaveRequestedApproval().");
       }
       return assertAgentApprovalRequested(bound.provider,
         { runId: bound.runId, callId: approvalCallId }, merged(bound, options));
-    },
+    }),
   });
 }
 
 function toolExpectation(bound: BoundRun, tool: AgentTool): AgentToolExpectation {
   const scope = { runId: tool.runId, callId: tool.callId };
   return Object.freeze({
-    toHaveLifecyclePhase: (phase: "requested" | "started" | "completed",
+    toHaveLifecyclePhase: assertionSetup((phase: "requested" | "started" | "completed",
       options?: AgentAuthorAssertionOptions) =>
-      assertAgentToolCall(bound.provider, scope, phase, merged(bound, options)),
-    toHaveExecutedExactlyOnce: ({ barrier, ...options }: AgentAuthorCompletionOptions) =>
+      assertAgentToolCall(bound.provider, scope, phase, merged(bound, options))),
+    toHaveExecutedExactlyOnce: assertionSetup(({ barrier, ...options }: AgentAuthorCompletionOptions) =>
       assertAgentToolCallExactlyOnce(bound.provider, scope,
-        { ...merged(bound, options), completeness: barrier }),
+        { ...merged(bound, options), completeness: barrier })),
   });
 }
 
 function resourceExpectation(bound: BoundRun, resource: AgentResource): AgentResourceExpectation {
   const scope = { runId: resource.runId, resource: resource.resource };
-  const toHaveExternalEffectCount = (expectedCount: number, { barrier, ...options }: AgentAuthorCompletionOptions) =>
+  const toHaveExternalEffectCount = assertionSetup((expectedCount: number,
+    { barrier, ...options }: AgentAuthorCompletionOptions) =>
     assertAgentResourceExternalEffectCount(bound.provider, scope, expectedCount,
-      { ...merged(bound, options), completeness: barrier });
+      { ...merged(bound, options), completeness: barrier }));
   return Object.freeze({
     toHaveExternalEffectCount,
     toHaveNoExternalEffect: (options: AgentAuthorCompletionOptions) => toHaveExternalEffectCount(0, options),

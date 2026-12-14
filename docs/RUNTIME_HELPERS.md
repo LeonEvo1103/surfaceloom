@@ -31,6 +31,16 @@
 适合 adapter 自己区分“读不到”“还没满足”和“预算已到”。两者都保留既有 observation
 的可用、缺失、未知和完整性语义。
 
+**验收回调的判定变更（SL-P3-101）** 适用于 `criterion` 和 `criterionIds` 非空的 `step`。
+
+- 返回 `false` 或 Promise 解析为 `false` 会失败。要验证某值为假，可使用 `assert.equal(value, false)`。
+- 等待每个受管检查完成。退出时仍有未完成的检查会失败，迟到结果不会改写判定。
+- `waitForObservation` 和 `waitForObservationBounded` 返回非通过结果即失败，其他成功不能抵消。
+  探索性等待放在验收作用域外。`captureBoundedDiagnostic` 内的诊断采集不参与判定。
+- 捕获 `expectAgent`、`assertObservation` 或 `assertObservationBounded` 的异常仍会失败。
+  只有在该失败之后重新开始的同一检查通过，且无其他失败或未完成检查时，才带警告通过，警告写入步骤诊断。
+  同一检查指同一读取函数（`expectAgent` 为同一 provider）且期望值相同；并行运行的检查和其他检查的通过都不算重试。
+
 ```ts
 await context.criterion("job.completed", () => assertObservationBounded(
   async ({ signal, remainingMs }) => ({

@@ -110,6 +110,14 @@ export const closeWindowCase = defineCaseSpec({
 Reporter v2 接收 `{ spec, result }`。步骤的 `criterionIds` 应关联它实际检查的验收项，AI 和人
 无需根据步骤文案猜测覆盖关系。
 
+`context.criterion` 和 `criterionIds` 非空的 `context.step` 使用同一判定规则（SL-P3-101）。
+回调返回严格等于 `false` 的值（包括 Promise 解析值）、退出时仍有未完成的受管检查、
+或任何受管等待返回非通过结果，均记为失败。被捕获的受管断言异常保留原失败，除非在该失败之后
+重新开始的同一检查通过：同一读取函数（`expectAgent` 为同一 provider）且期望值相同。此时若无
+其他失败，步骤仍为 `passed`，并在 `result.steps[].diagnostic` 中明确警告。与失败并行运行的检查、
+其他检查的通过，以及调用前的参数校验错误都不能恢复失败。自定义断言仍可通过抛错表达失败。
+作者步骤 ID 禁用 `kernel.` 与 `surfaceloom.judge.pending.` 前缀。
+
 ```ts
 {
   spec: closeWindowCase,

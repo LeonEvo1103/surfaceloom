@@ -1,3 +1,5 @@
+import { infrastructureErrors } from "../errors.js";
+
 export type SurfaceProviderErrorCode =
   | "aborted"
   | "deadline"
@@ -12,6 +14,7 @@ export type SurfaceProviderErrorCode =
 export class SurfaceProviderError extends Error {
   constructor(readonly code: SurfaceProviderErrorCode, message: string, options?: ErrorOptions) {
     super(message, options);
+    infrastructureErrors.add(this);
     this.name = "SurfaceProviderError";
   }
 }

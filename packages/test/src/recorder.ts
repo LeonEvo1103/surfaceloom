@@ -6,6 +6,10 @@ import { errorDiagnostic, errorSummary } from "./errors.js";
 import {
   mergeFailureOrigins, recordedFailureOrigin, type RunCaseV3FailureOrigin,
 } from "./failure-origin.js";
+import { VerdictLedger } from "./verdict-ledger.js";
+
+const judgePrefix = "surfaceloom.judge.pending.";
+export function judgePendingStepId(id: string): string { return judgePrefix + id; }
 
 export class ExecutionRecorder {
   readonly #steps: TestStepResult[] = [];
@@ -40,6 +44,13 @@ export class ExecutionRecorder {
       return this.track(Promise.reject(error));
     }
     return this.track(this.record(checked, "step", body));
+  }
+
+  judgePending(id: string, criterionId: string): Promise<void> {
+    this.assertOpen();
+    const step = this.validateStep({ id: judgePendingStepId(id),
+      title: `Pending Judge criterion: ${id}`, criterionIds: [criterionId] }, true);
+    return this.track(this.record(step, "step", () => undefined, true));
   }
 
   criterion<T>(id: string, check: () => T | Promise<T>): Promise<T> {
@@ -84,19 +95,24 @@ export class ExecutionRecorder {
 
   snapshot(): readonly TestStepResult[] { return Object.freeze([...this.#steps]); }
 
-  private async record<T>(step: CaseStep, phase: string, body: () => T | Promise<T>): Promise<T> {
+  private async record<T>(step: CaseStep, phase: string, body: () => T | Promise<T>,
+    judgePending = false): Promise<T> {
+    const ledger = !judgePending && step.criterionIds?.length ? new VerdictLedger() : undefined;
     const started = performance.now();
     const index = this.#steps.length;
     this.#steps.push({ ...step, status: "failed", durationMs: 0 });
     try {
-      const value = await body();
-      this.#steps[index] = Object.freeze({ ...step, status: "passed", durationMs: elapsed(started) });
+      const value = await (ledger ? ledger.run(body) : body());
+      const warning = ledger?.verify(value);
+      this.#steps[index] = Object.freeze({ ...step, ...warning, status: "passed", durationMs: elapsed(started) });
       return value;
     } catch (error) {
       this.capture(phase, error, (step.criterionIds?.length ?? 0) > 0);
       this.#steps[index] = Object.freeze({ ...step, status: "failed", durationMs: elapsed(started),
         diagnostic: errorDiagnostic(phase, error) });
       throw error;
+    } finally {
+      if (ledger) ledger.closed = true;
     }
   }
 
@@ -116,10 +132,12 @@ export class ExecutionRecorder {
 
   private nextId(phase: string): string { return `kernel.${phase}.${++this.#sequence}`; }
 
-  private validateStep(step: CaseStep): CaseStep {
-    assertIdentifier(step.id);
-    if (step.id.startsWith("kernel.")) throw new Error("Step ids may not use the kernel. prefix.");
-    if (this.#ids.has(step.id)) throw new Error(`Duplicate step id: ${step.id}.`);
+  private validateStep(step: CaseStep, judgePending = false): CaseStep {
+    const { id } = step;
+    assertIdentifier(id);
+    if (!judgePending && id.startsWith(judgePrefix)) throw new Error(`Reserved step prefix: ${judgePrefix}`);
+    if (id.startsWith("kernel.")) throw new Error("Step ids may not use the kernel. prefix.");
+    if (this.#ids.has(id)) throw new Error(`Duplicate step id: ${id}.`);
     if (typeof step.title !== "string" || step.title.trim().length === 0) {
       throw new Error("A step needs a nonempty title.");
     }
@@ -130,8 +148,8 @@ export class ExecutionRecorder {
     for (const id of criterionIds) {
       if (!this.#criteria.has(id)) throw new Error(`Unknown acceptance criterion: ${id}.`);
     }
-    this.#ids.add(step.id);
-    return Object.freeze({ id: step.id, title: step.title,
+    this.#ids.add(id);
+    return Object.freeze({ id, title: step.title,
       criterionIds: Object.freeze([...criterionIds]) });
   }
 }

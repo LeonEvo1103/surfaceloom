@@ -27,6 +27,7 @@ export async function executeCase(
 
 export interface RunnerCaseInternals {
   readonly cleanupBoundary: ResourceCleanupBoundary;
+  judgePending(id: string, criterionId: string): Promise<void>;
   cleanupSnapshot(): ResourceCleanupResult;
 }
 
@@ -141,6 +142,7 @@ async function executeCaseKernel(
       deadline.throwIfCancelled();
       if (runnerBody === undefined) await definition.run(context);
       else await runnerBody(context, { cleanupBoundary: resources.cleanupBoundary,
+        judgePending: (id, criterionId) => recorder.judgePending(id, criterionId),
         cleanupSnapshot: () => resources.snapshot() });
     } catch (error) {
       if (!deadline.signal.aborted || error !== deadline.signal.reason) recorder.failure(phase, error);

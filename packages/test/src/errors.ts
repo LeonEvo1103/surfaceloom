@@ -13,8 +13,19 @@ interface ErrorExpectation {
   readonly actual?: TraceValue | undefined;
 }
 
-const structuredDiagnostics = new WeakMap<object, StructuredErrorDiagnostic>();
-const structuredExpectations = new WeakMap<object, ErrorExpectation>();
+// Keep attachments private to the runtime and available across src/dist constructors.
+const metadataKey = Symbol.for("surfaceloom.errorMetadata/v1");
+const shared = globalThis as typeof globalThis & { [metadataKey]?: {
+  structuredDiagnostics: WeakMap<object, StructuredErrorDiagnostic>;
+  structuredExpectations: WeakMap<object, ErrorExpectation>;
+  infrastructureErrors: WeakSet<object>;
+} };
+const { structuredDiagnostics, structuredExpectations, infrastructureErrors } = shared[metadataKey] ??= {
+  structuredDiagnostics: new WeakMap<object, StructuredErrorDiagnostic>(),
+  structuredExpectations: new WeakMap<object, ErrorExpectation>(),
+  infrastructureErrors: new WeakSet<object>(),
+};
+export { infrastructureErrors };
 /** Expected/actual are reader-facing summaries; the full result stays in the step diagnostic. */
 const expectationLimits: DiagnosticLimits = Object.freeze({ nodes: 256, characters: 2048,
   stringLength: 512, depth: 8, arrayItems: 32, objectFields: 32, bytes: 4 * 1024 });
