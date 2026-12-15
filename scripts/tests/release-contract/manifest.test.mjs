@@ -239,7 +239,7 @@ test("license and NOTICE bytes must substantiate claimed package/dependency cove
   assert.deepEqual(baseline.manifest.compliance.thirdParty.coveredPackageNames,
     releasePackageNames);
   assert.deepEqual(baseline.manifest.compliance.thirdParty.coveredDependencyNames,
-    ["@anthropic-ai/sdk", "@modelcontextprotocol/node", "@modelcontextprotocol/server",
+    ["@anthropic-ai/sdk", "@modelcontextprotocol/client", "@modelcontextprotocol/node", "@modelcontextprotocol/server",
       "openai", "playwright-core", "zod"]);
 
   const packageCoverage = releaseFixture();

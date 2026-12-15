@@ -26,6 +26,15 @@ for (const directory of packageDirectories) {
   }
 
   const lock = await readJson(path.join(packageRoot, "package-lock.json"));
+  if (directory === "service") {
+    const client = "@modelcontextprotocol/client";
+    const locked = lock.packages?.[`node_modules/${client}`];
+    if (locked?.license !== "MIT" || locked.dev || !locked.version
+        || manifest.dependencies?.[client] !== locked.version
+        || lock.packages[""].dependencies?.[client] !== locked.version) {
+      throw new Error(`${client} must be a locked MIT runtime dependency of service.`);
+    }
+  }
   for (const [key, lockedPackage] of Object.entries(lock.packages ?? {})) {
     const isRoot = key === "";
     const isLocalSurfaceLoomPackage = key.startsWith("..")

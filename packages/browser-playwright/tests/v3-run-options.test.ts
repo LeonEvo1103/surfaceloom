@@ -10,7 +10,7 @@ import {
   runCaseV3,
   type BrowserSurfaceAuthor,
 } from "@surfaceloom/test";
-import { createPlaywrightBrowserRunOptions } from "@surfaceloom/browser-playwright/v3";
+import { createPlaywrightBrowserCaseOptions, createPlaywrightBrowserRunOptions } from "@surfaceloom/browser-playwright/v3";
 
 import { FakeBrowserType, fakePlaywright } from "./fakes.js";
 
@@ -183,3 +183,15 @@ async function temporary(context: test.TestContext): Promise<string> {
   context.after(() => rm(directory, { recursive: true, force: true }));
   return directory;
 }
+
+test("case preset omits all runner-owned fields, even with a full run input", () => {
+  const input = { spec: caseSpec("playwright.preset.case"), run: runIdentity("ignored"),
+    effects, policy, outputDirectory: "ignored", stagingDirectory: "ignored", signal: new AbortController().signal };
+  const options = createPlaywrightBrowserCaseOptions(input);
+  assert.equal("id" in options.run, false);
+  assert.equal("signal" in options.execution, false);
+  assert.equal("outputDirectory" in options, false);
+  assert.equal("stagingDirectory" in options, false);
+  assert.equal(options.run.title, input.run.title);
+  assert.equal(options.execution.policy, policy);
+});

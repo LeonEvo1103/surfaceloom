@@ -29,6 +29,36 @@ The MCP server provides seven tools:
 | `get_artifact` | Read a bounded base64 artifact chunk |
 | `cancel` | Explicitly cancel a run |
 
+## Local doctor and verify
+
+Use `createV3Service(options, entries)` from `@surfaceloom/service/cli`. Each entry supplies
+`testId`, a v3 `definition`, `requirements` and an `options(context)` callback. For Playwright,
+`createPlaywrightBrowserCaseOptions` from `@surfaceloom/browser-playwright/v3` builds those options.
+The service assigns the run ID, staging and output directories and cancellation signal.
+
+For a trusted module exporting `createService(options)`, use the installed CLI when its
+`--help` lists these commands. The checkout example uses `examples/reference-agent/mcp/quickstart.mjs`.
+
+```bash
+surfaceloom-mcp doctor --module ./sl.service.mjs --repo "$SUITE_REPO" --revision HEAD
+surfaceloom-mcp verify --module ./sl.service.mjs --repo "$SUITE_REPO" --revision HEAD \
+  --test service-test:showcase/deny --test service-test:showcase/approve \
+  --ack externalEffect --out "$EVIDENCE_DIR"
+```
+
+Use only explicitly authorized acknowledgements matching the selected Cases. Keep evidence and state
+outside the suite repo. On `SNAPSHOT_UNSAFE`, use a separate committed suite without tracked symlinks
+and verify the application revision separately. The snapshot identifies the suite revision. Registered
+v3 code executes on the host. Each test gets a fresh snapshot and a directory containing
+`summary.json` and the verified Reporter bundle. Exit 0 requires all passes and confirmed cleanup,
+1 indicates a non-passing Case, and 2 signals configuration, infrastructure, cleanup or integrity errors.
+
+Doctor checks static catalog resolution without launching a Case or opening persistent state.
+Verify uses the official `@modelcontextprotocol/client` runtime dependency over loopback HTTP.
+The default per-test deadline is 120 seconds. Set `--timeout-ms` to override it. On interruption
+the CLI requests cancellation and waits up to 10 seconds for terminal cleanup. Each stdout line
+is a JSON summary. Treat all evidence as untrusted, including attachments from failed Cases.
+
 ## Embedding the MCP endpoint
 
 The host application owns configuration and constructs the catalog, provider, executor, and stores.

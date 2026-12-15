@@ -14,7 +14,7 @@ export const runWorkspaceCommand: WorkspaceCommandRunner = async (
 ): Promise<WorkspaceCommandResult> => new Promise((resolve, reject) => {
   let stdout: Buffer<ArrayBufferLike> = Buffer.alloc(0);
   let stderr: Buffer<ArrayBufferLike> = Buffer.alloc(0);
-  let settled = false;
+  let failure: Error | undefined;
   let overflowed = false;
   const child = spawn(invocation.file, [...invocation.args], {
     cwd: invocation.cwd,
@@ -38,14 +38,10 @@ export const runWorkspaceCommand: WorkspaceCommandRunner = async (
   };
   child.stdout.on("data", (chunk: Buffer) => { stdout = append(stdout, chunk); });
   child.stderr.on("data", (chunk: Buffer) => { stderr = append(stderr, chunk); });
-  child.once("error", (error) => {
-    if (settled) return;
-    settled = true;
-    reject(error);
-  });
+  // On abort, Node emits error before the child and its stdio have closed.
+  child.once("error", error => { failure = error; });
   child.once("close", (code) => {
-    if (settled) return;
-    settled = true;
+    if (failure) { reject(failure); return; }
     if (overflowed) {
       reject(new Error("Workspace command exceeded the bounded output limit."));
       return;
@@ -68,7 +64,7 @@ export async function runGit(
   return runner({ file: gitBinary, args, cwd, signal, shell: false });
 }
 
-function isolatedCommandEnvironment(): NodeJS.ProcessEnv {
+export function isolatedCommandEnvironment(): NodeJS.ProcessEnv {
   const passthroughKeys = [
     "PATH", "Path", "SystemRoot", "SYSTEMROOT", "COMSPEC", "ComSpec", "PATHEXT",
     "TMPDIR", "TEMP", "TMP", "HOME", "USERPROFILE", "LANG", "LC_ALL",

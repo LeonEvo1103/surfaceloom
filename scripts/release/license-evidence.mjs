@@ -13,6 +13,8 @@ const trustedDependencyLicenses = new Map([
     digest: "636eb7d79da9bb6d515a4b3fd417aa26679eb3cf16396ddab4bc55fa74e616e4" })],
   ["playwright-core@1.63.0", Object.freeze({ license: "Apache-2.0", byteLength: 11601,
     digest: "45873d00a0dd243596deb4aa23b2493b3d1f0671921bf2538ea431d7380220eb" })],
+  ["@modelcontextprotocol/client@2.0.0", Object.freeze({ license: "MIT", byteLength: 12227,
+    digest: "0382b0057770ca05e9c350a50aa3b1c1fea84da0bc81d723bf00b9aa841be58a" })],
   ["@modelcontextprotocol/node@2.0.0", Object.freeze({ license: "MIT", byteLength: 12227,
     digest: "0382b0057770ca05e9c350a50aa3b1c1fea84da0bc81d723bf00b9aa841be58a" })],
   ["@modelcontextprotocol/server@2.0.0", Object.freeze({ license: "MIT", byteLength: 12227,

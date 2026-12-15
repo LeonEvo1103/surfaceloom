@@ -6,6 +6,9 @@ import { createSurfaceLoomMcpHandler, listenSurfaceLoomMcp, serveSurfaceLoomMcpS
 import { createDefaultService, type ServiceOptions } from "./service.js";
 
 const usage = `Usage: surfaceloom-mcp [options]
+       surfaceloom-mcp doctor --module <path> --repo <dir> --revision <rev>
+       surfaceloom-mcp verify --module <path> --repo <dir> --revision <rev>
+          --test <id> [--test <id>...] [--ack <effect>...] --out <dir> [--timeout-ms <per-test-ms>]
   --help, -h                Show help
   --version, -v             Show package version
   --transport <stdio|http>  Transport (default: stdio)
@@ -70,6 +73,11 @@ async function loadService(modulePath: string | undefined, options: ServiceOptio
 }
 
 export async function runSurfaceLoomMcpCli(argv: readonly string[]): Promise<number> {
+  if (argv[0] === "verify" || argv[0] === "doctor") {
+    if (argv.includes("--help") || argv.includes("-h")) { process.stderr.write(usage + "\n"); return 0; }
+    const { runCommand } = await import("./commands.js");
+    return runCommand(argv[0], argv.slice(1), loadService);
+  }
   let args;
   try { args = parse(argv); } catch (error) { process.stderr.write(`${String(error)}\n`); return 2; }
   if (args.help) { process.stderr.write(`${usage}\n`); return 0; }
