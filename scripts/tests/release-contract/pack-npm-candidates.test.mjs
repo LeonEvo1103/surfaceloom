@@ -11,7 +11,10 @@ test("buildThirdPartyNotices validates every external runtime and peer dependenc
   const bytes = buildThirdPartyNotices(process.cwd());
   const parsed = JSON.parse(bytes.toString("utf8"));
   assert.equal(parsed.schemaVersion, "surfaceloom.third-party-notices/1");
-  assert.equal(parsed.components.length, 6);
+  assert.equal(parsed.components.length, 7);
+  const client = parsed.components.find(item => item.name === "@modelcontextprotocol/client");
+  assert.equal(client.version, "2.0.0");
+  assert.equal(client.license, "MIT");
 });
 
 test("packNpmCandidates rejects output directories inside the repository and invalid semver", () => {

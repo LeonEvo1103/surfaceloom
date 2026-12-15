@@ -1,4 +1,5 @@
-export * from "./agent-service.js";
+export { AgentTestService, type AgentTestServiceOptions, type ManagedWorkspaceProvider,
+  type StartTestRequest } from "./agent-service.js";
 export * from "./catalog.js";
 export * from "./executors/command/index.js";
 export * from "./executors/surfaceloom-v3/index.js";

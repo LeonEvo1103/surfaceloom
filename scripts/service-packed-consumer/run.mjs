@@ -18,7 +18,7 @@ try {
   await mkdir(consumerDirectory);
   await run("npm", ["--prefix", path.join(repositoryRoot, "packages/service"), "run", "build"],
     repositoryRoot);
-  const dependencies = { "@modelcontextprotocol/client": "2.0.0" };
+  const dependencies = {};
   for (const packageName of packages) {
     const packageDirectory = path.join(repositoryRoot, "packages", packageName);
     await run("npm", ["pack", "--silent", "--pack-destination", packDirectory], packageDirectory);
@@ -37,7 +37,7 @@ try {
     dependencies,
   }, null, 2)}\n`, "utf8");
   await run("npm", ["install", "--ignore-scripts", "--no-audit", "--no-fund"], consumerDirectory);
-  await run(process.execPath, ["--test", "mcp-flow.test.mjs", "crash-recovery.test.mjs"],
+  await run(process.execPath, ["--test", "mcp-flow.test.mjs", "crash-recovery.test.mjs", "verify.test.mjs"],
     consumerDirectory, {
       SURFACELOOM_CONSUMER_ROOT: consumerDirectory,
       SURFACELOOM_REPOSITORY_ROOT: repositoryRoot,

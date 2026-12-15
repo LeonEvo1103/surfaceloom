@@ -16,7 +16,9 @@ import type { PrepareOperationRecord } from "./workspaces/contracts.js";
 import type { WorkspaceProvider, WorkspaceSnapshot, WorkspaceSource } from "./workspace.js";
 import { exactKeys } from "./validation.js";
 
-const sensitiveEffects = new Set<EffectLevel>(["externalEffect", "securitySensitive"]);
+export function needsAcknowledgement(effect: EffectLevel) {
+  return effect === "externalEffect" || effect === "securitySensitive";
+}
 const supportedPlatforms = new Set<ServicePlatform>(["darwin", "linux", "win32"]);
 const maxArtifactChunkBytes = 256 * 1024;
 
@@ -50,7 +52,7 @@ export class AgentTestService {
   readonly #platform: ServicePlatform;
   readonly #snapshots = new Map<string, WorkspaceSnapshot>();
   readonly #snapshotOwners = new Map<string, string>();
-  readonly #preparations = new Map<OperationId, Promise<void>>();
+  readonly #preparations = new Map<OperationId, { controller: AbortController; pending: Promise<void> }>();
 
   constructor(options: AgentTestServiceOptions) {
     this.#catalog = options.catalog;
@@ -66,6 +68,20 @@ export class AgentTestService {
 
   catalog() { return this.#catalog.list(); }
 
+  checkRuntime(testId: string) {
+    const definition = this.#catalog.require(testId);
+    if (definition.runtime.executorId !== this.#runs.executorId) {
+      throw new TypeError(`No executor is registered for ${definition.runtime.executorId}.`);
+    }
+    if (definition.runtime.kind === "surfaceloom-v3" && definition.caseSpecs.length !== 1) {
+      throw new TypeError("A SurfaceLoom v3 service test must reference exactly one CaseSpec.");
+    }
+    if (!definition.requirements.platforms.includes(this.#platform)) {
+      throw new TypeError(`Test ${definition.testId} does not support ${this.#platform}.`);
+    }
+    return definition;
+  }
+
   prepare(sourceKey: string, revision: string): Readonly<{
     operationId: OperationId; status: "preparing";
   }> {
@@ -77,9 +93,16 @@ export class AgentTestService {
     const pending = this.#provider.prepare({ operationId, source, revision: requestedRevision },
       controller.signal).then((snapshot) => { this.#snapshots.set(snapshot.snapshotId, snapshot); })
       .finally(() => { this.#preparations.delete(operationId); });
-    this.#preparations.set(operationId, pending);
+    this.#preparations.set(operationId, { controller, pending });
     void pending.catch(() => undefined);
     return Object.freeze({ operationId, status: "preparing" });
+  }
+
+  /** Stop in-flight snapshot writes before the owning host removes temporary state. */
+  async cancelPreparations(): Promise<void> {
+    const active = [...this.#preparations.values()];
+    for (const { controller } of active) controller.abort();
+    await Promise.allSettled(active.map(item => item.pending));
   }
 
   operation(operationId: string): Readonly<PrepareOperationRecord> | undefined {
@@ -107,16 +130,8 @@ export class AgentTestService {
     const snapshotId = text(request.snapshotId, "snapshotId", 128);
     const snapshot = this.#snapshots.get(snapshotId);
     if (snapshot === undefined) throw new TypeError("Workspace snapshot is not ready in this service process.");
-    if (definition.runtime.executorId !== this.#runs.executorId) {
-      throw new TypeError(`No executor is registered for ${definition.runtime.executorId}.`);
-    }
-    if (definition.runtime.kind === "surfaceloom-v3" && definition.caseSpecs.length !== 1) {
-      throw new TypeError("A SurfaceLoom v3 service test must reference exactly one CaseSpec.");
-    }
-    if (!definition.requirements.platforms.includes(this.#platform)) {
-      throw new TypeError(`Test ${definition.testId} does not support ${this.#platform}.`);
-    }
-    if (sensitiveEffects.has(definition.effect) && request.acknowledgedEffect !== definition.effect) {
+    this.checkRuntime(definition.testId);
+    if (needsAcknowledgement(definition.effect) && request.acknowledgedEffect !== definition.effect) {
       throw new TypeError(`Test ${definition.testId} requires acknowledgedEffect=${definition.effect}.`);
     }
     const owner = this.#snapshotOwners.get(snapshotId);

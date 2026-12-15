@@ -142,11 +142,12 @@ function definition(testId, kind, effect, caseSpecs = [], artifacts = []) {
     output: { resultFormat: "surfaceloom.run-result/v1", artifacts } };
 }
 
-function v3Registration() {
-  const spec = { id: v3CaseId, locale: "en-US", platforms: ["web"],
-    suite: { id: "packed.consumer", name: "Packed consumer" }, name: "Packed v3 Case",
-    intent: "Prove that the installed service invokes the public v3 kernel.", preconditions: [],
-    acceptanceCriteria: [{ id: "status", text: "The neutral surface returns ready." }],
+export function v3Registration(id = v3CaseId, name = "已安装服务调用公开内核") {
+  const spec = { id, locale: "zh-CN", platforms: ["web"],
+    suite: { id: "packed.consumer", name: "仓外消费者" }, name,
+    intent: "验证安装后的服务通过公开内核读取独立夹具的就绪状态。",
+    preconditions: [{ id: "fixture", text: "已登记中性浏览器夹具。" }],
+    acceptanceCriteria: [{ id: "status", text: "状态控件返回就绪值 ready。" }],
     sideEffect: "writesLocal" };
   const definition = defineCaseV3({ spec, run: async (context) => {
     const surface = context.surface("page");
@@ -182,7 +183,7 @@ function v3Registration() {
           allowUnknownRecovery: true },
         { resource: "browser.readText", operations: ["read"], boundaries: ["local"] },
       ] }, timeoutMs: 2_000, cleanupTimeoutMs: 300 } };
-  return { testId: v3TestId, caseSpecId: v3CaseId,
+  return { testId: v3TestId, caseSpecId: id,
     resolve: () => ({ definition, options }) };
 }
 

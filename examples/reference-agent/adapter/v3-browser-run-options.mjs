@@ -4,13 +4,20 @@ import { defineExecutionPlan } from "@surfaceloom/test";
 const capabilities = Object.freeze([
   "browser.navigate", "browser.dom.inspect", "browser.dom.invoke",
 ]);
-const effects = Object.freeze([
+export const effects = Object.freeze([
   effect("browser.session", "execute", "local", "unknown"),
   effect("browser.navigate", "write", "external", "unknown"),
   effect("browser.click", "write", "local", "unknown"),
   effect("browser.waitVisible", "read", "local", "notNeeded"),
   effect("browser.readText", "read", "local", "notNeeded"),
 ]);
+
+export function browserPolicy() {
+  return Object.freeze({ maximumSideEffect: "externalEffect",
+    grants: effects.map((item) => ({ resource: item.resource, operations: [item.operation],
+      boundaries: [item.boundary], ...(item.recovery === "unknown"
+        ? { allowUnknownRecovery: true } : {}) })) });
+}
 
 /** Shared reference-agent Browser v3 wiring. Callers only supply Case/run identities and budgets. */
 export function referenceAgentBrowserRunOptions({
@@ -37,10 +44,6 @@ export function referenceAgentBrowserRunOptions({
   const environment = Object.freeze({ platform: "web", host: { os: host }, surfaces: {
     [browserSurfaceId]: { kind: "browser", capabilities },
   } });
-  const policy = Object.freeze({ maximumSideEffect: "externalEffect",
-    grants: effects.map((item) => ({ resource: item.resource, operations: [item.operation],
-      boundaries: [item.boundary], ...(item.recovery === "unknown"
-        ? { allowUnknownRecovery: true } : {}) })) });
   return Object.freeze({
     platform: "web", runnerHostId,
     run: { ...run, id: reportRunId, hosts: [
@@ -53,7 +56,7 @@ export function referenceAgentBrowserRunOptions({
     requiredEvidence: [{ artifactId: requiredArtifactId, requireComplete }],
     execution: { plan: defineExecutionPlan({ spec,
       requirements: { host: { os: [host] }, surfaces: environment.surfaces }, effects }),
-      environment, policy, timeoutMs: executionTimeoutMs, cleanupTimeoutMs },
+      environment, policy: browserPolicy(), timeoutMs: executionTimeoutMs, cleanupTimeoutMs },
     stagingDirectory, outputDirectory,
   });
 }

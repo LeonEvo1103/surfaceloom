@@ -14,6 +14,8 @@ const dependencyRoots = new Map([
   ["@anthropic-ai/sdk", ["packages", "llm-judge", "node_modules", "@anthropic-ai", "sdk"]],
   ["openai", ["packages", "llm-judge", "node_modules", "openai"]],
   ["playwright-core", ["packages", "browser-playwright", "node_modules", "playwright-core"]],
+  ["@modelcontextprotocol/client", ["packages", "service", "node_modules",
+    "@modelcontextprotocol", "client"]],
   ["@modelcontextprotocol/node", ["packages", "service", "node_modules",
     "@modelcontextprotocol", "node"]],
   ["@modelcontextprotocol/server", ["packages", "service", "node_modules",

@@ -26,6 +26,10 @@ export async function resolveCleanRevision(
   await context.verifyBoundary();
   await requireRepositoryRoot(sourcePath, context);
   await requireClean(sourcePath, context);
+  return resolveRevision(sourcePath, revision, context);
+}
+
+async function resolveRevision(sourcePath: string, revision: string, context: GitContext) {
   const result = await git(sourcePath, [
     "rev-parse", "--verify", "--end-of-options", `${revision}^{commit}`,
   ], context);
@@ -103,12 +107,22 @@ async function requireRepositoryRoot(sourcePath: string, context: GitContext): P
   }
 }
 
-async function requireClean(sourcePath: string, context: GitContext): Promise<void> {
+export async function inspectRevision(sourcePath: string, revision: string, context: GitContext) {
+  await requireRepositoryRoot(sourcePath, context);
+  const clean = await isClean(sourcePath, context);
+  return { clean, resolvedRevision: await resolveRevision(sourcePath, revision, context) };
+}
+
+async function isClean(sourcePath: string, context: GitContext) {
   const result = await git(sourcePath, [
     "status", "--porcelain=v1", "--untracked-files=all",
   ], context);
   if (result.exitCode !== 0) throw prepareFailure("Git worktree status could not be verified.");
-  if (result.stdout.length !== 0) {
+  return result.stdout.length === 0;
+}
+
+async function requireClean(sourcePath: string, context: GitContext): Promise<void> {
+  if (!await isClean(sourcePath, context)) {
     throw new WorkspacePreparationError(
       "dirty-worktree",
       "Workspace source or snapshot is dirty; preparation does not fall back to it.",
