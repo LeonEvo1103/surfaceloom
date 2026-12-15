@@ -14,11 +14,19 @@ SurfaceLoom provides reusable helpers for workflows that combine browser actions
 | Wait for a read-only observation | `waitForObservationBounded` from `@surfaceloom/test` | Returns a structured outcome within the caller's budget |
 | Assert an observation inside a criterion | `assertObservationBounded` from `@surfaceloom/test` | Throws a structured failure when the assertion cannot be satisfied |
 | Collect optional diagnostics | `captureBoundedDiagnostic` from `@surfaceloom/test` | Bounds collection while preserving the original test failure |
+| Check one agent reply | `expectReply` from `@surfaceloom/test` | Requires the on-screen text and the persisted text of the same turn to match the expected value |
+| Declare browser effects | `browserEffects` from `@surfaceloom/test` | Builds effect declarations for the browser actions a Case uses; grants stay separate |
 | Configure a browser run | `createPlaywrightBrowserRunOptions` from `@surfaceloom/browser-playwright/v3` | Builds configuration for the existing `runCaseV3` kernel |
 
-These package names are source-checkout imports, not currently published npm installation targets.
+All of these ship in the `@surfaceloom/*@0.2.0-alpha.3` npm packages. `expectReply` and `browserEffects` are new in that release.
 
-## Acceptance callback changes (unreleased)
+## Check one agent reply
+
+`await expectReply(ctx, criterionId, readReply, expected, options)` links the check to a declared criterion. Your adapter's `readReply` re-reads the UI and the stored conversation on every call and returns the turn's `runId`, `userMessageId`, `answerId`, `visibleText` and `persistedText` only after it confirms they belong to this turn. If ownership is unclear, it returns `unknown` instead.
+
+Both texts must match. A string matches as a substring by default; pass `{ mode: "equals" }` for an exact match, or pass a `RegExp`. The default timeout is 30 seconds, capped by the Case's remaining budget. A reply cannot prove how many tools ran or how many side effects happened, so check those with a separate ledger or probe.
+
+## Acceptance callback rules (since 0.2.0-alpha.3)
 
 A `criterion` or a `step` with nonempty `criterionIds` fails if the callback returns `false` or resolves to `false`. To verify a false value, use `assert.equal(actual, false)`. A step without linked criteria can still return boolean data.
 

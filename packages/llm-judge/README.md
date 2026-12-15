@@ -19,7 +19,7 @@ and map authentication, rate-limit, server, and malformed-response failures to
 explicit non-passing outcomes.
 
 The SDKs are optional peer dependencies. Experimental alpha packages
-(`@surfaceloom/llm-judge@0.2.0-alpha.2`) are published on npm—install the package
+(`@surfaceloom/llm-judge@0.2.0-alpha.3`) are published on npm—install the package
 together with only the SDK needed by your consumer:
 
 ```bash

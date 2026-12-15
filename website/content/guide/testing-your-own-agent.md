@@ -12,7 +12,7 @@ The built-in showcase runs `examples/reference-agent`, a deterministic local fix
 3. **An independent read-only probe** (`ObservationReader`) of the target database, queue, file, or mock downstream service that the tool would mutate.
 
 ::: info Installing the experimental alpha packages
-All nine `@surfaceloom/*` TypeScript packages are published on npm as experimental alpha releases (`0.2.0-alpha.2`) with no stable API guarantee:
+All nine `@surfaceloom/*` TypeScript packages are published on npm as experimental alpha releases (`0.2.0-alpha.3`) with no stable API guarantee:
 
 ```bash
 npm install -D @surfaceloom/core @surfaceloom/test @surfaceloom/browser-playwright playwright-core
@@ -229,15 +229,11 @@ If your resource is local (for example, a SQLite table or local workspace file r
 
 ```ts
 import { createPlaywrightBrowserRunOptions } from "@surfaceloom/browser-playwright/v3";
-import { defineEffect, runCaseV3 } from "@surfaceloom/test";
+import { browserEffects, runCaseV3 } from "@surfaceloom/test";
 
-const effects = [
-  defineEffect({ resource: "browser.session", operation: "execute", boundary: "local", securitySensitive: false, recovery: "unknown" }),
-  defineEffect({ resource: "browser.navigate", operation: "write", boundary: "external", securitySensitive: false, recovery: "unknown" }),
-  defineEffect({ resource: "browser.click", operation: "write", boundary: "local", securitySensitive: false, recovery: "unknown" }),
-  defineEffect({ resource: "browser.waitVisible", operation: "read", boundary: "local", securitySensitive: false, recovery: "notNeeded" }),
-  defineEffect({ resource: "browser.readText", operation: "read", boundary: "local", securitySensitive: false, recovery: "notNeeded" }),
-];
+// Declares browser.session plus one effect per action kind the Case uses.
+// It never creates grants: the policy below authorizes them separately.
+const effects = browserEffects(["navigate", "click", "waitVisible", "readText"]);
 
 const myDenyCase = createDenyEmailCase(denyEmailSpec, "http://127.0.0.1:3000");
 

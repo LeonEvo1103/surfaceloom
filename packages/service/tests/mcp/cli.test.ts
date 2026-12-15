@@ -22,7 +22,7 @@ test("CLI help and version use the documented streams", () => {
   for (const flag of ["--version", "-v"]) {
     const result = invoke(flag);
     assert.equal(result.status, 0); assert.equal(result.stderr, "");
-    assert.equal(result.stdout, "0.2.0-alpha.2\n");
+    assert.equal(result.stdout, "0.2.0-alpha.3\n");
   }
 });
 
