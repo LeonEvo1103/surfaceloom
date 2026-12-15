@@ -1,4 +1,4 @@
-# SurfaceLoom checkout API Cheatsheet
+# SurfaceLoom `@surfaceloom/*@0.2.0-alpha.3` API Cheatsheet
 
 ## Package Import Map (Exact Exports)
 

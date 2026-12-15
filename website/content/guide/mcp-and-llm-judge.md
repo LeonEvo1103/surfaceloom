@@ -38,7 +38,7 @@ Runs are persisted before dispatch, and repeating `run` with the same `requestId
 To expose your own `defineCaseV3` Cases to Claude Code, Cursor, Codex, or any MCP client over `stdio`, install `@surfaceloom/test` and `@surfaceloom/service`:
 
 ```bash
-npm install -D @surfaceloom/test@0.2.0-alpha.2 @surfaceloom/service@0.2.0-alpha.2
+npm install -D @surfaceloom/test@0.2.0-alpha.3 @surfaceloom/service@0.2.0-alpha.3
 ```
 
 Export an async `createService({ repositoryRoot, stateDir })` function from a local module such as `service.mjs`. This minimal example registers one Case in `SurfaceLoomV3Executor` and publishes a full Reporter v3 bundle (`report.json`, `index.html`, `ai-review.md`, `complete.json`):
@@ -201,13 +201,25 @@ Start the `stdio` server directly or wire it into your MCP client configuration 
   "mcpServers": {
     "surfaceloom": {
       "command": "npx",
-      "args": ["-y", "@surfaceloom/service@0.2.0-alpha.2", "--module", "./service.mjs", "--repo", "."]
+      "args": ["-y", "@surfaceloom/service@0.2.0-alpha.3", "--module", "./service.mjs", "--repo", "."]
     }
   }
 }
 ```
 
 Pass `--repo <git-dir>` pointing at a clean local Git repository so `prepare` can snapshot committed revisions, and optionally `--state-dir <dir>` outside the repo to retain run history and artifacts across restarts.
+
+### Check and run registered Cases from the CLI
+
+Since `0.2.0-alpha.3`, the same module can be checked and run without an MCP client. `doctor` resolves the catalog without launching a Case. `verify` runs each selected Case against a fresh snapshot of the given revision through the official MCP client over loopback HTTP, then checks the published report bundle:
+
+```bash
+npx surfaceloom-mcp doctor --module ./service.mjs --repo . --revision HEAD
+npx surfaceloom-mcp verify --module ./service.mjs --repo . --revision HEAD \
+  --test service-test:my-agent/reject-has-no-side-effects --out ../sl-evidence
+```
+
+Keep `--out` outside the repository; overlapping paths are rejected before any Case runs. A Case whose declared effect is `externalEffect` or `securitySensitive` also needs a matching `--ack`, which you should pass only after authorizing that effect; `doctor` lists them under `requiredAcks`. Each test gets a 120-second deadline unless you set `--timeout-ms`. Exit code `0` means every Case passed and cleanup was confirmed, `1` means a Case did not pass, and `2` means a configuration, infrastructure, cleanup or integrity error.
 
 ## Evidence-bound LLM Judge (`@surfaceloom/llm-judge`)
 
@@ -220,4 +232,4 @@ When a UI or artifact check is genuinely semantic—such as classifying an ambig
 
 ## Current verification status
 
-The reference-agent browser MCP slice (registering 11 self-cleaning browser Cases and running 3 approval Cases end-to-end against owned Chrome/Chromium in CI—`deny` and `deny-but-execute` over loopback HTTP, and `approve` over `stdio`—with verified Reporter v3 bundles and failure screenshots) is `live-fixture-tested`. Broader `@surfaceloom/service` boundaries (registered command execution, out-of-tree `.tgz` consumer conformance, and process crash recovery) and `@surfaceloom/llm-judge` are `contract-tested` (published on npm as experimental `0.2.0-alpha.2` packages). Real LLM API calls remain explicit opt-in smoke tests outside default CI. See [Supported platforms and verification limits](./capabilities) for details.
+The reference-agent browser MCP slice (registering 11 self-cleaning browser Cases and running 3 approval Cases end-to-end against owned Chrome/Chromium in CI—`deny` and `deny-but-execute` over loopback HTTP, and `approve` over `stdio`—with verified Reporter v3 bundles and failure screenshots) is `live-fixture-tested`. Broader `@surfaceloom/service` boundaries (registered command execution, out-of-tree `.tgz` consumer conformance, and process crash recovery) and `@surfaceloom/llm-judge` are `contract-tested` (published on npm as experimental `0.2.0-alpha.3` packages). Real LLM API calls remain explicit opt-in smoke tests outside default CI. See [Supported platforms and verification limits](./capabilities) for details.

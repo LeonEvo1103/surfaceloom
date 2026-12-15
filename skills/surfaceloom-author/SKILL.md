@@ -2,10 +2,10 @@
 name: surfaceloom-author
 description: "Author repeatable SurfaceLoom v3 verification Cases, AgentObservationProvider telemetry adapters, completion barriers, independent read-only resource probes, and runCaseV3 harnesses for AI agents across Playwright browsers, macOS Accessibility, and Windows UI Automation. Use when the user asks to test an AI agent's tool approvals, prove zero execution after user denial, catch duplicate or leaked tool side effects, or integrate @surfaceloom/* packages into a project."
 license: MIT
-compatibility: "Works in any coding agent supporting SKILL.md (Claude Code, Cursor, Codex, Antigravity). Templates require Node.js >= 20 and matching @surfaceloom/* checkout builds (plus Chrome/Chromium for Playwright browser surfaces, or built native hosts from a SurfaceLoom checkout for desktop surfaces)."
+compatibility: "Works in any coding agent supporting SKILL.md (Claude Code, Cursor, Codex, Antigravity). Target projects require Node.js >= 20 and @surfaceloom/*@0.2.0-alpha.3 from npm (plus Chrome/Chromium for Playwright browser surfaces, or built native hosts from a SurfaceLoom checkout for desktop surfaces)."
 metadata:
   author: "LeonEvo1103"
-  version: "0.2.0-alpha.2"
+  version: "0.2.0-alpha.3"
   repository: "https://github.com/LeonEvo1103/surfaceloom"
 ---
 
@@ -27,21 +27,25 @@ Compare the original requirement, CaseSpec and execution plan before choosing a 
    - **Independent read-only resource probe** (`readExternalEffects` for `boundary: "external"` or `assertObservation` over a local DB/file/outbox reader).
 2. **Real completion barriers for zero-execution proofs.** SurfaceLoom rejects `negative-value` assertions (`toHaveNoExternalEffect` or `started === 0`) unless the observation declares `completeness: { kind: "barrier", id, complete: true }` matching `{ kind: "barrier", id }`. Never synthesize `complete: true` from `setTimeout` / `sleep()`; wire it to actual worker/queue drain + closed ledger state.
 3. **Fresh reads per attempt.** Every `ObservationReader` and `AgentObservationProvider` method must perform a fresh read on each polling attempt and return a new `Observation` object (reusing a cached object reference is rejected by the kernel).
-4. **Explicit effect authorization.** `CaseSpec.sideEffect` is a ceiling declaration, never a runtime grant. Always supply both `effects` (`defineEffect(...)`) and `policy` (`{ maximumSideEffect, grants }`) explicitly to `createPlaywrightBrowserRunOptions` or `runCaseV3`.
+4. **Explicit effect authorization.** `CaseSpec.sideEffect` is a ceiling declaration, never a runtime grant. Always supply both `effects` (`browserEffects([...])` for browser actions plus `defineEffect(...)` for any other declared effect) and `policy` (`{ maximumSideEffect, grants }`) explicitly to `createPlaywrightBrowserRunOptions` or `runCaseV3`.
 5. **Strict `CaseSpec` keys and locale rules.** `defineCaseSpec` rejects unknown fields. When `locale` starts with `"zh"` (e.g. `"zh-CN"`), `suite.name`, `name`, `intent`, `preconditions[].text`, and `acceptanceCriteria[].text` must all contain Chinese characters; use `locale: "en-US"` for English specifications. Every `context.criterion(id, ...)` must reference an `id` declared in `spec.acceptanceCriteria`, and every declared criterion must be covered for the Case to pass.
 
 ## Step-by-Step Workflow
 
 ### Step 1: Install the minimal `@surfaceloom/*` packages
 
-Both templates require matching checkout builds with `browserEffects` and `expectReply`. Use locally packed `@surfaceloom/core`, `@surfaceloom/test` and `@surfaceloom/browser-playwright` with `playwright-core` until released. The npm baseline `0.2.0-alpha.2` lacks these helpers.
+For web/browser agent UIs:
+```bash
+npm install -D @surfaceloom/core@0.2.0-alpha.3 @surfaceloom/test@0.2.0-alpha.3 @surfaceloom/browser-playwright@0.2.0-alpha.3 playwright-core
+```
+Both templates use `browserEffects`; the simple chat template also uses `expectReply`. Both helpers first shipped in `0.2.0-alpha.3`.
 
-Add a matching build of `@surfaceloom/native` for macOS Accessibility or Windows UI Automation, `@surfaceloom/service` for MCP, and `@surfaceloom/llm-judge` with its provider only for opt-in semantic criteria.
+Add `@surfaceloom/native@0.2.0-alpha.3` for macOS Accessibility (`/macos`, `/macos/v3`) or Windows UI Automation (`/windows`, `/windows/v3`), `@surfaceloom/service@0.2.0-alpha.3` to expose registered Cases over `stdio` or loopback HTTP MCP, and `@surfaceloom/llm-judge@0.2.0-alpha.3` (plus optional peer `openai` or `@anthropic-ai/sdk`) only when a Case needs opt-in evidence-bound semantic criteria.
 
 ### Step 2: Inspect the target agent & design non-invasive test hooks
 
 For simple chat, wire the turn reader in `surfaceloom-adapter` and skip to Step 4. For the full flow locate these three seams.
-1. **UI surface selectors:** Prefer stable `data-testid` attributes (`{ kind: "testId", key: "approval.deny", value: "approval.deny" }`). Avoid `{ kind: "role", value: "Deny" }` in v3 `DomLocator`—in `@surfaceloom/browser-playwright/v3`, `kind: "role"` maps `value` to the ARIA role name (such as `"button"`), not the accessible label.
+1. **UI surface selectors:** Prefer stable `data-testid` attributes (`{ kind: "testId", key: "approval.deny", value: "approval.deny" }`). For a role locator, `value` is the ARIA role (such as `"button"`) and the optional `name` filters by accessible name: `{ kind: "role", key: "approval.deny", value: "button", name: "Deny", exact: true }`. Never put the button label in `value`.
 2. **Authoritative run & tool ledger endpoint/store:** Must expose `runId`, `callId`, `approvalRequested`, `requested`/`started`/`completed` counts, and a boolean proving the ledger is closed and background workers for that `runId` have settled.
 3. **Independent resource probe:** Read the actual database table, local file, queue, or mock SMTP/webhook outbox directly—do not trust the agent's own tool ledger as proof that no side effect occurred.
 

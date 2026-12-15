@@ -213,7 +213,7 @@ export function packNpmCandidates({
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
-  const version = process.argv[2] ?? "0.2.0-alpha.2";
+  const version = process.argv[2] ?? "0.2.0-alpha.3";
   const out = process.argv[3];
   if (!out) {
     process.stderr.write("Usage: node scripts/release/pack-npm-candidates.mjs <version> <output-dir>\n");
