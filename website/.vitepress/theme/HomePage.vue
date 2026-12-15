@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { withBase } from 'vitepress';
 import EvidencePanel from './EvidencePanel.vue';
+import { fieldWins, releaseHighlights } from './fieldWins';
 import { showcase } from './showcase';
 
 const questions = [
@@ -91,7 +92,7 @@ const listings = [
           <a class="loom-button primary" :href="withBase('/guide/testing-your-own-agent.html')">Test your own agent <span aria-hidden="true">↗</span></a>
           <a class="loom-button secondary" :href="withBase('/guide/quick-start.html')">Run the showcase <span aria-hidden="true">↗</span></a>
         </div>
-        <p class="hero-footnote">Real Chrome / Chromium <span class="footnote-sep" aria-hidden="true">·</span> No model API key <span class="footnote-sep" aria-hidden="true">·</span> <code>@surfaceloom/*</code> on <a href="https://www.npmjs.com/package/@surfaceloom/test">npm ↗</a> <span class="footnote-sep" aria-hidden="true">·</span> <a href="https://github.com/LeonEvo1103/surfaceloom">GitHub ↗</a></p>
+        <p class="hero-footnote">Real Chrome / Chromium <span class="footnote-sep" aria-hidden="true">·</span> <code>0.2.0-alpha.3</code> on <a href="https://www.npmjs.com/package/@surfaceloom/test">npm ↗</a> <span class="footnote-sep" aria-hidden="true">·</span> Verdict Ledger &amp; 4 Agent Skills <span class="footnote-sep" aria-hidden="true">·</span> <a href="https://github.com/LeonEvo1103/surfaceloom">GitHub ↗</a></p>
       </div>
       <div class="hero-evidence"><EvidencePanel /></div>
     </section>
@@ -138,9 +139,45 @@ const listings = [
       <a :href="withBase('/guide/reference.html')">Explore the framework <span aria-hidden="true">↗</span></a>
     </div>
 
+    <section class="loom-wild loom-wrap" aria-labelledby="wild-title">
+      <div class="wild-header">
+        <div>
+          <p class="loom-eyebrow">01 / CAUGHT IN THE WILD</p>
+          <h2 id="wild-title">Real bugs caught in<br>production AI agents.</h2>
+        </div>
+        <div class="wild-meta">
+          <p>Stop-button races, stale async callbacks, and canceled workflows that kept firing side effects—reproduced and fixed upstream.</p>
+          <a class="loom-text-link" :href="withBase('/guide/caught-in-the-wild.html')">Read the case studies &amp; 0.2.0-alpha.3 notes <span aria-hidden="true">↗</span></a>
+        </div>
+      </div>
+      <div class="wild-grid">
+        <article v-for="win in fieldWins" :key="win.id" class="wild-card">
+          <div class="wild-card-top">
+            <span class="wild-project">{{ win.project }} <span class="wild-stars">{{ win.stars }}</span></span>
+            <span class="wild-status" :class="`is-${win.tone}`">{{ win.badge }}</span>
+          </div>
+          <h3><a :href="win.href">{{ win.title }} <span aria-hidden="true">↗</span></a></h3>
+          <p class="wild-summary">{{ win.summary }}</p>
+          <div class="wild-links">
+            <a class="wild-ref" :href="win.href">{{ win.ref }} ↗</a>
+            <a v-if="win.secondaryRef && win.secondaryHref" class="wild-ref is-secondary" :href="win.secondaryHref">{{ win.secondaryRef }} ↗</a>
+          </div>
+        </article>
+      </div>
+      <div class="release-strip" aria-label="0.2.0-alpha.3 highlights">
+        <span class="release-tag">NEW IN 0.2.0-ALPHA.3</span>
+        <ul class="release-list">
+          <li v-for="item in releaseHighlights" :key="item.label">
+            <strong>{{ item.label }}</strong>
+            <span>{{ item.detail }}</span>
+          </li>
+        </ul>
+      </div>
+    </section>
+
     <section class="loom-questions loom-wrap" aria-labelledby="questions-title">
       <div class="section-heading">
-        <p class="loom-eyebrow">01 / ASK BETTER QUESTIONS</p>
+        <p class="loom-eyebrow">02 / ASK BETTER QUESTIONS</p>
         <h2 id="questions-title">A plausible answer<br>is only the beginning.</h2>
       </div>
       <div class="question-grid">
@@ -156,7 +193,7 @@ const listings = [
     <section class="loom-results" aria-labelledby="results-title">
       <div class="loom-wrap results-grid">
         <div class="results-intro">
-          <p class="loom-eyebrow">02 / THE REFERENCE FIXTURE</p>
+          <p class="loom-eyebrow">03 / THE REFERENCE FIXTURE</p>
           <h2 id="results-title">Good tests<br>catch bad behavior.</h2>
           <p>Four Cases. One deterministic agent. A real, owned browser for each run.</p>
           <div class="result-tally"><span><b>2</b> passed</span><span><b>2</b> failed</span></div>
