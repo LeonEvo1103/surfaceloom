@@ -8,7 +8,7 @@ description: Test AI agent approvals, tool execution, and actual side effects. R
 
 <HomePage>
 
-<p class="loom-eyebrow">03 / FAMILIAR TOOLS. EXPLICIT BOUNDARIES.</p>
+<p class="loom-eyebrow">04 / FAMILIAR TOOLS. EXPLICIT BOUNDARIES.</p>
 
 ## Built around your tools. Grounded in evidence.
 

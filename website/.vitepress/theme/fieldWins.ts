@@ -1,0 +1,61 @@
+export interface FieldWin {
+  id: string;
+  project: string;
+  stars: string;
+  badge: string;
+  tone: 'merged' | 'fixed';
+  ref: string;
+  href: string;
+  title: string;
+  summary: string;
+  secondaryRef?: string;
+  secondaryHref?: string;
+}
+
+export const fieldWins: readonly FieldWin[] = [
+  {
+    id: 'anything-llm',
+    project: 'AnythingLLM',
+    stars: '69k+ ★',
+    badge: 'PR MERGED',
+    tone: 'merged',
+    ref: 'Mintplex-Labs/anything-llm#7649',
+    href: 'https://github.com/Mintplex-Labs/anything-llm/pull/7649',
+    title: 'Stop clicked in UI — next HTTP step still fired',
+    summary:
+      'After aborting an active agent flow, the UI reported cancellation while subsequent HTTP POST steps still launched in the background. Caught with an out-of-band HTTP ledger and fixed upstream.',
+    secondaryRef: 'Also merged: #7650 (non-streaming directOutput)',
+    secondaryHref: 'https://github.com/Mintplex-Labs/anything-llm/pull/7650',
+  },
+  {
+    id: 'cherry-studio',
+    project: 'Cherry Studio',
+    stars: '54k+ ★',
+    badge: 'PR MERGED',
+    tone: 'merged',
+    ref: 'CherryHQ/cherry-studio#27485',
+    href: 'https://github.com/CherryHQ/cherry-studio/pull/27485',
+    title: 'Stale async upload read overwrote closed editor state',
+    summary:
+      'Closing or replacing an image upload left an in-flight read callback unguarded, allowing late async completion to mutate UI state after the user moved on.',
+  },
+  {
+    id: 'mastra',
+    project: 'Mastra',
+    stars: '30k+ ★',
+    badge: 'FIXED UPSTREAM',
+    tone: 'fixed',
+    ref: 'mastra-ai/mastra#33180',
+    href: 'https://github.com/mastra-ai/mastra/issues/33180',
+    title: 'Canceled workflow still retried steps & fired side effects',
+    summary:
+      'A canceled workflow run reported status "canceled" to callers while the retry loop kept re-running failed steps and executing downstream side effects. Reproduced with SurfaceLoom and closed as completed upstream.',
+  },
+];
+
+export const releaseHighlights = [
+  { label: 'Verdict Ledger', detail: 'Blocks swallowed assertions, ignored failed observations, and return false' },
+  { label: 'createHttpLedger()', detail: 'Independent out-of-band HTTP side-effect ledger for browser & agent runs' },
+  { label: 'surfaceloom-mcp CLI', detail: 'Built-in doctor & verify commands with createV3Service' },
+  { label: '4 Official Agent Skills', detail: 'author · adapter · verify · review for coding-agent loops' },
+] as const;

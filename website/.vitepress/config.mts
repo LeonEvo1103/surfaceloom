@@ -11,6 +11,7 @@ const socialCardImage = `social-card-${socialCardWidth}x${socialCardHeight}.png`
 
 const sidebar = [
   { text: 'Start here', items: [
+    { text: 'Caught in the wild', link: '/guide/caught-in-the-wild' },
     { text: 'Run your first example', link: '/guide/quick-start' },
     { text: 'Test your own AI agent', link: '/guide/testing-your-own-agent' },
     { text: 'Vs Playwright & LLM evals', link: '/guide/when-to-use' },
@@ -145,6 +146,7 @@ export default defineConfig({
   themeConfig: {
     logo: { light: '/brand/surfaceloom-symbol.svg', dark: '/brand/surfaceloom-symbol-dark.svg', alt: '' },
     nav: [
+      { text: 'Case studies', link: '/guide/caught-in-the-wild' },
       { text: 'Quick start', link: '/guide/quick-start' },
       { text: 'Why SurfaceLoom', link: '/guide/when-to-use' },
       { text: 'Tutorials', link: '/tutorials/approval-testing' },
