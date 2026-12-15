@@ -25,8 +25,16 @@ export function checkIdentity(subject: unknown, expected: unknown): CheckIdentit
   } catch { return undefined; }
 }
 
+/** A helper may join the current check only when the step already covers its criterion. */
+export function coversCriterion(id: string): boolean {
+  const ledger = storage.getStore();
+  return !!ledger && !ledger.closed && ledger.criterionIds?.includes(id) === true;
+}
+
 /** One ledger per acceptance callback, shared by source and installed helpers. */
 export class VerdictLedger {
+  constructor(readonly criterionIds: readonly string[]) {}
+
   closed = false;
   pending = 0;
   sequence = 0;

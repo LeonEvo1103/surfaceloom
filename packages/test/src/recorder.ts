@@ -97,7 +97,7 @@ export class ExecutionRecorder {
 
   private async record<T>(step: CaseStep, phase: string, body: () => T | Promise<T>,
     judgePending = false): Promise<T> {
-    const ledger = !judgePending && step.criterionIds?.length ? new VerdictLedger() : undefined;
+    const ledger = !judgePending && step.criterionIds?.length ? new VerdictLedger(step.criterionIds) : undefined;
     const started = performance.now();
     const index = this.#steps.length;
     this.#steps.push({ ...step, status: "failed", durationMs: 0 });

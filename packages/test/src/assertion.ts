@@ -180,10 +180,19 @@ export function recordedObservationAssertionResult(error: unknown):
   } catch { return undefined; }
 }
 
+// Internal projections redact sensitive values before polling records them.
+// Each invocation gets its own projection, but retries retain the original reader.
+const projectedSubjects = new WeakMap<object, object>();
+
+export function projectedReader<T extends TraceValue>(subject: object, read: ObservationReader<T>): ObservationReader<T> {
+  projectedSubjects.set(read, subject);
+  return read;
+}
+
 /** Await inside context.criterion() to let the existing execution kernel record failure. */
 export function assertObservation<T extends TraceValue>(reader: ObservationReader<T>,
   options: ObservationAssertionOptions<T>): Promise<ObservationAssertionResult<T>> {
-  return assertScopedObservation(reader, options);
+  return assertScopedObservation(reader, options, undefined, projectedSubjects.get(reader) ?? reader);
 }
 
 /**

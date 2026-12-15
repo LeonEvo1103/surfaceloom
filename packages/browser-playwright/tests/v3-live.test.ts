@@ -25,15 +25,16 @@ localTest("real headless Chrome executes the public v3 runner and confirms owned
         kind: "testId", key: "profile.name", value: "name",
       }, value: "SurfaceLoom" });
       await browser.perform({ kind: "click", locator: {
-        kind: "testId", key: "profile.submit", value: "submit",
+        kind: "role", key: "profile.submit", value: "button", name: "提交", exact: true,
       } });
       await browser.perform({ kind: "waitVisible", locator: {
         kind: "testId", key: "profile.result", value: "result",
       } });
-      assert.equal(await browser.perform({ kind: "readText", locator: {
-        kind: "testId", key: "profile.result", value: "result",
-      } }), "已提交：SurfaceLoom");
-      await context.criterion("verified", () => undefined);
+      await context.criterion("verified", async () => {
+        assert.equal(await browser.perform({ kind: "readText", locator: {
+          kind: "testId", key: "profile.result", value: "result",
+        } }), "已提交：SurfaceLoom zh-CN 960x720");
+      });
     },
   });
   const result = await runCaseV3(definition, createPlaywrightBrowserRunOptions({
@@ -44,7 +45,8 @@ localTest("real headless Chrome executes the public v3 runner and confirms owned
     stagingDirectory: path.join(root, "staging"),
     effects: browserEffects,
     policy: browserPolicy,
-    browser: { hostId: "playwright.live", channel: "chrome" },
+    browser: { hostId: "playwright.live", channel: "chrome",
+      context: { locale: "zh-CN", viewport: { width: 960, height: 720 } } },
     runner: { hostId: "runner-host" },
   }));
   assert.equal(result.exitCode, 0);
@@ -120,7 +122,9 @@ function caseSpec(id: string) {
     name: "真实浏览器完成动作与清理",
     intent: "验证公开 v3 runner 通过真实 Playwright 执行动作并确认清理。",
     preconditions: [],
-    acceptanceCriteria: [{ id: "verified", text: "浏览器动作与严格定位符合预期。" }],
+    acceptanceCriteria: [{ id: "verified", text: id === "playwright.v3.live"
+      ? "按角色与完整名称提交，结果包含输入值、指定语言与视口尺寸。"
+      : "多个匹配目标触发歧义错误。" }],
     sideEffect: "externalEffect" as const,
   };
 }
@@ -129,7 +133,7 @@ const browserEnvironment = {
   platform: "web" as const,
   host: { os: "macos" as const },
   surfaces: { page: { kind: "browser" as const,
-    capabilities: ["browser.navigate", "browser.dom.inspect", "browser.dom.invoke"] } },
+    capabilities: ["browser.navigate", "browser.dom.inspect", "browser.dom.invoke"] as const } },
 };
 
 const browserEffects = [
@@ -162,11 +166,12 @@ async function temporary(context: test.TestContext): Promise<string> {
 
 function fixtureURL(): string {
   const html = `<!doctype html><html lang="zh-CN"><body>
-    <input data-testid="name"><button data-testid="submit">提交</button>
+    <input data-testid="name"><button>提交草稿</button><button data-testid="submit">提交</button>
     <p data-testid="result" hidden></p><script>
       document.querySelector('[data-testid="submit"]').addEventListener('click', () => {
         const result = document.querySelector('[data-testid="result"]');
-        result.textContent = '已提交：' + document.querySelector('[data-testid="name"]').value;
+        result.textContent = '已提交：' + document.querySelector('[data-testid="name"]').value
+          + ' ' + navigator.language + ' ' + innerWidth + 'x' + innerHeight;
         result.hidden = false;
       });
     </script></body></html>`;

@@ -77,7 +77,11 @@ function operationFailure(operation: string, error: unknown): BrowserAutomationE
 
 function surfaceDomLocator(locator: SurfaceDomLocator): DomLocator {
   switch (locator.kind) {
-    case "role": return { kind: "role", key: locator.key, role: locator.value };
+    case "role": return {
+      kind: "role", key: locator.key, role: locator.value,
+      ...(locator.name === undefined ? {} : { name: locator.name }),
+      ...(locator.exact === undefined ? {} : { exact: locator.exact }),
+    };
     case "label": return { kind: "label", key: locator.key, text: locator.value, exact: true };
     case "text": return { kind: "text", key: locator.key, text: locator.value, exact: true };
     case "testId": return { kind: "testId", key: locator.key, value: locator.value };

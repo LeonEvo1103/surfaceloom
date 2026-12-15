@@ -3,6 +3,8 @@ export type {
 } from "./contracts.js";
 export { CaseRegistry, defineCase } from "./definition.js";
 export { executeCase } from "./execute.js";
+export { browserEffects } from "./browser-effects.js";
+export { expectReply, type ReplySnapshot } from "./reply-assertion.js";
 export { defineCaseV3 } from "./definition-v3.js";
 export { runCaseV3 } from "./runner-v3.js";
 export { RunCaseV3Error } from "./runner-v3-error.js";

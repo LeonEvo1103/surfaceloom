@@ -9,7 +9,11 @@ export const browserLaunchEffect: EffectDescriptor = Object.freeze({
   recovery: "unknown",
 });
 
-export function browserActionEffect(action: BrowserAction): EffectDescriptor {
+export function isBrowserActionKind(kind: string): kind is BrowserAction["kind"] {
+  return ["navigate", "click", "fill", "readText", "waitVisible"].includes(kind);
+}
+
+export function browserActionEffect(action: Pick<BrowserAction, "kind">): EffectDescriptor {
   const readOnly = action.kind === "readText" || action.kind === "waitVisible";
   return Object.freeze({
     resource: `browser.${action.kind}`,

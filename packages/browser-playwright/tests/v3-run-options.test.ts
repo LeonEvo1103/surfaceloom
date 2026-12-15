@@ -195,3 +195,21 @@ test("case preset omits all runner-owned fields, even with a full run input", ()
   assert.equal(options.run.title, input.run.title);
   assert.equal(options.execution.policy, policy);
 });
+
+test("preset snapshots only locale and viewport for the owned context", async (t) => {
+  const root = await temporary(t);
+  const module = fakePlaywright();
+  const engine = module.chromium as FakeBrowserType;
+  const definition = browserCase("playwright.preset.context", async () => undefined);
+  const context = { locale: "fr-FR", viewport: { width: 900, height: 600 }, acceptDownloads: true };
+  const options = createPlaywrightBrowserRunOptions({
+    spec: definition.spec, run: runIdentity("run-preset-context"),
+    outputDirectory: path.join(root, "report"), effects, policy,
+    browser: { loader: async () => module, context },
+  });
+  context.viewport.width = 0;
+  context.locale = "en-US";
+  assert.equal((await runCaseV3(definition, options)).exitCode, 0);
+  assert.deepEqual(engine.browser.contextOptions, { locale: "fr-FR", viewport: { width: 900, height: 600 } });
+  assert.equal(engine.launchOptions?.context, undefined);
+});

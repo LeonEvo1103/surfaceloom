@@ -224,3 +224,24 @@ function deferred<T>() {
 function delay(milliseconds: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, milliseconds));
 }
+
+test("role name and exact distinguish buttons before submission", async () => {
+  const module = fakePlaywright();
+  const page = (module.chromium as FakeBrowserType).browser.context.page;
+  page.getByRole = (role, { name, exact } = {}) => {
+    assert.equal(role, "button");
+    const buttons = ["Save", "Save copy", "Cancel"].filter((label) =>
+      name === undefined || (exact ? label === name : label.includes(name)));
+    page.target.matches = buttons.length;
+    page.target.content = buttons[0] ?? null;
+    return page.target;
+  };
+  const session = await createPlaywrightBrowserSurfaceBackend({ loader: async () => module })
+    .launch(requirement, call([], 1000));
+  const read = (exact: boolean) => session.invoke({ kind: "readText", locator: {
+    kind: "role", key: "save", value: "button", name: "Save", exact,
+  } }, call([], 100));
+  await assert.rejects(read(false), /matched 2 elements/);
+  assert.equal(await read(true), "Save");
+  await session.close();
+});

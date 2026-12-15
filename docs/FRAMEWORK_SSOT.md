@@ -306,6 +306,7 @@ contract 和 live conformance 必须分别记录；默认跳过的 smoke 不算�
 | `SL-P3-099` | review | `SL-P3-098` | test HTTP ledger、provider、adapter 指南 | 每次尝试独立接收，显式关联身份与生产者结束证据，验证精确计数、迟到、截断、清理和 v3 证据 |
 | `SL-P3-100` | review | `SL-P3-088`,`SL-P3-099` | examples 中性取消对照 | 同一受控 GET/Stop 夹具分开校验步骤与投递，覆盖正常、违规、缺证据，输出三组实测与分项行数 |
 | `SL-P3-101` | review | `SL-P3-098`,`SL-P6-030` | test 验收作用域账本、Judge 占位接线、跨实例错误元数据与判定回归、Reporter v3 步骤告警展示、作者文档 | criterion 与关联 step 返回 false、吞错未恢复、未通过的 wait 或未完成检查均失败；吞错后仅同一检查（同一 reader 或 Agent provider 且期望相同）在失败后重试通过才可恢复并显式告警，并行检查不得互相恢复；隔离并发与迟到结果，跨包保留诊断和归因 |
+| `SL-P3-102` | review | `SL-P3-096`,`SL-P3-101`,`SL-P5-090` | test 的 browser-effects、reply-assertion、index、surfaces/{contracts,browser,effects}、断言与验收作用域接线及两份专项测试；browser-playwright 的 v3 port、preset、session operations、对应测试与 tests/fakes.ts；四份 Skill、作者模板与速查表、review 清单及 skills-contract 测试；本行 | browserEffects 去重且不授权；expectReply 复用 assertObservation，双来源匹配、缺证与串轮反例、脱敏、吞错和同检查重试均受测；role 名称精确消歧与 locale/viewport 透传通过契约和 Chrome 夹具；模板类型检查、需求降级与证据归因契约、架构、SSOT、Swift、P1、站点构建及双审计通过 |
 | `SL-P3-110` | planned | `SL-P3-060`,`SL-P3-094` | 第三方 backend adapter、同 fixture 对照与 conformance | 首选评估 winapp；相同 Windows fixture、Case 语义和预期 verdict 不变；记录 capability、锁、deadline、operation outcome 与 cleanup 差距后再决定是否替代 direct UIA |
 
 ### P4：可安装 alpha

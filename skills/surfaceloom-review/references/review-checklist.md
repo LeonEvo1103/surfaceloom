@@ -11,3 +11,15 @@ Even the test session feels pressure to deliver green Cases. Use both this check
 7. **Fabricated seal evidence.** Resolve every `seal` proof's `evidenceIds` to submitted producer-drain evidence for the same run, resource, and receiver. Reject invented or reused IDs.
 8. **UI-only verdict.** Cross-check visible state with the closed tool-call ledger and an independent external-effect ledger. For denial require zero starts and zero receipts. Confirm an allowed write reaches the same probe.
 9. **Sleep as completion.** Reject arbitrary `sleep()` or repeated empty reads as proof of closure. Require worker and retry drain, a flushed receiver, and a matching barrier ID with `complete: true` before accepting a final count.
+
+## Requirement downgrade checklist
+
+Record `full`, `partial` or `missing` separately from the runner verdict. Compare the original requirement with the actual sent input, actions, assertions, evidence and negative controls. A weaker substitute earns at most partial coverage.
+
+| Requirement | Required evidence | Downgrade |
+| --- | --- | --- |
+| Autonomous tool selection | Full prompt, real tool execution on target, matching UI callId and undisclosed random facts in reply | “Use the read tool” names the tool and earns only partial coverage for the task |
+| Reload persistence | Real reload with unchanged workspace, session and message identity | Page or old text still visible |
+| Stop then continue | Stop acknowledged and another completed turn in the same session | Visible input alone |
+| Allow once | Independent zero writes before approval, one after producer drain and final seal | Final count alone |
+| Side-effect Case | Declared effects, call ledger, independent probe and barrier | Downgrade to `expectReply` alone |

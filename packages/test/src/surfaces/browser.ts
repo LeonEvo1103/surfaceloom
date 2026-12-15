@@ -13,7 +13,7 @@ import type {
   SurfaceLease,
   SurfaceSetupContext,
 } from "./contracts.js";
-import { browserActionEffect, browserLaunchEffect } from "./effects.js";
+import { browserActionEffect, browserLaunchEffect, isBrowserActionKind } from "./effects.js";
 import { SurfaceProviderError } from "./errors.js";
 import { createBrowserFinalCapture, type SurfaceFinalCaptureRequest } from "./final-capture.js";
 import { effectiveCapabilities, stableId } from "./validation.js";
@@ -166,7 +166,7 @@ function registerResources(
 }
 
 function validateBrowserAction(action: BrowserAction): void {
-  if (!["navigate", "click", "fill", "readText", "waitVisible"].includes(action.kind)) {
+  if (!isBrowserActionKind(action.kind)) {
     throw new SurfaceProviderError("invalidRequest", "Unknown browser action.");
   }
   if (action.kind === "navigate") {
@@ -181,6 +181,12 @@ function validateBrowserAction(action: BrowserAction): void {
     throw new SurfaceProviderError("invalidRequest", "Unknown DOM locator kind.");
   }
   stableId("DOM locator key", action.locator.key);
+  const { kind, name, exact } = action.locator;
+  if ((name !== undefined || exact !== undefined) && (kind !== "role"
+      || (name !== undefined && (typeof name !== "string" || !name.trim()))
+      || (exact !== undefined && typeof exact !== "boolean"))) {
+    throw new SurfaceProviderError("invalidRequest", "Invalid role locator options.");
+  }
   if (typeof action.locator.value !== "string" || action.locator.value.length === 0) {
     throw new SurfaceProviderError("invalidRequest", "DOM locator value is required.");
   }

@@ -144,9 +144,6 @@ export class FakeTracing implements PlaywrightTracingLike {
 }
 
 export class FakeContext implements PlaywrightContextLike {
-  public async storageState(): Promise<unknown> {
-    return { cookies: [], origins: [] };
-  }
   public readonly tracing = new FakeTracing();
   public readonly page = new FakePage();
   public readonly events = new FakeEmitter();

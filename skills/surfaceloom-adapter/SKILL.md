@@ -13,6 +13,18 @@ metadata:
 
 Use this skill to connect an existing client to `expectAgent`. Keep product selectors, event decoding, and identity joins in the adapter. Give Cases a bound run and keep actions out of polling readers.
 
+## Minimal turn reader for ordinary chat
+
+Use `bindReply` in the author skill's `simple-chat-template.ts`. Capture workspace, session, runId and user messageId at submission. Bind answerId from its authoritative parent link. On every read, independently join the visible message and persisted answer to all five IDs, including after reload. Reuse the same reader, never the latest message. Respect `signal` and `remainingMs`. Return `unknown` for stale, ambiguous, incomplete or missing persistedText. Keep reply text in memory.
+
+```ts
+const read = bindReply(turn, ctx => Promise.all([
+  ui.readVisibleAnswer(ctx), history.readAnswer(turn.answerId, ctx),
+]));
+```
+
+Never map an arbitrary non-zero exit code to tool failure. Check structured status for that call and the command's documented exit semantics. A successfully executed tool can return an expected non-zero exit code. Missing status leaves the classification unknown.
+
 ## Step 1: Run the smallest probe
 
 [adapter-template.ts](references/adapter-template.ts) binds before approval and counts POSTs received on an isolated loopback port. From a checkout with the TypeScript packages built, run the following in a POSIX shell.

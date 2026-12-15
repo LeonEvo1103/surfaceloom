@@ -51,6 +51,7 @@ try {
     kind: "role",
     role: "button",
     name: "登录",
+    exact: true,
   });
 } finally {
   await browser.close();
@@ -59,6 +60,11 @@ try {
 
 Role, label, text, and test-id locators are preferred. CSS is an explicit adapter
 escape hatch. Actions fail when a target resolves to more than one element.
+
+For a `role` locator, optional `name` filters by accessible name. Set `exact: true`
+to match the whole name with case sensitivity. The default allows a case-insensitive
+substring. In v3 the role goes in `value`, for example
+`{ key: "login.submit", kind: "role", value: "button", name: "登录", exact: true }`.
 
 Screenshot and trace results are marked `sensitive: true`; their files are restricted
 to `0o600` after capture on POSIX. The shared capture helper reports permission
@@ -112,7 +118,10 @@ const options = createPlaywrightBrowserRunOptions({
   outputDirectory: "/absolute/reports/run-login-20260923-001",
   effects,
   policy,
-  browser: { channel: "chrome" },
+  browser: {
+    channel: "chrome",
+    context: { locale: "zh-CN", viewport: { width: 1280, height: 720 } },
+  },
   signal: cancellation.signal,
 });
 
@@ -126,6 +135,11 @@ omitted or insufficient policy cannot authorize browser work. Each execution nee
 a fresh `run.id` and output directory. Optional browser settings include a loader,
 channel, executable path, engine, headless mode, and launch arguments; optional
 budgets retain the existing runner validation and cleanup semantics.
+
+The v3 preset accepts two optional settings under `browser.context`. `locale`
+sets the language and regional conventions for the owned browser context.
+`viewport` sets its page size in CSS pixels and requires positive integers for
+both `width` and `height`.
 
 Proxy settings are scoped to the owned browser context. Supported servers use
 `http`, `https`, or `socks5` and contain only scheme, host, and port. HTTP(S)

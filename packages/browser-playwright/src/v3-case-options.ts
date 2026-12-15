@@ -92,6 +92,7 @@ export function createPlaywrightBrowserCaseOptions(
   });
   const backend = createPlaywrightBrowserSurfaceBackend({
     hostId: browserHostId,
+    ...(browser.context === undefined ? {} : { context: browser.context }),
     ...(browser.loader === undefined ? {} : { loader: browser.loader }),
     ...(browser.channel === undefined ? {} : { channel: browser.channel }),
     ...(browser.executablePath === undefined ? {} : { executablePath: browser.executablePath }),
