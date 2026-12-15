@@ -80,3 +80,19 @@ for (const fault of ["marker", "run", "verdict", "attachment", "disk", "none"]) 
     }
   });
 }
+
+for (const outcome of [null, "unknown"] as const) {
+  test(`verifyBundle accepts failed report when service outcome is ${String(outcome)}`, async t => {
+    const report = Buffer.from(JSON.stringify({ schemaVersion: "surfaceloom.report/v3", status: "failed",
+      run: { id: "run" }, tests: [{ spec: { id: "case" },
+        attempts: { state: "unknown", result: { status: "failed", artifacts: [] } } }] }));
+    const views = { "report.json": report, "index.html": Buffer.from("html"), "ai-review.md": Buffer.from("md") };
+    const files = Object.fromEntries(Object.entries(views).map(([key, value]) => [key, sha(value)]));
+    const complete = Buffer.from(JSON.stringify({ schemaVersion: "surfaceloom.report-bundle/v2",
+      report: "report.json", reportSha256: sha(report), files }));
+    const { root, run, read } = await fixture(t, { ...views, "complete.json": complete });
+    const downloaded = await downloadArtifacts(read, run, root, signal);
+    await verifyBundle(root, downloaded, { ...run, outcome }, "case");
+    assert.ok(JSON.parse(await readFile(path.join(root, "complete.json"), "utf8")).report === "report.json");
+  });
+}

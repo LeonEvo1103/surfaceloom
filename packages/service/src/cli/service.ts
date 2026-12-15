@@ -1,4 +1,4 @@
-import { chmod, lstat, mkdir, mkdtemp, readdir, realpath, rm } from "node:fs/promises";
+import { chmod, lstat, mkdir, mkdtemp, readdir, realpath, rm, stat } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { AgentTestService, type ManagedWorkspaceProvider } from "../agent-service.js";
@@ -32,7 +32,9 @@ export async function validateOutputDirectory(target: string, repo: string): Pro
   let cursor = resolved;
   while (true) {
     try {
-      const canonical = await directory(cursor);
+      const info = await stat(cursor);
+      if (!info.isDirectory()) throw new TypeError("Path must be a directory.");
+      const canonical = await realpath(cursor);
       const full = segments.length ? path.join(canonical, ...segments.reverse()) : canonical;
       if (pathsOverlap(full, repo)) throw new TypeError("out must not overlap the repository.");
       return full;

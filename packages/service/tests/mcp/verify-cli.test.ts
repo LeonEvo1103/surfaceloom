@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { existsSync } from "node:fs";
-import { readFile, writeFile } from "node:fs/promises";
+import { mkdir, readFile, symlink, writeFile } from "node:fs/promises";
 import path from "node:path";
 import test, { type TestContext } from "node:test";
 import { fileURLToPath } from "node:url";
@@ -95,14 +95,23 @@ test("doctor rejects empty catalogs and verify preflights all IDs and acknowledg
 });
 
 test("verify rejects --out overlapping --repo with exit code 2 before starting any Case", async t => {
-  const { invoke, repo } = await fixture(t, "normal");
-  for (const overlap of [repo, path.join(repo, "nested", "evidence")]) {
+  const { invoke, repo, root } = await fixture(t, "normal");
+  const linkType = process.platform === "win32" ? "junction" : "dir";
+  const repoAlias = path.join(root, "repo-alias");
+  await symlink(repo, repoAlias, linkType);
+  for (const overlap of [repo, path.join(repo, "nested", "evidence"), path.join(repoAlias, "nested")]) {
     const res = invoke("verify", "--test", ids[0]!, "--test", ids[1]!, "--out", overlap);
     assert.equal(res.status, 2, res.stderr);
     assert.match(res.stderr, /out must not overlap the repository/);
     assert.equal(res.stdout.trim(), "");
   }
   assert.equal(existsSync(path.join(repo, "nested")), false);
+  const safeReal = path.join(root, "safe-parent");
+  await mkdir(safeReal, { mode: 0o700 });
+  const safeAlias = path.join(root, "safe-alias");
+  await symlink(safeReal, safeAlias, linkType);
+  const ok = invoke("verify", "--test", ids[0]!, "--out", path.join(safeAlias, "new-out"));
+  assert.equal(ok.status, 0, ok.stderr);
 });
 
 for (const [mode, code] of [["normal", 0], ["fail", 1]] as const) {
