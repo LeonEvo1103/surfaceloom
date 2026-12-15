@@ -27,6 +27,20 @@ test("a direct reply establishes criterion coverage with fresh visible and persi
   assert.equal(reads, 2);
 });
 
+test("omitting timeoutMs gives expectReply 30 seconds capped by the remaining Case budget", async (t) => {
+  t.mock.method(performance, "now", () => 0);
+  for (const [caseTimeoutMs, expectedMs] of [[60_000, 30_000], [12_000, 12_000]] as const) {
+    let budget: { timeoutMs: number; remainingMs: number } | undefined;
+    const { result } = await run(t, { timeoutMs: caseTimeoutMs, body: (ctx) =>
+      expectReply(ctx, "verified", ({ startedAtMs, deadlineMs, remainingMs }) => {
+        budget = { timeoutMs: deadlineMs - startedAtMs, remainingMs };
+        return available();
+      }, answer) });
+    assert.equal(result.exitCode, 0);
+    assert.deepEqual(budget, { timeoutMs: expectedMs, remainingMs: expectedMs });
+  }
+});
+
 test("a global regex matches each source independently without changing caller state", async (t) => {
   const regex = /PRIVATE-reply/gi;
   regex.lastIndex = 3;

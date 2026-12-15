@@ -50,8 +50,10 @@ export function simpleChat(connect: (page: BrowserSurfaceAuthor) => Chat, review
       if (page.kind !== "browser") throw new Error("Browser required.");
       await page.perform({ kind: "navigate", url: "http://127.0.0.1:3000/chat" });
       const chat = connect(page);
-      await expectReply(ctx, "saved", await chat.send("记住编号 BLUE-732"), "已记住", { mode: "equals" });
-      await expectReply(ctx, "recall", await chat.send("刚才的编号是什么？"), "BLUE-732", { mode: "contains" });
+      await expectReply(ctx, "saved", await chat.send("记住编号 BLUE-732"), "已记住",
+        { mode: "equals", timeoutMs: 30_000 });
+      await expectReply(ctx, "recall", await chat.send("刚才的编号是什么？"), "BLUE-732",
+        { mode: "contains", timeoutMs: 30_000 });
     },
   });
   const effects = browserEffects(["navigate", "fill", "click", "readText"]);

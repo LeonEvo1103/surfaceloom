@@ -70,7 +70,7 @@ v3 code executes on the host. Each test gets a fresh snapshot and a directory co
 | `run.status` | `run.outcome` | Additional fields | Meaning & Required Agent Action |
 | --- | --- | --- | --- |
 | `"completed"` | `"passed"` | `tainted: false` | All deterministic (and any opt-in Judge) criteria and cleanup checks passed. |
-| `"completed"` | `"failed"` | `businessReason` | **Failure recorded.** Verify the criterion and mismatch against `report.json` and correlated evidence before attribution. An exit 37 alone cannot establish tool failure or a product defect. |
+| `"completed"` | `"failed"` | `businessReason` | **Failure recorded.** Verify the criterion and mismatch against `report.json` and correlated evidence before attribution. A non-zero exit code alone cannot establish tool failure or a product defect. |
 | `"completed"` | `"unknown"` | `businessReason` | **Evidence insufficient:** opt-in LLM Judge returned `insufficient` (`failureOrigin: "insufficient"`). Improve evidence capture; never report as passed. |
 | `"failed"` | `null` | `error.code`, `cleanup`, `tainted` | **Harness, policy, Judge provider, or unconfirmed-cleanup failure** (e.g. `cleanup_unconfirmed` sets `tainted: true`). Fix the surface/host/cleanup leak or policy grant before trusting verdicts. |
 | `"cancelled"` / `"interrupted"` | `null` | `error.code` | Run did not finish cleanly. Re-run with a new `requestId` after verifying environment health. |

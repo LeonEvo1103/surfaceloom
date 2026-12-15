@@ -23,7 +23,7 @@ const read = bindReply(turn, ctx => Promise.all([
 ]));
 ```
 
-Never map an arbitrary non-zero exit code to tool failure. Check structured status for that call and the command's documented exit semantics. For example, exit 37 can be expected command output from a successfully executed tool. Missing status leaves the classification unknown.
+Never map an arbitrary non-zero exit code to tool failure. Check structured status for that call and the command's documented exit semantics. A successfully executed tool can return an expected non-zero exit code. Missing status leaves the classification unknown.
 
 ## Step 1: Run the smallest probe
 

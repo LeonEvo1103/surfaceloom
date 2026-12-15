@@ -334,12 +334,12 @@ test("review catches five requirement downgrades independently of the runner ver
   }
 });
 
-test("exit 37 requires structured evidence before attributing failure", async () => {
+test("a non-zero exit code requires structured evidence before attributing failure", async () => {
   const adapter = await readFile(path.join(skillsRoot, "surfaceloom-adapter/SKILL.md"), "utf8");
   assert.match(adapter, /workspace.*session.*runId.*messageId.*answerId/u);
-  assert.match(adapter, /never map.*non-zero exit code.*structured status.*exit 37/iu);
+  assert.match(adapter, /never map.*non-zero exit code.*structured status.*documented exit semantics/iu);
   const verify = await readFile(path.join(skillsRoot, "surfaceloom-verify/SKILL.md"), "utf8");
   assert.doesNotMatch(verify, /Product defect caught|fix the (?:product|application)/iu);
   assert.match(verify, /confirm.*criterion.*evidence.*product.*harness.*test/iu);
-  assert.match(verify, /exit 37 alone cannot establish/iu);
+  assert.match(verify, /non-zero exit code alone cannot establish tool failure or a product defect/iu);
 });

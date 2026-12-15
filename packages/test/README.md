@@ -130,6 +130,17 @@ await context.criterion("run-completed", () =>
 最后一次有效 observation、最后一次读取错误、deadline、criterion 与 evidence，并通过标准
 `context.criterion` 写入 Reporter 的结构化 diagnostic。
 
+### 核对本轮回复（SL-P3-102）
+
+在 v3 Case 中，`await expectReply(ctx, criterionId, read, expected, options)` 会关联验收条件。
+产品 adapter 提供 `BoundedObservationReader<ReplySnapshot>`，每次读取都要核对工作区、会话和本轮身份。
+`ReplySnapshot` 的五个字段都是非空字符串，分别为运行 ID `runId`、用户消息 ID `userMessageId`、
+回复 ID `answerId`、界面文本 `visibleText` 和持久化文本 `persistedText`。
+
+两份文本都必须匹配同一预期。字符串默认用 `contains` 匹配子串，传入 `{ mode: "equals" }`
+可要求全文相等。直接传入 `RegExp` 时省略 `mode`。`timeoutMs` 默认 `30_000`，上限为
+`ctx.remainingMs()`。回复文本无法证明工具是否被调用或外部副作用发生了几次，需另行验证。
+
 ### Agent 审批和外部计数
 
 沿用 `SL-P3-085` 和 `SL-P3-090` 的作用域与完整性契约。无审批或审批尚未出现时可省略
@@ -237,6 +248,10 @@ deadline 无法强停一个忽略 signal 的 Promise、同步死循环或 callba
 `preflightExecution` 在副作用前做能力与授权检查，`ExecutionPolicyGate.dispatch` 保证被拒绝的
 回调零次执行、获准回调只调度一次。外部影响、安全敏感操作、未知恢复方式都需要独立显式授权，
 旧 `sideEffect` 只作为粗粒度上限，不能伪装成精确资源声明。
+
+`browserEffects(["navigate", "click", "readText"])` 按动作类型去重，仅生成
+`readonly EffectDescriptor[]` 声明。即使动作列表为空，也会自动包含 `browser.session`。
+它不会生成 `grants`，运行方须单独提供授权策略。
 
 ```ts
 import {

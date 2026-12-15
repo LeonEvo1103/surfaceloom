@@ -58,7 +58,7 @@ const checkReply = assertionSetup((ctx: CaseContextV3, criterionId: string, read
   const reader = projectedReader<Match>(read, (attempt) => readMatch(ctx, read, attempt, seen, matches));
   const result = assertObservation(reader, {
     criterionId,
-    timeoutMs: Math.min(options.timeoutMs ?? 5_000, ctx.remainingMs()),
+    timeoutMs: Math.min(options.timeoutMs ?? 30_000, ctx.remainingMs()),
     clock: {
       now: () => performance.now(),
       sleep: (ms) => sleep(ms, undefined, { signal: ctx.signal }),

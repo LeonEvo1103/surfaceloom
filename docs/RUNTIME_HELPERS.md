@@ -66,6 +66,22 @@ await context.criterion("job.completed", () => assertObservationBounded(
 调用者保留原始错误并单独处理诊断结果。超时后底层回调可能仍在写文件，不能把该文件
 立即作为完整证据发布，也不能把辅助结果当作已释放资源的证明。
 
+## 验证本轮回复（SL-P3-102）
+
+从 `@surfaceloom/test` 导入 `expectReply`。先发送一次消息，再把本轮的只读函数交给断言。
+
+```ts
+await expectReply(ctx, "recall", readReply, "BLUE-732", { mode: "contains", timeoutMs: 30_000 });
+```
+
+`readReply` 每次重新读取界面和持久化记录，核对工作区、会话和本轮消息归属后才返回
+`available`。其值为 `ReplySnapshot`，包含五个非空字符串字段 `runId`、`userMessageId`、
+`answerId`、`visibleText` 和 `persistedText`。无法确认归属时返回 `unknown`。
+
+界面文本和持久化文本必须分别匹配预期。字符串默认按 `contains` 检查子串，`equals` 要求
+全文相等。预期为 `RegExp` 时省略 `mode`。默认超时为 `30_000` 毫秒，始终受 `ctx.remainingMs()`
+限制。`expectReply` 无法证明工具调用或外部副作用次数，这些验收项需要独立的调用记录或计数探针。
+
 ## 浏览器配置只写一次
 
 `@surfaceloom/browser-playwright/v3` 的 `createPlaywrightBrowserRunOptions`
@@ -73,22 +89,23 @@ await context.criterion("job.completed", () => assertObservationBounded(
 `RunCaseV3Options`。不用自行实现浏览器关闭或另一套报告发布。
 
 ```ts
-import { runCaseV3 } from "@surfaceloom/test";
+import { browserEffects, runCaseV3 } from "@surfaceloom/test";
 import { createPlaywrightBrowserRunOptions } from "@surfaceloom/browser-playwright/v3";
 
 const result = await runCaseV3(definition, createPlaywrightBrowserRunOptions({
   spec: definition.spec,
   run: { id: runId, title: "浏览器验收", app: { id: "fixture", name: "本地示例" } },
   outputDirectory,
-  effects: declaredEffects,
+  effects: browserEffects(["navigate", "fill", "click", "readText"]),
   policy: runnerPolicy,
   browser: { channel: "chrome" },
   signal: cancellationSignal,
 }));
 ```
 
-`definition`、唯一的 `runId`、新输出目录、`declaredEffects` 与 `runnerPolicy`
-由调用方提供。效果声明描述 Case 会做什么，运行授权描述当前环境允许做什么，两者分别配置。
+按 Case 实际使用的动作填写列表。`browserEffects` 按动作类型去重，仅生成
+`readonly EffectDescriptor[]` 声明，自动包含 `browser.session`，从不生成 `grants`。
+调用方需单独提供授权策略 `runnerPolicy`，并传入 `definition`、唯一的 `runId` 和新输出目录。
 完整参数和预算默认值见 [browser package README](../packages/browser-playwright/README.md)。
 
 ## 必须保留的行为
