@@ -53,7 +53,7 @@ export async function verifyBundle(root: string, files: Awaited<ReturnType<typeo
   if (bundle.run.id !== run.runId || spec.id !== caseSpecId) throw new Error("Reporter identity mismatch.");
   const final = attempts.state === "unknown" ? attempts.result
     : attempts.items.find(item => item.id === attempts.finalAttemptId)?.result;
-  if (!final || (run.outcome === "passed" && (bundle.status !== "passed" || final.status !== "passed"))) {
+  if (!final || run.outcome === null || bundle.status !== run.outcome || final.status !== run.outcome) {
     throw new Error("Reporter verdict mismatch.");
   }
   const results = attempts.state === "unknown" ? [final] : attempts.items.map(item => item.result);

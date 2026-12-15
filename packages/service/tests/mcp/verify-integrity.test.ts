@@ -56,12 +56,14 @@ test("download rejects traversal before writing bytes", async t => {
   await assert.rejects(downloadArtifacts(read, run, root, signal), /Unsafe/);
 });
 
-for (const fault of ["marker", "run", "attachment", "disk", "none"]) {
+for (const fault of ["marker", "run", "verdict", "attachment", "disk", "none"]) {
   test(`failed Case bundle cross-checks complete.json, report identity and evidence (${fault})`, async t => {
-    const report = Buffer.from(JSON.stringify({ schemaVersion: "surfaceloom.report/v3", status: "failed",
+    const report = Buffer.from(JSON.stringify({ schemaVersion: "surfaceloom.report/v3",
+      status: fault === "verdict" ? "passed" : "failed",
       run: { id: fault === "run" ? "wrong" : "run" }, tests: [{ spec: { id: "case" },
-        attempts: { state: "unknown", result: { status: "failed", artifacts: fault === "attachment"
-          ? [{ captureStatus: "captured", relativePath: "missing" }] : [] } } }] }));
+        attempts: { state: "unknown", result: { status: fault === "verdict" ? "passed" : "failed",
+          artifacts: fault === "attachment"
+            ? [{ captureStatus: "captured", relativePath: "missing" }] : [] } } }] }));
     const views = { "report.json": report, "index.html": Buffer.from("html"), "ai-review.md": Buffer.from("md") };
     const files = Object.fromEntries(Object.entries(views).map(([key, value]) => [key, sha(value)]));
     if (fault === "marker") files["index.html"] = sha(report);
@@ -73,7 +75,7 @@ for (const fault of ["marker", "run", "attachment", "disk", "none"]) {
     const verified = verifyBundle(root, downloaded, run, "case");
     if (fault === "none") await verified;
     else {
-      await assert.rejects(verified, /digest|identity|attachment/);
+      await assert.rejects(verified, /digest|identity|verdict|attachment/);
       await assert.rejects(readFile(path.join(root, "complete.json")), { code: "ENOENT" });
     }
   });

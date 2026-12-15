@@ -26,6 +26,26 @@ export async function validateServicePaths(options: ServiceOptions) {
   return { repo, state };
 }
 
+export async function validateOutputDirectory(target: string, repo: string): Promise<string> {
+  const resolved = path.resolve(target);
+  const segments: string[] = [];
+  let cursor = resolved;
+  while (true) {
+    try {
+      const canonical = await directory(cursor);
+      const full = segments.length ? path.join(canonical, ...segments.reverse()) : canonical;
+      if (pathsOverlap(full, repo)) throw new TypeError("out must not overlap the repository.");
+      return full;
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
+      const parent = path.dirname(cursor);
+      if (parent === cursor) throw error;
+      segments.push(path.basename(cursor));
+      cursor = parent;
+    }
+  }
+}
+
 export async function createDefaultService(options: ServiceOptions = {}, entries: readonly V3ServiceEntry[] = []) {
   const { executorId, catalog, registrations } = registerV3(entries);
   const { repo, state: configured } = await validateServicePaths(options);

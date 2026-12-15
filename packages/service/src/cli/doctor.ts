@@ -30,8 +30,8 @@ export async function inspectSource(options: ServiceOptions, revision: string, s
   if (code !== 0) throw new Error("Cannot inspect Git tree.");
   const errors: string[] = [];
   if (!clean) errors.push("DIRTY_WORKTREE: Use a clean, committed suite repository.");
-  if (trackedSymlinks.length) errors.push("SNAPSHOT_UNSAFE: 目标 revision 包含受跟踪的符号链接。" +
-    "请使用独立、已提交的测试套件仓库作为快照源，并由产品 adapter 单独验证目标应用 revision。");
+  if (trackedSymlinks.length) errors.push("SNAPSHOT_UNSAFE: Target revision contains tracked symlinks. " +
+    "Use a separate, committed suite repository as the snapshot source and verify the target application revision in the product adapter.");
   return { revision, resolvedRevision, worktree: clean ? "clean" : "dirty",
     trackedSymlinks, stateDirOverlap: false, errors };
 }

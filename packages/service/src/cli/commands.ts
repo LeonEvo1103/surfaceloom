@@ -1,7 +1,7 @@
 import { parseArgs } from "node:util";
 import type { AgentTestService } from "../agent-service.js";
 import { doctor, inspectSource } from "./doctor.js";
-import { StateOverlapError, type ServiceOptions } from "./service.js";
+import { StateOverlapError, validateOutputDirectory, validateServicePaths, type ServiceOptions } from "./service.js";
 
 type LoadService = (modulePath: string, options: ServiceOptions) => Promise<{
   service: AgentTestService; close?: () => void | Promise<void>;
@@ -43,7 +43,11 @@ export async function runCommand(command: "verify" | "doctor", argv: readonly st
       ...(values["state-dir"] === undefined ? {} : { stateDir: values["state-dir"] }) };
     const source = await inspectSource(options, values.revision,
       AbortSignal.any([controller.signal, AbortSignal.timeout(30_000)]));
-    if (command === "verify" && source.errors.length) throw new Error(source.errors.join("\n"));
+    if (command === "verify") {
+      const { repo } = await validateServicePaths({ repositoryRoot: values.repo });
+      if (repo) await validateOutputDirectory(values.out!, repo);
+      if (source.errors.length) throw new Error(source.errors.join("\n"));
+    }
     // Inspect the configured location without opening or recovering its persistent runs.
     const runtime = await load(values.module, command === "doctor" ? { repositoryRoot: values.repo } : options);
     try {

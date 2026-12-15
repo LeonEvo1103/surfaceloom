@@ -80,7 +80,7 @@ test("doctor reports dirty worktrees and tracked symlinks at the requested commi
   const unsafe = invoke("doctor");
   assert.equal(unsafe.status, 2);
   assert.deepEqual(JSON.parse(unsafe.stdout).trackedSymlinks, ["link"]);
-  assert.match(unsafe.stdout, /SNAPSHOT_UNSAFE.*独立/);
+  assert.match(unsafe.stdout, /SNAPSHOT_UNSAFE.*separate, committed suite repository/);
   assert.match(verify().stderr, /SNAPSHOT_UNSAFE/);
 });
 
@@ -92,6 +92,17 @@ test("doctor rejects empty catalogs and verify preflights all IDs and acknowledg
   assert.match(verify().stderr, /--ack externalEffect/);
   assert.match(verify("--ack", "externalEffect", "--test", "missing").stderr, /Unknown testId/);
   assert.equal(existsSync(out), false);
+});
+
+test("verify rejects --out overlapping --repo with exit code 2 before starting any Case", async t => {
+  const { invoke, repo } = await fixture(t, "normal");
+  for (const overlap of [repo, path.join(repo, "nested", "evidence")]) {
+    const res = invoke("verify", "--test", ids[0]!, "--test", ids[1]!, "--out", overlap);
+    assert.equal(res.status, 2, res.stderr);
+    assert.match(res.stderr, /out must not overlap the repository/);
+    assert.equal(res.stdout.trim(), "");
+  }
+  assert.equal(existsSync(path.join(repo, "nested")), false);
 });
 
 for (const [mode, code] of [["normal", 0], ["fail", 1]] as const) {
