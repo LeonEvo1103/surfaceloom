@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { withBase } from 'vitepress';
 import EvidencePanel from './EvidencePanel.vue';
+import VideoWalkthrough from './VideoWalkthrough.vue';
 import { fieldWins, releaseHighlights } from './fieldWins';
 import { showcase } from './showcase';
 
@@ -92,7 +93,7 @@ const listings = [
           <a class="loom-button primary" :href="withBase('/guide/testing-your-own-agent.html')">Test your own agent <span aria-hidden="true">↗</span></a>
           <a class="loom-button secondary" :href="withBase('/guide/quick-start.html')">Run the showcase <span aria-hidden="true">↗</span></a>
         </div>
-        <p class="hero-footnote">Real Chrome / Chromium <span class="footnote-sep" aria-hidden="true">·</span> <code>0.2.0-alpha.3</code> on <a href="https://www.npmjs.com/package/@surfaceloom/test">npm ↗</a> <span class="footnote-sep" aria-hidden="true">·</span> Verdict Ledger &amp; 4 Agent Skills <span class="footnote-sep" aria-hidden="true">·</span> <a href="https://github.com/LeonEvo1103/surfaceloom">GitHub ↗</a></p>
+        <p class="hero-footnote">Real Chrome / Chromium <span class="footnote-sep" aria-hidden="true">·</span> <code>0.2.0-alpha.3</code> on <a href="https://www.npmjs.com/package/@surfaceloom/test">npm ↗</a> <span class="footnote-sep" aria-hidden="true">·</span> <a href="#walkthrough">2-min walkthrough ↓</a> <span class="footnote-sep" aria-hidden="true">·</span> <a href="https://github.com/LeonEvo1103/surfaceloom">GitHub ↗</a></p>
       </div>
       <div class="hero-evidence"><EvidencePanel /></div>
     </section>
@@ -164,6 +165,7 @@ const listings = [
           </div>
         </article>
       </div>
+      <VideoWalkthrough id="walkthrough" />
       <div class="release-strip" aria-label="0.2.0-alpha.3 highlights">
         <span class="release-tag">NEW IN 0.2.0-ALPHA.3</span>
         <ul class="release-list">
