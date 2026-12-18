@@ -209,15 +209,11 @@ test("cross-client plugin manifests are strict JSON aligned with repository vers
   assert.equal(rootPlugin.repository, "https://github.com/LeonEvo1103/surfaceloom");
   assert.equal(rootPlugin.homepage, "https://leonevo1103.github.io/surfaceloom/");
 
+  // The root Agent Plugin is intentionally skills-only: `@surfaceloom/service` requires a
+  // repository-scoped `--module` path, so shipping a repo-agnostic root `mcp.json` would only
+  // start an empty Case catalog.
   const rootMcpPath = path.join(repoRoot, "mcp.json");
-  assert.equal((await lstat(rootMcpPath)).isSymbolicLink(), false);
-  const rootMcp = parseStrictJson(await readFile(rootMcpPath, "utf8"));
-  assert.equal(rootMcp.$schema, "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json");
-  assert.deepEqual({ ...rootMcp.mcpServers?.surfaceloom }, {
-    type: "stdio",
-    command: "npx",
-    args: ["-y", `@surfaceloom/service@${expectedVersion}`],
-  });
+  await assert.rejects(() => lstat(rootMcpPath), { code: "ENOENT" });
 });
 
 for (const template of [
