@@ -12,6 +12,7 @@
 **Open-source AI agent testing for browser and native desktop applications.**
 
 [Documentation](https://leonevo1103.github.io/surfaceloom/) ·
+[2-min walkthrough (YouTube)](https://www.youtube.com/watch?v=MxbEaZITld0) ·
 [Quick start](https://leonevo1103.github.io/surfaceloom/guide/quick-start.html) ·
 [Test your own agent](https://leonevo1103.github.io/surfaceloom/guide/testing-your-own-agent.html) ·
 [Vs Playwright & LLM evals](https://leonevo1103.github.io/surfaceloom/guide/when-to-use.html) ·
@@ -31,6 +32,12 @@ browser and native observations must agree with the tool ledger. Playwright,
 macOS Accessibility, Windows UI Automation, and trace adapters remain
 replaceable backends; SurfaceLoom owns the orchestration and verification
 semantics around them.
+
+## 2-minute walkthrough
+
+[![Watch the SurfaceLoom 2-minute walkthrough on YouTube](https://img.youtube.com/vi/MxbEaZITld0/maxresdefault.jpg)](https://www.youtube.com/watch?v=MxbEaZITld0)
+
+> *Your AI agent said it stopped. Did it actually stop?* Watch on [YouTube](https://www.youtube.com/watch?v=MxbEaZITld0) — covers three-way verification, real post-abort bugs caught upstream ([AnythingLLM #7649](https://github.com/Mintplex-Labs/anything-llm/pull/7649), [Mastra #33180](https://github.com/mastra-ai/mastra/issues/33180)), and Verdict Ledger.
 
 ## What a test looks like
 
