@@ -82,6 +82,55 @@ await expectReply(ctx, "recall", readReply, "BLUE-732", { mode: "contains", time
 全文相等。预期为 `RegExp` 时省略 `mode`。默认超时为 `30_000` 毫秒，始终受 `ctx.remainingMs()`
 限制。`expectReply` 无法证明工具调用或外部副作用次数，这些验收项需要独立的调用记录或计数探针。
 
+## 在途取消与重定向（SL-P3-099/103，仓库构建）
+
+从 `@surfaceloom/test` 导入 `createHttpLedger`。每个收件端占用一个独立的回环 URL。
+在 plan 和 policy 中分别声明并授权每个资源的本地 `execute`，使用 `recovery: "resettable"`
+和 `securitySensitive: false`。客户端发起请求、点击 Stop 等动作的授权另行配置。
+
+下面的收件端等到连接中断才结束回调。适配器让请求在后台运行，等待 `arrived` 后再触发 Stop。
+应给等待和客户端操作设置 Case 预算内的超时，最后等待客户端任务和回调结束。
+
+```ts
+import { once } from "node:events";
+import { createHttpLedger } from "@surfaceloom/test";
+
+let received!: () => void;
+const arrived = new Promise<void>(resolve => { received = resolve; });
+const blocked = await createHttpLedger(ctx, {
+  resource: "delivery.blocked",
+  async respond(req) {
+    received();
+    if (!req.signal.aborted) await once(req.signal, "abort");
+    return { status: 204 };
+  },
+});
+```
+
+也可在 `respond` 中等待测试控制的 Promise，再返回 `{ status: 200, body: "ok" }`。
+给这种等待同时接入 `req.signal`，以便收件端关闭时及时退出。若关闭后回调仍未结束，
+清理不会确认释放。断连、Case 取消和收件端关闭都会中止信号。要证明客户端主动取消，
+应在 Case 正常运行且收件端仍打开时观察断连，另行核对 Stop 的确认和生产者结束证据。
+
+重定向使用两个收件端。307 保留 POST 和正文。测试 302 时，若客户端会将 POST 改为 GET，
+将目标收件端配置为 `method: "GET"`。重定向由客户端跟随。
+
+```ts
+const sink = await createHttpLedger(ctx, { resource: "delivery.sink" });
+const source = await createHttpLedger(ctx, {
+  resource: "delivery.source",
+  respond: () => ({ status: 307, headers: { Location: sink.url } }),
+});
+```
+
+- `respond` 与 `reply` 互斥。省略二者时仍返回 204。自定义响应默认 200，可给出字符串响应头
+  和字符串或 `Uint8Array` 正文。回调可读 `sequence`、`method`、`path`、`headers` 和 `signal`。
+- 完整请求先记账。阻塞、断连或重定向都不会抹去记录。回调抛错时尽可能返回 500，
+  账本保持 `read-failed`。响应内容和请求头不写入账本证据。
+- 等待全部生产者和重试结束，再为每个收件端分别 `bind(runId)`、`seal(proof)` 和核对计数。
+  在途请求阻止封存。迟到请求使已封存的账本失效，并在清理时报错。
+  见[包 README](../packages/test/README.md)中的证明字段与断言示例。
+
 ## 浏览器配置只写一次
 
 `@surfaceloom/browser-playwright/v3` 的 `createPlaywrightBrowserRunOptions`

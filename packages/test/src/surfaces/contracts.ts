@@ -166,6 +166,17 @@ export interface SurfaceLease {
   release(): ResourceCleanupReceipt | Promise<ResourceCleanupReceipt>;
 }
 
+export interface ServiceRunnerSurfaceV3 {
+  readonly kind: "service";
+  readonly surfaceId: string;
+}
+
+export interface ServiceSurfaceAuthor extends ServiceRunnerSurfaceV3 {
+  readonly capabilities: readonly never[];
+  /** Cancelled with the Case or when the runner releases this local scope. */
+  readonly signal: AbortSignal;
+}
+
 export interface BrowserSurfaceAuthor {
   readonly kind: "browser";
   readonly surfaceId: string;

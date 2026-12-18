@@ -6,6 +6,7 @@ export { executeCase } from "./execute.js";
 export { browserEffects } from "./browser-effects.js";
 export { expectReply, type ReplySnapshot } from "./reply-assertion.js";
 export { defineCaseV3 } from "./definition-v3.js";
+export { createServiceSurface } from "./surfaces/service.js";
 export { runCaseV3 } from "./runner-v3.js";
 export { RunCaseV3Error } from "./runner-v3-error.js";
 export type { RunCaseV3FailureOrigin } from "./failure-origin.js";
@@ -42,7 +43,7 @@ export type {
   BrowserScreenshotReceipt, BrowserSurfaceAuthor,
   BrowserSurfaceBackendPort, BrowserSurfaceRequirement, BrowserSurfaceSessionPort,
   DomLocator, NativeSurfaceAuthor, NativeSurfaceRequirement, SurfaceBackendCall, SurfaceOwnership,
-  UiaAction, UiaLocator,
+  ServiceRunnerSurfaceV3, ServiceSurfaceAuthor, UiaAction, UiaLocator,
 } from "./surfaces/contracts.js";
 export type { SurfaceProviderErrorCode } from "./surfaces/errors.js";
 export { SurfaceProviderError } from "./surfaces/errors.js";
@@ -194,3 +195,4 @@ export { createAgentProvider } from "./agent-provider.js";
 export { createHttpLedger } from "./http-ledger.js";
 export type { HttpLedger, HttpLedgerBinding, ProducerDrain } from "./http-ledger.js";
 export type { HttpDelivery, HttpLedgerOptions } from "./http-receiver.js";
+export type { HttpLedgerRequest, HttpLedgerResponse } from "./http-response.js";

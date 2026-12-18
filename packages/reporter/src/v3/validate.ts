@@ -19,7 +19,7 @@ import type {
 import { validateRuntimeShapeV3 } from "./runtime-shape.js";
 
 const hostOperatingSystems = new Set(["macos", "windows", "linux"]);
-const surfaceKinds = new Set(["browser", "desktop", "system"]);
+const surfaceKinds = new Set(["browser", "desktop", "system", "service"]);
 const unknownReasons = new Set<UnknownContextReason>([
   "notRecorded", "unavailable", "redacted", "notApplicable",
 ]);
@@ -93,6 +93,9 @@ function validateSurfaces(
   for (const surface of surfaces.value) {
     validateIdentifier("surface id", surface.id);
     if (!surfaceKinds.has(surface.kind)) throw new Error("Unknown surface kind.");
+    if (surface.kind === "service" && surface.capabilities?.length) {
+      throw new Error("Service surfaces have no UI capabilities.");
+    }
     validateReference(surface.hostId, "surface host id", hostIds);
     if (surface.name !== undefined) validateNonEmpty("surface name", surface.name);
     validateUnique("surface capability", surface.capabilities ?? []);

@@ -104,11 +104,11 @@ export class SurfaceAcquisitionRegistry {
     }
     const surfaceId = identifier("surfaceId", input.surfaceId);
     if (this.#surfaces.has(surfaceId)) throw new Error("Duplicate surface id.");
-    if (!["browser", "desktop", "system"].includes(input.kind)) {
+    if (!["browser", "desktop", "system", "service"].includes(input.kind)) {
       throw new Error("Unknown surface kind.");
     }
     const executionPlatform = platform(input.executionPlatform);
-    if ((input.kind === "browser") !== (executionPlatform === "web")) {
+    if ((input.kind === "browser" || input.kind === "service") !== (executionPlatform === "web")) {
       throw new Error("Surface kind and execution platform disagree.");
     }
     const effectiveCapabilities = normalizeCapabilities(input.effectiveCapabilities);
@@ -117,6 +117,11 @@ export class SurfaceAcquisitionRegistry {
       throw new Error("Unknown surface ownership.");
     }
     const cleanup = normalizeCleanup(input.cleanup);
+    if (input.kind === "service" && (input.hostId !== this.#scope.runnerHostId
+        || effectiveCapabilities.length || ownership !== "owned" || cleanup.status === "notRequired"
+        || cleanup.resource !== surfaceId)) {
+      throw new Error("Invalid runner-owned service surface facts.");
+    }
     const acquisition = Object.freeze({
       scope: this.#scope,
       providerId,

@@ -54,7 +54,9 @@ export async function createHttpLedger(ctx: LedgerContext, options: HttpLedgerOp
       || state.failed || state.unexpected > 0 || state.pending > 0);
     async function close() {
       await receiver.close();
-      if (seal?.complete && changed()) throw new Error("HTTP ledger invalidated after sealing.");
+      if (seal?.complete && changed()) {
+        throw Object.assign(new Error("HTTP ledger invalidated after sealing."), { code: "settledViolation" });
+      }
     }
     try {
       active();

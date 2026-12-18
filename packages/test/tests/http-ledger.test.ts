@@ -1,39 +1,11 @@
 import assert from "node:assert/strict";
 import { request, Server } from "node:http";
-import test, { type TestContext } from "node:test";
+import test from "node:test";
 import { once } from "node:events";
 import {
-  bindAgentRun, createAgentProvider, createHttpLedger, expectAgent, ObservationAssertionError,
-  type HttpLedgerOptions, type CaseEvidenceSubmissionV3, type ResourceRegistration,
+  bindAgentRun, createAgentProvider, expectAgent, ObservationAssertionError,
 } from "../src/index.js";
-
-const runId = "run-1";
-const resource = "inbox";
-const scope = { runId, resource };
-const context = { attempt: 1, startedAtMs: 0, deadlineMs: 1, remainingMs: 1 };
-const extractRunId = ({ headers }: { headers: Record<string, unknown> }) => headers["x-run"] as string;
-const send = (url: string, id = runId, body = "") =>
-  fetch(url, { method: "POST", body, headers: { "x-run": id }, signal: AbortSignal.timeout(3000) });
-
-async function setup(t: TestContext, options: Partial<HttpLedgerOptions> = {}) {
-  const evidence: CaseEvidenceSubmissionV3[] = [];
-  let registered!: ResourceRegistration;
-  const ledger = await createHttpLedger({
-    dispatch: async (effect, action) => {
-      assert.deepEqual(effect, { resource, operation: "execute", recovery: "resettable",
-        boundary: "local", securitySensitive: false });
-      return action(effect);
-    },
-    signal: new AbortController().signal, remainingMs: () => 5000,
-    registerResource: item => { registered = item; },
-    evidence: { submit: item => evidence.push(item), submitImage: () => assert.fail("Unexpected image") },
-  }, { resource, ...options });
-  t.after(() => ledger.close().catch(() => undefined));
-  assert.equal(registered.ownership, "owned");
-  assert.equal(registered.id, ledger.receiverId);
-  const proof = { ...scope, receiverId: ledger.receiverId, evidenceIds: ["writer.finished"] } as const;
-  return { ledger, proof, cleanup: registered.cleanup!, evidence };
-}
+import { context, extractRunId, resource, runId, scope, send, setup } from "./http-ledger-fixture.js";
 
 for (const count of [0, 1, 5]) {
   test(`explicit proof binds ${count} deliveries including pre-bind receipts`, async t => {

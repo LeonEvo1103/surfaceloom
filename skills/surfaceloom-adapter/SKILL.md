@@ -36,6 +36,21 @@ node_modules/.bin/tsx --input-type=module --eval "$(cat ../../skills/surfaceloom
 
 Exit 0 covers allow, deny, and cancel. The template simulates the client and deliberately returns `unknown` for unwired UI and lifecycle reads. Replace the simulated event and writer with real client observations and actions. Keep the receiver independent. For a complete `defineCaseV3` harness, see `surfaceloom-author`.
 
+### Run a headless engine or API Case (checkout API)
+
+Use `createServiceSurface` from `@surfaceloom/test` with the existing v3 runner. Include `"web"` in the CaseSpec platforms and supply the real runner host and fresh report directories.
+
+```ts
+await runCaseV3(definition, {
+  platform: "web", runnerHostId: host.id,
+  run: { id: runId, title: "Engine checks", app, hosts: [host] },
+  surfaces: [createServiceSurface("engine")],
+  execution: { plan, environment, policy }, stagingDirectory, outputDirectory,
+});
+```
+
+Use `engine: { kind: "service", capabilities: [] }` in the plan and environment. Narrow `ctx.surface("engine")` to `kind === "service"` and pass its `signal` to the adapter. The runner acquires and releases a local cancellation scope per attempt. It launches no browser and takes no screenshots. Dispatch authorized effects through `ctx.dispatch`, register owned resources separately and verify producer drain independently. The local cleanup receipt only covers that scope.
+
 ## Step 2: Bind a single turn
 
 1. Start observation before submit. Record the session, prompt message ID, and authoritative run ID. A session ID can stand in for `runId` only for a fresh session with exactly one turn. Otherwise join by explicit turn/run IDs, including across reconnects. Never pick the newest event globally.
@@ -89,5 +104,5 @@ A dead recorder must fail the allow control. Inject a second receipt to check du
 
 ## Step 5: Retain auditable evidence
 
-- Set `evidencePolicy: { screenshots: "always" }` on `runCaseV3` for audit bundles. Explicitly capture named pending, settled, and reopened views. The default on-failure policy can drop passing controls. Redact sensitive content before submission. Verify retained artifact IDs, sizes, hashes, and `complete.json` against the published bundle.
+- For browser Cases, set `evidencePolicy: { screenshots: "always" }` on `runCaseV3` for audit bundles. Explicitly capture named pending, settled, and reopened views. The default on-failure policy can drop passing controls. Redact sensitive content before submission. Verify retained artifact IDs, sizes, hashes, and `complete.json` against the published bundle.
 - Record event ID, run/call IDs, clock source, units, and raw time for UI, server, receiver, and assertion events. Join on IDs. Subtract only within a clock domain or after calibration with a shared marker and uncertainty bounds. Assertion `elapsedMs` measures that assertion alone.
