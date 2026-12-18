@@ -112,14 +112,14 @@ Reporter v2 不增加字段：最早观察到的错误保存在 `result.error`�
 不能把短暂空结果当成“从未发生”。
 
 ```ts
-import { assertObservation, observationAvailable } from "@surfaceloom/test";
+import { assertObservation } from "@surfaceloom/test";
 
 await context.criterion("run-completed", () =>
   assertObservation(
-    async () => observationAvailable(await agent.readRun()),
+    async () => ({ state: "available" as const, value: await agent.readRun() }),
     {
       criterionId: "run-completed",
-      expectation: { kind: "matches", predicate: (run) => run.state === "completed" },
+      expectation: { kind: "value", expected: "completed", matches: (run) => run.state === "completed" },
       timeoutMs: 5_000,
     },
   ),
@@ -158,6 +158,32 @@ await expectAgent(run.resource("delivery.inbox")).toHaveExternalEffectCount(1, {
 只有同一 run、同一资源、`boundary: "external"` 且匹配的 barrier 已完成时才判定计数，
 不符立即返回 `settledViolation`。详见[适配器模板](../../skills/surfaceloom-adapter/SKILL.md)。
 
+### 无界面引擎与 API Case（SL-P3-103，仓库构建）
+
+纯后端 Case 可用 `createServiceSurface("engine")`。CaseSpec 的 `platforms` 包含 `"web"`，
+沿用现有跨平台执行分区。下例的 `definition` 由 `defineCaseV3` 创建，`host` 是实际运行器
+的 `{ id, os }`，`app` 是被测引擎的 `{ id, name }`。每次执行提供新的暂存和报告目录。
+
+```ts
+import { createServiceSurface, runCaseV3 } from "@surfaceloom/test";
+
+const result = await runCaseV3(definition, {
+  platform: "web", runnerHostId: host.id,
+  run: { id: runId, title: "引擎验证", app, hosts: [host] },
+  surfaces: [createServiceSurface("engine")],
+  execution: {}, stagingDirectory, outputDirectory,
+});
+```
+
+- 默认 ID 为 `service`。runner 每次获取独立的本地取消作用域，将其登记为 owned 资源并封存
+  获取事实。Case 内用 `const engine = ctx.surface("engine")`，检查 `engine.kind === "service"`
+  后可把 `engine.signal` 传给适配器。Case 取消或作用域清理时该信号中止。
+- 报告只记录 `kind: "service"` 和空能力列表。没有浏览器启动、截图或 GUI 租约。
+  清理回执只确认本地作用域释放。进程、连接和写入者仍需各自的清理或结束证明。
+- `execution: {}` 不授予任何操作。使用 HTTP 账本或执行引擎动作时，单独传入 plan、
+  environment 和 policy，并经 `ctx.dispatch` 调用。若显式声明 surface，plan 与 environment
+  对应条目均用 `engine: { kind: "service", capabilities: [] }`。空的运行器 `surfaces` 仍会被拒绝。
+
 ### HTTP 收件端与独立观测（仓库构建）
 
 `SL-P3-098/099` 在包根导出以下 helper。一个 v3 attempt 使用一个独立 URL。
@@ -195,6 +221,25 @@ await ctx.criterion("no-external-delivery", () =>
 - 断言后由 runner 逆序清理。显式 `close()` 也可用，关闭不产生完成证明。
   封存后出现投递会使后续读取无效，已经完成的断言由清理失败兜底。
   [浏览器对照](../../examples/reference-agent/abort-comparison/) 独立验证取消后没有启动新步骤和没有实际投递。
+
+#### 阻塞、取消和重定向（SL-P3-103）
+
+用 `respond` 自定义响应，和静态 `reply` 二选一。回调可以同步返回或等待 Promise。
+例如，向另一个独立收件端转发客户端的 POST，可让客户端跟随 307。
+
+```ts
+const source = await createHttpLedger(ctx, {
+  resource: "delivery.source",
+  respond: () => ({ status: 307, headers: { Location: receiver.url } }),
+});
+```
+
+回调接收只读的 `{ sequence, method, path, headers, signal }`，返回
+`{ status?, headers?, body? }`。自定义响应默认 200，响应头为字符串映射，正文为字符串或
+`Uint8Array`。匹配的请求先记账，再调用回调。断连、Case 取消和收件端关闭都会中止在途
+回调的 `signal`，已收件记录保留。回调未结束时不能封存。抛错或无效响应使读取变为
+`read-failed`，连接可用时返回 500。封存后到达的请求使读取失效，清理报 `settledViolation`。
+[阻塞直到 Stop 及重定向的示例](../../docs/RUNTIME_HELPERS.md)说明如何分开验证两端的投递。
 
 ### 有界 observation 与诊断采集
 

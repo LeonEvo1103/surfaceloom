@@ -32,7 +32,7 @@ export interface KnownContext<T> {
 export type ContextValue<T> = KnownContext<T> | UnknownContext;
 
 export type HostOperatingSystem = "macos" | "windows" | "linux";
-export type SurfaceKind = "browser" | "desktop" | "system";
+export type SurfaceKind = "browser" | "desktop" | "system" | "service";
 
 export interface ReportHostV3 {
   readonly id: string;

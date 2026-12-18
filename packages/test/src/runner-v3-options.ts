@@ -1,34 +1,24 @@
 import { types } from "node:util";
-import path from "node:path";
 
 import type { DesktopPlatform } from "@surfaceloom/core";
 import type { EvidencePolicy, ReportEnvironment, ReportHostV3, ReportedApp } from "@surfaceloom/reporter";
 
+import {
+  absolutePath, type Descriptors, exactJson, items, optional, record, required, stringArray,
+} from "./runner-v3-fields.js";
+import { createServiceSurface } from "./surfaces/service.js";
 import type { ExecuteCaseOptions } from "./contracts.js";
 import type { ExecutionGuiGate } from "./execution-gate.js";
 import { jsonSnapshot } from "./evidence/json-data.js";
 import type { RequiredEvidenceRequirement } from "./evidence/required-policy.js";
-import type {
-  JudgeRunnerBindingV3,
-} from "./judge/contracts.js";
+import type { JudgeRunnerBindingV3 } from "./judge/contracts.js";
 import type { JudgeProvider, JudgeProviderContext, JudgeRequest } from "@surfaceloom/llm-judge";
 import type {
-  BrowserRunnerSurfaceV3,
-  NativeRunnerSurfaceV3,
-  RunCaseV3Identity,
-  RunCaseV3Options,
-  RunnerSurfaceV3,
+  BrowserRunnerSurfaceV3, NativeRunnerSurfaceV3, RunCaseV3Identity, RunCaseV3Options, RunnerSurfaceV3,
 } from "./runner-v3-contracts.js";
 import type {
-  BrowserSurfaceBackendPort,
-  BrowserSurfaceRequirement,
-  NativeSurfaceBackendPort,
-  NativeSurfaceRequirement,
-  PreparedNativeAcquisition,
-  SurfaceBackendCall,
-  SurfaceLease,
-  SurfaceOwnership,
-  SurfaceSetupContext,
+  BrowserSurfaceBackendPort, BrowserSurfaceRequirement, NativeSurfaceBackendPort, NativeSurfaceRequirement,
+  PreparedNativeAcquisition, SurfaceBackendCall, SurfaceLease, SurfaceOwnership, SurfaceSetupContext,
 } from "./surfaces/contracts.js";
 
 /** Descriptor-only snapshot of every runner-controlled field before the first await. */
@@ -185,8 +175,14 @@ function snapshotExecution(input: unknown): Omit<ExecuteCaseOptions, "platform">
 }
 
 function snapshotSurface(input: unknown, index: number): RunnerSurfaceV3 {
-  const value = record(input, `runner v3 surfaces[${index}]`, ["kind", "requirement", "backend", "lease"]);
-  const kind = required(value, "kind", `runner v3 surfaces[${index}]`);
+  const label = `runner v3 surfaces[${index}]`;
+  const value = record(input, label, ["kind", "surfaceId", "requirement", "backend", "lease"]);
+  const kind = required(value, "kind", label);
+  if (kind === "service") {
+    record(input, label, ["kind", "surfaceId"]);
+    return createServiceSurface(required(value, "surfaceId", label) as string);
+  }
+  if (Object.hasOwn(value, "surfaceId")) throw new Error(`${label} contains unknown metadata.`);
   if (kind === "browser") return snapshotBrowser(value, index);
   if (kind === "native") return snapshotNative(value, index);
   throw new Error(`runner v3 surfaces[${index}].kind is invalid.`);
@@ -248,70 +244,4 @@ function snapshotLease(input: unknown, label: string): SurfaceLease {
   if (typeof release !== "function") throw new Error(`${label}.release must be a function.`);
   return Object.freeze({ id: required(value, "id", label) as string,
     release: () => Reflect.apply(release, input, []) });
-}
-
-function stringArray(input: unknown, label: string): readonly string[] {
-  const values = items(input, label);
-  if (values.some((value) => typeof value !== "string")) throw new Error(`${label} must contain strings.`);
-  return Object.freeze(values as string[]);
-}
-
-type Descriptors = Record<PropertyKey, PropertyDescriptor>;
-
-function record(input: unknown, label: string, allowed: readonly string[]): Descriptors {
-  if (typeof input !== "object" || input === null || types.isProxy(input)
-      || Object.getPrototypeOf(input) !== Object.prototype) {
-    throw new Error(`${label} must be a plain data object.`);
-  }
-  const descriptors = Object.getOwnPropertyDescriptors(input);
-  if (Reflect.ownKeys(descriptors).some((key) => typeof key !== "string" || !allowed.includes(key))) {
-    throw new Error(`${label} contains unknown metadata.`);
-  }
-  return descriptors;
-}
-
-function required(input: Descriptors, name: string, label: string): unknown {
-  const value = optional(input, name, label);
-  if (value === undefined) throw new Error(`${label}.${name} is required.`);
-  return value;
-}
-
-function optional(input: Descriptors, name: string, label: string): unknown {
-  const descriptor = input[name];
-  if (descriptor === undefined) return undefined;
-  if (!("value" in descriptor) || !descriptor.enumerable) {
-    throw new Error(`${label}.${name} must be an enumerable data field.`);
-  }
-  return descriptor.value;
-}
-
-function items(input: unknown, label: string): unknown[] {
-  if (typeof input !== "object" || input === null || types.isProxy(input) || !Array.isArray(input)
-      || Object.getPrototypeOf(input) !== Array.prototype) throw new Error(`${label} must be a plain array.`);
-  const descriptors = Object.getOwnPropertyDescriptors(input);
-  const length = Object.getOwnPropertyDescriptor(input, "length");
-  if (length === undefined || !("value" in length) || !Number.isSafeInteger(length.value)
-      || (length.value as number) > 10_000) throw new Error(`${label} is not a bounded array.`);
-  const size = length.value as number;
-  const allowed = new Set(["length", ...Array.from({ length: size }, (_unused, index) => String(index))]);
-  if (Reflect.ownKeys(descriptors).some((key) => typeof key !== "string" || !allowed.has(key))) {
-    throw new Error(`${label} contains custom fields.`);
-  }
-  return Array.from({ length: size }, (_unused, index) => {
-    const descriptor = descriptors[String(index)];
-    if (descriptor === undefined || !("value" in descriptor) || !descriptor.enumerable) {
-      throw new Error(`${label}[${index}] is a hole or accessor.`);
-    }
-    return descriptor.value;
-  });
-}
-
-function exactJson<T>(input: unknown, label: string, allowed: readonly string[]): T {
-  record(input, label, allowed);
-  return jsonSnapshot(input, label) as T;
-}
-
-function absolutePath(input: unknown, label: string): string {
-  if (typeof input !== "string" || input.length === 0) throw new Error(`${label} must be a path.`);
-  return path.resolve(input);
 }

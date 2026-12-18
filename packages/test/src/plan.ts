@@ -6,7 +6,7 @@ import { ExecutionPolicyError } from "./plan-errors.js";
 import { choice, choices, identifier, invalid, items, record } from "./plan-validation.js";
 
 const hostOS = ["macos", "windows", "linux"] as const;
-const surfaceKinds = ["browser", "desktop", "system"] as const;
+const surfaceKinds = ["browser", "desktop", "system", "service"] as const;
 const definedPlans = new WeakSet<ExecutionPlan>();
 
 export function defineExecutionPlan(value: ExecutionPlanInput): Readonly<ExecutionPlan> {
@@ -64,10 +64,10 @@ function snapshotSurfaces(value: unknown, path: string): Readonly<Record<string,
   for (const [id, value] of Object.entries(input)) {
     identifier(id, `${path}.id`);
     const surface = record(value, `${path}.${id}`, ["kind", "capabilities"]);
-    result[id] = Object.freeze({
-      kind: choice(surface.kind, surfaceKinds, `${path}.${id}.kind`),
-      capabilities: choices(surface.capabilities, desktopCapabilities, `${path}.${id}.capabilities`),
-    });
+    const kind = choice(surface.kind, surfaceKinds, `${path}.${id}.kind`);
+    const capabilities = choices(surface.capabilities, desktopCapabilities, `${path}.${id}.capabilities`);
+    if (kind === "service" && capabilities.length) invalid(`${path}.${id}.capabilities`);
+    result[id] = Object.freeze({ kind, capabilities });
   }
   return Object.freeze(result);
 }

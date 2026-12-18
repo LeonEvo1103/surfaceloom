@@ -25,6 +25,8 @@ import type {
   NativeSurfaceAuthor,
   NativeSurfaceBackendPort,
   NativeSurfaceRequirement,
+  ServiceRunnerSurfaceV3,
+  ServiceSurfaceAuthor,
   SurfaceLease,
   SurfaceOwnership,
 } from "./surfaces/contracts.js";
@@ -43,7 +45,7 @@ export interface CaseEvidenceV3 {
   submitImage(input: CaseImageEvidenceSubmissionV3): void;
 }
 
-export type CaseSurfaceV3 = BrowserSurfaceAuthor
+export type CaseSurfaceV3 = BrowserSurfaceAuthor | ServiceSurfaceAuthor
   | NativeSurfaceAuthor<DesktopPlatform, SurfaceOwnership>;
 
 export interface CaseContextV3 extends CaseContext {
@@ -75,7 +77,7 @@ export interface NativeRunnerSurfaceV3 {
   readonly backend: NativeSurfaceBackendPort<DesktopPlatform>;
 }
 
-export type RunnerSurfaceV3 = BrowserRunnerSurfaceV3 | NativeRunnerSurfaceV3;
+export type RunnerSurfaceV3 = BrowserRunnerSurfaceV3 | NativeRunnerSurfaceV3 | ServiceRunnerSurfaceV3;
 
 export interface RunCaseV3Identity {
   readonly id: string;

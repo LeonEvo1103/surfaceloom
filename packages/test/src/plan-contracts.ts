@@ -2,7 +2,7 @@ import type { CaseSpec, DesktopCapability, SideEffectLevel, TestPlatform } from 
 import type { EffectDescriptor } from "./effects.js";
 
 export type HostOS = "macos" | "windows" | "linux";
-export type SurfaceKind = "browser" | "desktop" | "system";
+export type SurfaceKind = "browser" | "desktop" | "system" | "service";
 
 export interface SurfaceCapabilities {
   readonly kind: SurfaceKind;

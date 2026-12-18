@@ -1,11 +1,16 @@
 import { once } from "node:events";
 import type { IncomingHttpHeaders, IncomingMessage } from "node:http";
+import { setImmediate } from "node:timers/promises";
 import type { TraceValue } from "@surfaceloom/core";
+
+import { requestHeaders, sendResponse, type HttpLedgerRequest, type HttpLedgerResponse } from "./http-response.js";
 
 export interface HttpLedgerOptions {
   readonly resource: string;
   readonly method?: string;
   readonly reply?: { readonly status: number; readonly json?: TraceValue };
+  /** Runs after recording the request. Mutually exclusive with reply. */
+  readonly respond?: (request: HttpLedgerRequest) => HttpLedgerResponse | Promise<HttpLedgerResponse>;
   /** Omit only when the unique endpoint itself establishes attribution. Never inferred. */
   readonly extractRunId?: (request: {
     readonly headers: Readonly<IncomingHttpHeaders>; readonly method: string; readonly path: string;
@@ -27,12 +32,15 @@ export interface HttpDelivery {
 }
 
 export async function startReceiver(path: string, options: HttpLedgerOptions, signal: AbortSignal) {
-  const { snippetBytes = 0, extractRunId, method = "POST", reply } = options;
+  const { snippetBytes = 0, extractRunId, method = "POST", reply, respond } = options;
   if (!Number.isSafeInteger(snippetBytes) || snippetBytes < 0 || snippetBytes > 4096) {
     throw new Error("snippetBytes must be between 0 and 4096.");
   }
   if (extractRunId !== undefined && typeof extractRunId !== "function") {
     throw new Error("HTTP ledger run identity extractor must be a function.");
+  }
+  if (respond !== undefined && (typeof respond !== "function" || reply !== undefined)) {
+    throw new Error("HTTP ledger respond must be a function and cannot be combined with reply.");
   }
   const status = reply?.status ?? 204;
   if (!Number.isInteger(status) || status < 200 || status > 599 || !/^[A-Z]+$/u.test(method)) {
@@ -55,13 +63,16 @@ export async function startReceiver(path: string, options: HttpLedgerOptions, si
       bodyBytes += chunk.length;
     }
     if (!request.complete) throw new Error("Incomplete request.");
-    if (sequence > 256) { state.dropped++; return; }
+    if (sequence > 256) { state.dropped++; return sequence; }
     records.push(Object.freeze({ sequence, monotonicMs, wallMs, path, method,
       runId: typeof id === "string" ? id : null, bodyBytes,
       ...(snippetBytes ? { snippet: Buffer.concat(chunks).toString("utf8") } : {}),
       truncated: snippetBytes > 0 && bodyBytes > snippetBytes }));
+    return sequence;
   }
 
+  const responding = new Set<() => void>();
+  const abortResponses = () => { for (const stop of responding) stop(); };
   const { createServer } = await import("node:http");
   const server = createServer(async (request, response) => {
     request.on("error", fail);
@@ -73,13 +84,34 @@ export async function startReceiver(path: string, options: HttpLedgerOptions, si
       return;
     }
     state.pending++;
+    let stop: (() => void) | undefined;
     try {
-      await record(request);
-      response.writeHead(status, json === undefined ? {} : { "Content-Type": "application/json" }).end(json);
+      const sequence = await record(request);
+      if (!respond) {
+        response.writeHead(status, json === undefined ? {} : { "Content-Type": "application/json" }).end(json);
+        return;
+      }
+      if (state.closing || signal.aborted || response.destroyed) {
+        response.destroy();
+        return;
+      }
+      const task = new AbortController();
+      stop = () => { task.abort(); response.destroy(); };
+      responding.add(stop);
+      // IncomingMessage closes after the body is read, even for a connected client.
+      response.once("close", stop);
+      const result = await respond(Object.freeze({ sequence, path, method,
+        headers: requestHeaders(request.headers), signal: task.signal }));
+      if (!task.signal.aborted && !response.destroyed) sendResponse(response, result);
     } catch {
       fail();
-      response.writeHead(500).end();
+      if (!response.destroyed && !response.headersSent) response.writeHead(500).end();
+      else response.destroy();
     } finally {
+      if (stop) {
+        response.off("close", stop);
+        responding.delete(stop);
+      }
       state.pending--;
     }
   });
@@ -87,11 +119,19 @@ export async function startReceiver(path: string, options: HttpLedgerOptions, si
   server.on("error", fail);
   let closing: Promise<void> | undefined;
   function close() {
+    if (closing) return closing;
     state.closing = true;
-    return closing ??= new Promise<void>((resolve, reject) => {
+    signal.removeEventListener("abort", abortResponses);
+    closing = new Promise<void>((resolve, reject) => {
       server.close(error => error ? reject(error) : resolve());
       server.closeAllConnections();
+    }).then(async () => {
+      // Let abort listeners settle their promise chains, without waiting forever for user code.
+      if (responding.size) await setImmediate();
+      if (responding.size) throw new Error("HTTP ledger response callback did not stop.");
     });
+    abortResponses();
+    return closing;
   }
 
   signal.throwIfAborted();
@@ -101,6 +141,7 @@ export async function startReceiver(path: string, options: HttpLedgerOptions, si
     signal.throwIfAborted();
     const address = server.address();
     if (!address || typeof address === "string") throw new Error("HTTP receiver failed to bind.");
+    if (respond) signal.addEventListener("abort", abortResponses, { once: true });
     return { url: `http://127.0.0.1:${address.port}${path}`, state, close,
       records: () => records.slice().sort((a, b) => a.sequence - b.sequence) };
   } catch (error) {

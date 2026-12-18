@@ -1,30 +1,25 @@
 import type { CaseContext, CaseDefinition } from "./contracts.js";
 import type {
-  EvidenceSubmissionCollector, ExecutionScope, SurfaceAcquisitionRegistry, SurfaceCleanup,
+  EvidenceSubmissionCollector, ExecutionScope, SurfaceAcquisitionInput, SurfaceAcquisitionRegistry, SurfaceCleanup,
 } from "./evidence/index.js";
 import { executeCaseWithRunnerContext } from "./execute.js";
+import { requireExecutionPlan } from "./plan.js";
 import type { CaseImageEvidenceSubmissionV3 } from "./judge/contracts.js";
 import type { ImageEvidenceCollectorV3 } from "./judge/image-evidence.js";
 import type {
-  CaseContextV3, CaseDefinitionV3, CaseEvidenceSubmissionV3, CaseSurfaceV3, RunCaseV3Options, RunnerSurfaceV3,
+  CaseContextV3, CaseDefinitionV3, CaseEvidenceSubmissionV3, CaseSurfaceV3, RunCaseV3Options,
 } from "./runner-v3-contracts.js";
 import type { RunnerFinalCaptureV3 } from "./runner-v3-capture.js";
 import { snapshotCaseEvidenceSubmissionV3 } from "./runner-v3-evidence.js";
 import type { RunnerV3GateBarrier } from "./runner-v3-gate.js";
 import { createBrowserSurfaceFactory } from "./surfaces/browser.js";
+import { acquireServiceSurface } from "./surfaces/service.js";
 import { createNativeSurfaceFactory } from "./surfaces/native.js";
 import type { SurfaceEvidenceEvent, SurfaceSetupContext } from "./surfaces/contracts.js";
 
 interface AcquiredSurface {
   readonly author: CaseSurfaceV3;
-  readonly facts: {
-    readonly surfaceId: string;
-    readonly kind: "browser" | "desktop";
-    readonly hostId: string;
-    readonly executionPlatform: "web" | "macos" | "windows";
-    readonly effectiveCapabilities: readonly string[];
-    readonly ownership: "owned" | "borrowed";
-  };
+  readonly facts: Omit<SurfaceAcquisitionInput, "scope" | "cleanup">;
 }
 
 /** Keep the Judge placeholder capability on the kernel side of the author boundary. */
@@ -32,6 +27,7 @@ export async function executeRunnerBody(definition: CaseDefinitionV3, options: R
   gate: RunnerV3GateBarrier, scope: ExecutionScope, evidence: EvidenceSubmissionCollector,
   imageEvidence: ImageEvidenceCollectorV3, finalCapture: RunnerFinalCaptureV3,
   judgeCriteria: readonly { readonly id: string; readonly criterionId: string }[]) {
+  validateServiceSurfaces(options);
   const acquired: AcquiredSurface[] = [];
   const shell = definition as CaseDefinition;
   let judgeExecution: { readonly signal: AbortSignal; readonly deadlineAt: number } | undefined;
@@ -43,6 +39,10 @@ export async function executeRunnerBody(definition: CaseDefinitionV3, options: R
     const setup = surfaceSetupContext(base, internals.cleanupBoundary.deadlineAt,
       evidenceSink(evidence, scope));
     for (const config of options.surfaces) {
+      if (config.kind === "service") {
+        acquired.push(captureAcquisition(scope.runnerHostId, acquireServiceSurface(config, setup)));
+        continue;
+      }
       gate.markGuiAcquisitionStarted();
       const author = config.kind === "browser"
         ? await createBrowserSurfaceFactory(config.backend, {
@@ -55,7 +55,7 @@ export async function executeRunnerBody(definition: CaseDefinitionV3, options: R
         }).setup(config.requirement, setup)
         : await createNativeSurfaceFactory(config.backend).setup(config.requirement, setup);
       gate.markGuiAcquisitionCompleted();
-      acquired.push(captureAcquisition(config, author));
+      acquired.push(captureAcquisition(config.backend.hostId, author));
     }
     for (const criterion of judgeCriteria) {
       await internals.judgePending(criterion.id, criterion.criterionId);
@@ -63,6 +63,33 @@ export async function executeRunnerBody(definition: CaseDefinitionV3, options: R
     await definition.run(authorContext(base, acquired, evidence, imageEvidence, scope));
   }));
   return { execution, acquired, judgeExecution };
+}
+
+function validateServiceSurfaces(options: RunCaseV3Options): void {
+  const { plan, environment } = options.execution;
+  if (plan) requireExecutionPlan(plan);
+  const requirements = Object.entries(plan?.requirements.surfaces ?? {});
+  if (!options.surfaces.some(item => item.kind === "service")
+      && !requirements.some(([, item]) => item.kind === "service")) return;
+  if (options.platform !== "web" || !options.run.hosts.some(host => host.id === options.runnerHostId)) {
+    throw new Error("A service surface requires the web partition and a registered runner host.");
+  }
+  const kinds = new Map<string, SurfaceAcquisitionInput["kind"]>();
+  for (const config of options.surfaces) {
+    const id = config.kind === "service" ? config.surfaceId : config.requirement.surfaceId;
+    if (kinds.has(id)) throw new Error("Duplicate runner surface id.");
+    kinds.set(id, config.kind === "native" ? "desktop" : config.kind);
+  }
+  for (const [id, requirement] of requirements) {
+    if (kinds.get(id) !== requirement.kind) {
+      throw new Error("Service run does not match execution requirements.");
+    }
+  }
+  for (const [id, available] of Object.entries(environment?.surfaces ?? {})) {
+    if (kinds.has(id) && kinds.get(id) !== available.kind) {
+      throw new Error("Service run does not match the execution environment.");
+    }
+  }
 }
 
 function surfaceSetupContext(base: CaseContext, deadlineAt: number,
@@ -138,12 +165,12 @@ export function submitSurfaceAcquisitions(registry: SurfaceAcquisitionRegistry, 
   }
 }
 
-function captureAcquisition(config: RunnerSurfaceV3, author: CaseSurfaceV3): AcquiredSurface {
+function captureAcquisition(hostId: string, author: CaseSurfaceV3): AcquiredSurface {
   const facts = Object.freeze({ surfaceId: author.surfaceId,
-    kind: author.kind === "browser" ? "browser" as const : "desktop" as const,
-    hostId: config.backend.hostId,
-    executionPlatform: author.kind === "browser" ? "web" as const : author.platform,
+    kind: author.kind === "native" ? "desktop" as const : author.kind,
+    hostId,
+    executionPlatform: author.kind === "native" ? author.platform : "web" as const,
     effectiveCapabilities: Object.freeze([...author.capabilities]),
-    ownership: author.kind === "browser" ? "owned" as const : author.ownership });
+    ownership: author.kind === "native" ? author.ownership : "owned" as const });
   return Object.freeze({ author, facts });
 }
