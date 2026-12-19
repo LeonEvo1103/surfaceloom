@@ -36,32 +36,38 @@ const questions = [
 const listings = [
   {
     id: 'agentic-awesome-skills',
+    tone: 'agentic',
     title: 'Agentic Awesome Skills',
     href: 'https://github.com/sickn33/agentic-awesome-skills/blob/main/skills/surfaceloom-verify/SKILL.md',
   },
   {
     id: 'awesome-harness',
+    tone: 'harness',
     title: 'Awesome Harness Engineering',
     href: 'https://github.com/ai-boost/awesome-harness-engineering#verification--ci-integration',
   },
   {
     id: 'awesome-testing',
+    tone: 'awesome',
     title: 'Awesome Testing',
     href: 'https://github.com/TheJambo/awesome-testing#ai--llm-testing',
   },
   {
     id: 'awesome-claude',
+    tone: 'claude',
     title: 'Awesome Claude',
     href: 'https://github.com/JSONbored/awesome-claude/blob/main/content/skills/surfaceloom.mdx',
   },
   {
     id: 'mcp-registry',
+    tone: 'mcp',
     title: 'Official MCP Registry',
     href: 'https://registry.modelcontextprotocol.io/?q=surfaceloom',
   },
   {
     id: 'glama',
-    title: 'Glama MCP (B)',
+    tone: 'glama',
+    title: 'Glama MCP · B',
     href: 'https://glama.ai/mcp/servers/LeonEvo1103/surfaceloom',
   },
 ];
@@ -103,7 +109,8 @@ const listings = [
     <section class="loom-eco-bar loom-wrap" aria-label="Indexed in curated directories and registries">
       <span class="eco-bar-label">INDEXED IN</span>
       <div class="eco-pill-row">
-        <a v-for="item in listings" :key="item.id" class="eco-pill" :href="item.href">
+        <a v-for="item in listings" :key="item.id" class="eco-pill" :class="`is-${item.tone}`" :href="item.href">
+          <span class="eco-pill-dot" aria-hidden="true"></span>
           <span>{{ item.title }}</span>
           <span class="eco-pill-arrow" aria-hidden="true">↗</span>
         </a>
