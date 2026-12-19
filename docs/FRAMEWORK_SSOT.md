@@ -341,6 +341,7 @@ contract 和 live conformance 必须分别记录；默认跳过的 smoke 不算�
 | `SL-P5-100` | done | `SL-P5-090` | `packages/*`、`server.json`、release/CI contracts、插件与指南 | 九包 npm SEO 英文元数据（`description`/`keywords`/`homepage`/`bugs`）与英文入口；`0.2.0-alpha.2` 版本与内部 `peerDependencies` 同步；根 `server.json` 与 `@surfaceloom/service` `mcpName`（`io.github.LeonEvo1103/surfaceloom`）及可执行 `surfaceloom-mcp` CLI / `./cli` 导出（空目录默认服务、`--module` 工厂注入、`--repo` 单仓快照隔离、`stdio`/`--http` 信号清理与幂等 `close()`）；全量 TypeScript/repository contracts、站点构建、架构/SSOT/license/publication 门禁与 `registry.npmjs.org` 在线安装握手通过 |
 | `SL-P5-110` | review | `SL-P5-090` | `skills/surfaceloom-review/**`、`.{claude,cursor,codex}-plugin/**`、`scripts/tests/{skills-contract,ci/select-checks}.test.mjs`、`README.md`、`docs/GETTING_STARTED.md` 与站点指南 | 新增独立 QA 审查技能 `surfaceloom-review`（双会话盲写、先盲写后对照、失败裁决权、一次性副本变异必败证明与防假绿清单），接入跨客户端插件清单与技能契约测试 |
 | `SL-P5-120` | review | `SL-P5-100`,`SL-P5-070` | `packages/{service,browser-playwright}`、reference-agent quickstart、verify Skill、packed consumer 与发布契约 | 复用默认服务注册 v3 Case；doctor 预检 Git、软链、状态目录、目录项和授权；verify 经正式 MCP client 串行执行两个独立快照，验证响应丢失恢复、有界取消、失败证据与损坏检测；仓外候选包回归 |
+| `SL-P5-130` | review | `SL-P5-090` | `skills/surfaceloom-audit/**`、`.{claude,cursor,codex}-plugin/**`、`scripts/tests/{skills-contract,ci/select-checks}.test.mjs`、`README.md`、`docs/GETTING_STARTED.md` 与站点指南 | 新增零依赖执行一致性审计技能 `surfaceloom-audit`（五类取消/审批/超时重试/断连/一次性去重边界检查、敌意维护者 GO/NO-GO 复审、目标仓库自带测试框架 FAIL-before/PASS-after 回归证明与升级至 `surfaceloom-author` 路径），同步插件清单、技能契约测试与 Caught in the Wild 实战案例墙 |
 
 ### P6：语义判断与 Agent 维护工作流
 

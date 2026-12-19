@@ -12,7 +12,13 @@ import { parseStrictJson } from "../release/strict-json.mjs";
 const execFileAsync = promisify(execFile);
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const skillsRoot = path.join(repoRoot, "skills");
-const expectedSkills = ["surfaceloom-adapter", "surfaceloom-author", "surfaceloom-review", "surfaceloom-verify"];
+const expectedSkills = [
+  "surfaceloom-adapter",
+  "surfaceloom-audit",
+  "surfaceloom-author",
+  "surfaceloom-review",
+  "surfaceloom-verify",
+];
 const maxSkillFileLines = 250;
 
 async function readExpectedVersion() {
@@ -162,6 +168,14 @@ test("independent review links to its bundled review checklist", async () => {
   assert.ok((await readFile(path.join(root, "SKILL.md"), "utf8")).includes(`](${reference})`));
   const checklist = await readFile(path.join(root, reference), "utf8");
   assert.ok(checklist.trim().length > 0);
+});
+
+test("execution-consistency audit links to its bundled audit patterns reference", async () => {
+  const root = path.join(skillsRoot, "surfaceloom-audit");
+  const reference = "references/audit-patterns.md";
+  assert.ok((await readFile(path.join(root, "SKILL.md"), "utf8")).includes(`](${reference})`));
+  const patterns = await readFile(path.join(root, reference), "utf8");
+  assert.ok(patterns.trim().length > 0);
 });
 
 test("cross-client plugin manifests are strict JSON aligned with repository version and skills path", async () => {

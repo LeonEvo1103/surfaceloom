@@ -2,7 +2,7 @@
   "name": "surfaceloom",
   "displayName": "SurfaceLoom",
   "version": "0.2.0-alpha.3",
-  "description": "Build adapters (surfaceloom-adapter), author Cases (surfaceloom-author), review coverage independently (surfaceloom-review), and run MCP verification (surfaceloom-verify).",
+  "description": "Audit cancellation and side-effect bugs with zero dependencies (surfaceloom-audit), build adapters (surfaceloom-adapter), author Cases (surfaceloom-author), review coverage independently (surfaceloom-review), and run MCP verification (surfaceloom-verify).",
   "author": {
     "name": "LeonEvo1103",
     "url": "https://github.com/LeonEvo1103"

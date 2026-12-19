@@ -16,7 +16,8 @@ Chrome/Chromium、Playwright v3 surface、Agent approval testing、独立 tool s
 
 ## 官方技能
 
-运行 `npx skills add LeonEvo1103/surfaceloom` 可安装四个技能。
+运行 `npx skills add LeonEvo1103/surfaceloom` 可安装五个技能。
+用 [`surfaceloom-audit`](../skills/surfaceloom-audit/SKILL.md) 零依赖审计任意 Agent 仓库的取消、审批竞态与副作用一致性缺陷（含敌意维护者复审与 FAIL-before/PASS-after 回归测试），
 用 [`surfaceloom-adapter`](../skills/surfaceloom-adapter/SKILL.md) 接入独立探针，
 用 [`surfaceloom-author`](../skills/surfaceloom-author/SKILL.md) 编写 Case，
 用 [`surfaceloom-verify`](../skills/surfaceloom-verify/SKILL.md) 通过 MCP 执行。

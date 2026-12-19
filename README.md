@@ -37,7 +37,7 @@ semantics around them.
 
 [![Watch the SurfaceLoom 2-minute walkthrough on YouTube](https://img.youtube.com/vi/MxbEaZITld0/maxresdefault.jpg)](https://www.youtube.com/watch?v=MxbEaZITld0)
 
-> *Your AI agent said it stopped. Did it actually stop?* Watch on [YouTube](https://www.youtube.com/watch?v=MxbEaZITld0) — covers three-way verification, real post-abort bugs caught upstream ([AnythingLLM #7649](https://github.com/Mintplex-Labs/anything-llm/pull/7649), [Mastra #33180](https://github.com/mastra-ai/mastra/issues/33180)), and Verdict Ledger.
+> *Your AI agent said it stopped. Did it actually stop?* Watch on [YouTube](https://www.youtube.com/watch?v=MxbEaZITld0) — covers three-way verification, Verdict Ledger, and real cancellation/side-effect bugs caught upstream in **[Orca](https://github.com/stablyai/orca/pull/73588)** (3 PRs merged: [#73588](https://github.com/stablyai/orca/pull/73588), [#73593](https://github.com/stablyai/orca/pull/73593), [#73595](https://github.com/stablyai/orca/pull/73595)), **[AnythingLLM](https://github.com/Mintplex-Labs/anything-llm/pull/7649)** ([#7649](https://github.com/Mintplex-Labs/anything-llm/pull/7649), [#7650](https://github.com/Mintplex-Labs/anything-llm/pull/7650)), **[Cherry Studio](https://github.com/CherryHQ/cherry-studio/pull/27485)**, and **[Mastra](https://github.com/mastra-ai/mastra/issues/33180)** — see [Caught in the Wild](https://leonevo1103.github.io/surfaceloom/guide/caught-in-the-wild.html).
 
 ## What a test looks like
 
@@ -166,6 +166,7 @@ diagnostic collection, and Playwright v3 configuration.
 
 Install the official skills for your coding agent. The kernel determines the verdict.
 
+- [`surfaceloom-audit`](skills/surfaceloom-audit/SKILL.md) audits **any** AI agent or workflow repo for real cancellation, approval-race, timeout-retry, and side-effect bugs with **zero `@surfaceloom/*` dependencies** (hostile-maintainer counter-checks + FAIL-before/PASS-after regression tests).
 - [`surfaceloom-adapter`](skills/surfaceloom-adapter/SKILL.md) connects real clients to independent effect probes.
 - [`surfaceloom-author`](skills/surfaceloom-author/SKILL.md) helps write deterministic `defineCaseV3` tests.
 - [`surfaceloom-review`](skills/surfaceloom-review/SKILL.md) guides a separate QA session through blind coverage checks and proof that each new Case can fail.
