@@ -1,9 +1,25 @@
 <script setup lang="ts">
+import { ref } from 'vue';
 import { withBase } from 'vitepress';
 import EvidencePanel from './EvidencePanel.vue';
 import VideoWalkthrough from './VideoWalkthrough.vue';
 import { fieldWins, releaseHighlights } from './fieldWins';
 import { showcase } from './showcase';
+
+const installCmd = 'npx skills add LeonEvo1103/surfaceloom';
+const copied = ref(false);
+
+async function copyInstallCmd() {
+  try {
+    await navigator.clipboard.writeText(installCmd);
+    copied.value = true;
+    window.setTimeout(() => {
+      copied.value = false;
+    }, 1800);
+  } catch {
+    // Fallback ignored when clipboard is unavailable.
+  }
+}
 
 const questions = [
   { number: '01', title: 'Did “deny” really mean no?',
@@ -20,50 +36,32 @@ const questions = [
 const listings = [
   {
     id: 'agentic-awesome-skills',
-    tone: 'agentic',
-    badge: 'AWESOME · SKILLS',
     title: 'Agentic Awesome Skills',
-    detail: 'Merged surfaceloom-verify skill in sickn33/agentic-awesome-skills.',
     href: 'https://github.com/sickn33/agentic-awesome-skills/blob/main/skills/surfaceloom-verify/SKILL.md',
   },
   {
     id: 'awesome-harness',
-    tone: 'harness',
-    badge: 'AWESOME · HARNESS',
     title: 'Awesome Harness Engineering',
-    detail: 'Curated in ai-boost/awesome-harness-engineering (Verification & CI).',
     href: 'https://github.com/ai-boost/awesome-harness-engineering#verification--ci-integration',
   },
   {
     id: 'awesome-testing',
-    tone: 'awesome',
-    badge: 'AWESOME · TESTING',
     title: 'Awesome Testing',
-    detail: 'Curated in TheJambo/awesome-testing under AI & LLM Testing.',
     href: 'https://github.com/TheJambo/awesome-testing#ai--llm-testing',
   },
   {
     id: 'awesome-claude',
-    tone: 'claude',
-    badge: 'AWESOME · CLAUDE',
     title: 'Awesome Claude',
-    detail: 'Listed for official surfaceloom-author & surfaceloom-verify skills.',
     href: 'https://github.com/JSONbored/awesome-claude/blob/main/content/skills/surfaceloom.mdx',
   },
   {
     id: 'mcp-registry',
-    tone: 'mcp',
-    badge: 'OFFICIAL · ACTIVE',
     title: 'Official MCP Registry',
-    detail: 'Published as io.github.LeonEvo1103/surfaceloom over stdio.',
     href: 'https://registry.modelcontextprotocol.io/?q=surfaceloom',
   },
   {
     id: 'glama',
-    tone: 'glama',
-    badge: 'VERIFIED · RATED B',
-    title: 'Glama MCP Directory',
-    detail: 'Maintainer-claimed MCP server with automated quality score.',
+    title: 'Glama MCP (B)',
     href: 'https://glama.ai/mcp/servers/LeonEvo1103/surfaceloom',
   },
 ];
@@ -75,70 +73,42 @@ const listings = [
       <div class="hero-copy">
         <div class="hero-kicker-row">
           <p class="loom-eyebrow"><span class="loom-dot" aria-hidden="true"></span> OPEN-SOURCE / AI AGENT TESTING</p>
-          <a class="awesome-hero-pill" href="https://github.com/sickn33/agentic-awesome-skills/blob/main/skills/surfaceloom-verify/SKILL.md">
-            <span class="awesome-emblem" aria-hidden="true">
-              <svg viewBox="0 0 24 10" fill="none">
-                <path d="M1 2h9v2.2L8.7 8H3.1L1.8 4.2H1V2Zm13 0h9v2.2h-.8L20.9 8h-5.6L14 4.2V2Zm-4 1.2h4v1.5h-4V3.2Z" fill="currentColor" />
-              </svg>
-            </span>
-            <span class="awesome-pill-tag">AWESOME</span>
-            <span class="awesome-pill-text">Agentic Awesome Skills</span>
-            <span class="awesome-pill-arrow" aria-hidden="true">↗</span>
+          <a class="proof-hero-pill" href="#wild-title">
+            <span class="proof-pill-dot" aria-hidden="true"></span>
+            <span class="proof-pill-tag">MERGED UPSTREAM</span>
+            <span class="proof-pill-text">Orca (194k★) · AnythingLLM · Cherry Studio</span>
+            <span class="proof-pill-arrow" aria-hidden="true">↓</span>
           </a>
         </div>
         <h1 id="hero-title">Test what your<br>agent <em>actually did.</em></h1>
-        <p class="hero-description">Approval decisions. Tool calls. Real side effects.<br class="desktop-break">
-          Bring them together in one repeatable test, with evidence you can inspect.</p>
+        <p class="hero-description">Approval decisions. Stop &amp; cancel races. Real side effects.<br class="desktop-break">
+          Reconcile UI, tool ledgers, and independent probes under one runner-owned verdict.</p>
         <div class="hero-actions">
           <a class="loom-button primary" :href="withBase('/guide/testing-your-own-agent.html')">Test your own agent <span aria-hidden="true">↗</span></a>
           <a class="loom-button secondary" :href="withBase('/guide/quick-start.html')">Run the showcase <span aria-hidden="true">↗</span></a>
+        </div>
+        <div class="hero-install-bar" aria-label="Install official SurfaceLoom skills">
+          <span class="install-prompt" aria-hidden="true">$</span>
+          <code>{{ installCmd }}</code>
+          <span class="install-hint">5 skills · zero-dep audit</span>
+          <button type="button" class="install-copy-btn" @click="copyInstallCmd">
+            {{ copied ? 'Copied ✓' : 'Copy' }}
+          </button>
         </div>
         <p class="hero-footnote">Real Chrome / Chromium <span class="footnote-sep" aria-hidden="true">·</span> <code>0.2.0-alpha.3</code> on <a href="https://www.npmjs.com/package/@surfaceloom/test">npm ↗</a> <span class="footnote-sep" aria-hidden="true">·</span> <a href="#walkthrough">2-min walkthrough ↓</a> <span class="footnote-sep" aria-hidden="true">·</span> <a href="https://github.com/LeonEvo1103/surfaceloom">GitHub ↗</a></p>
       </div>
       <div class="hero-evidence"><EvidencePanel /></div>
     </section>
 
-    <section class="loom-ecosystem loom-wrap" aria-label="Curated directories and official registries">
-      <div class="ecosystem-header">
-        <span class="ecosystem-kicker"><span class="ecosystem-pulse" aria-hidden="true"></span> RECOGNIZED &amp; INDEXED ACROSS THE ECOSYSTEM</span>
-        <span class="ecosystem-rule" aria-hidden="true"></span>
-        <span class="ecosystem-count">CURATED LISTS &amp; OFFICIAL REGISTRIES</span>
-      </div>
-      <div class="ecosystem-grid">
-        <a v-for="item in listings" :key="item.id" class="ecosystem-card" :class="`is-${item.tone}`" :href="item.href">
-          <div class="ecosystem-card-top">
-            <span class="ecosystem-icon" aria-hidden="true">
-              <svg v-if="item.tone === 'agentic' || item.tone === 'harness' || item.tone === 'awesome' || item.tone === 'claude'" viewBox="0 0 24 10" fill="none">
-                <path d="M1 2h9v2.2L8.7 8H3.1L1.8 4.2H1V2Zm13 0h9v2.2h-.8L20.9 8h-5.6L14 4.2V2Zm-4 1.2h4v1.5h-4V3.2Z" fill="currentColor" />
-              </svg>
-              <svg v-else-if="item.tone === 'mcp'" viewBox="0 0 16 16" fill="none">
-                <circle cx="4" cy="8" r="2.1" stroke="currentColor" stroke-width="1.5" />
-                <circle cx="12" cy="4" r="2.1" stroke="currentColor" stroke-width="1.5" />
-                <circle cx="12" cy="12" r="2.1" stroke="currentColor" stroke-width="1.5" />
-                <path d="M5.9 7.1 10.1 4.9M5.9 8.9l4.2 2.2" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" />
-              </svg>
-              <svg v-else viewBox="0 0 16 16" fill="none">
-                <path d="M8 1.6 2.8 3.8v4.1c0 3.2 2.2 5.7 5.2 6.6 3-.9 5.2-3.4 5.2-6.6V3.8L8 1.6Z" stroke="currentColor" stroke-width="1.4" />
-                <path d="m5.6 8.1 1.7 1.7 3.3-3.4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
-              </svg>
-            </span>
-            <span class="ecosystem-badge">{{ item.badge }}</span>
-            <span class="ecosystem-arrow" aria-hidden="true">↗</span>
-          </div>
-          <h3>{{ item.title }}</h3>
-          <p>{{ item.detail }}</p>
+    <section class="loom-eco-bar loom-wrap" aria-label="Indexed in curated directories and registries">
+      <span class="eco-bar-label">INDEXED IN</span>
+      <div class="eco-pill-row">
+        <a v-for="item in listings" :key="item.id" class="eco-pill" :href="item.href">
+          <span>{{ item.title }}</span>
+          <span class="eco-pill-arrow" aria-hidden="true">↗</span>
         </a>
       </div>
     </section>
-
-    <div class="loom-context loom-wrap">
-      <span class="context-label">THE WORKFLOW</span>
-      <span>Approval</span><span class="context-arrow" aria-hidden="true">→</span>
-      <span>Execution</span><span class="context-arrow" aria-hidden="true">→</span>
-      <span>Effect</span><span class="context-arrow" aria-hidden="true">→</span>
-      <span class="context-last">Evidence</span>
-      <a :href="withBase('/guide/reference.html')">Explore the framework <span aria-hidden="true">↗</span></a>
-    </div>
 
     <section class="loom-wild loom-wrap" aria-labelledby="wild-title">
       <div class="wild-header">
@@ -147,12 +117,12 @@ const listings = [
           <h2 id="wild-title">Real bugs caught in<br>production AI agents.</h2>
         </div>
         <div class="wild-meta">
-          <p>Stop-button races, stale async callbacks, and canceled workflows that kept firing side effects—reproduced and fixed upstream.</p>
-          <a class="loom-text-link" :href="withBase('/guide/caught-in-the-wild.html')">Read the case studies &amp; 0.2.0-alpha.3 notes <span aria-hidden="true">↗</span></a>
+          <p>Stop-button races, post-deadline SSH retries, stale async callbacks, and canceled workflows that kept firing side effects—reproduced and merged upstream.</p>
+          <a class="loom-text-link" :href="withBase('/guide/caught-in-the-wild.html')">Read all case studies (incl. LobeHub &amp; n8n) <span aria-hidden="true">↗</span></a>
         </div>
       </div>
       <div class="wild-grid">
-        <article v-for="win in fieldWins" :key="win.id" class="wild-card">
+        <article v-for="(win, idx) in fieldWins" :key="win.id" class="wild-card" :class="{ 'is-featured': idx === 0 }">
           <div class="wild-card-top">
             <span class="wild-project">{{ win.project }} <span class="wild-stars">{{ win.stars }}</span></span>
             <span class="wild-status" :class="`is-${win.tone}`">{{ win.badge }}</span>
@@ -176,6 +146,15 @@ const listings = [
         </ul>
       </div>
     </section>
+
+    <div class="loom-context loom-wrap">
+      <span class="context-label">THE WORKFLOW</span>
+      <span>Approval</span><span class="context-arrow" aria-hidden="true">→</span>
+      <span>Execution</span><span class="context-arrow" aria-hidden="true">→</span>
+      <span>Effect</span><span class="context-arrow" aria-hidden="true">→</span>
+      <span class="context-last">Evidence</span>
+      <a :href="withBase('/guide/reference.html')">Explore the framework <span aria-hidden="true">↗</span></a>
+    </div>
 
     <section class="loom-questions loom-wrap" aria-labelledby="questions-title">
       <div class="section-heading">
@@ -226,7 +205,7 @@ const listings = [
     <section class="loom-start loom-wrap" aria-labelledby="start-title">
       <div><p class="loom-eyebrow">START SMALL. VERIFY SOMETHING REAL.</p>
         <h2 id="start-title">Your first test starts here.</h2>
-        <p>Clone the source, run the fixture, and open the report.</p>
+        <p>Install the zero-dependency audit skill or clone the fixture and open the report.</p>
       </div>
       <a class="loom-button primary" :href="withBase('/guide/quick-start.html')">Open the quick start <span aria-hidden="true">↗</span></a>
     </section>
