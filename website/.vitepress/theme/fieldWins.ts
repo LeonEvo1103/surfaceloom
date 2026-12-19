@@ -8,8 +8,7 @@ export interface FieldWin {
   href: string;
   title: string;
   summary: string;
-  secondaryRef?: string;
-  secondaryHref?: string;
+  alsoMerged?: readonly { ref: string; href: string }[];
 }
 
 export const fieldWins: readonly FieldWin[] = [
@@ -24,8 +23,10 @@ export const fieldWins: readonly FieldWin[] = [
     title: 'Cancelled bot run still posted to Slack; SSH retries fired past deadline',
     summary:
       'Cancelling a dispatched bot automation recorded runCancelled while its watcher still delivered results to Slack (#73588). Also fixed post-deadline SSH precheck retries (#73593) and lost Stop markers on ACP disconnect (#73595).',
-    secondaryRef: 'Also merged: #73593 & #73595',
-    secondaryHref: 'https://github.com/stablyai/orca/pull/73593',
+    alsoMerged: [
+      { ref: '#73593', href: 'https://github.com/stablyai/orca/pull/73593' },
+      { ref: '#73595', href: 'https://github.com/stablyai/orca/pull/73595' },
+    ],
   },
   {
     id: 'anything-llm',
@@ -38,8 +39,9 @@ export const fieldWins: readonly FieldWin[] = [
     title: 'Stop clicked in UI — next HTTP step still fired',
     summary:
       'After aborting an active agent flow, the UI reported cancellation while subsequent HTTP POST steps still launched in the background. Caught with an out-of-band HTTP ledger and fixed upstream.',
-    secondaryRef: 'Also merged: #7650 (non-streaming directOutput)',
-    secondaryHref: 'https://github.com/Mintplex-Labs/anything-llm/pull/7650',
+    alsoMerged: [
+      { ref: '#7650 (non-streaming directOutput)', href: 'https://github.com/Mintplex-Labs/anything-llm/pull/7650' },
+    ],
   },
   {
     id: 'cherry-studio',
@@ -68,8 +70,8 @@ export const fieldWins: readonly FieldWin[] = [
 ];
 
 export const releaseHighlights = [
-  { label: 'Verdict Ledger', detail: 'Blocks swallowed assertions, ignored failed observations, and return false' },
-  { label: 'createHttpLedger()', detail: 'Independent out-of-band HTTP side-effect ledger for browser & agent runs' },
-  { label: 'surfaceloom-mcp CLI', detail: 'Built-in doctor & verify commands with createV3Service' },
-  { label: '5 Official Agent Skills', detail: 'audit (zero-dep) · author · adapter · verify · review' },
+  { icon: 'shield', label: 'Verdict Ledger', detail: 'Blocks swallowed assertions, ignored failed observations, and return false' },
+  { icon: 'radio', label: 'createHttpLedger()', detail: 'Independent out-of-band HTTP side-effect ledger for browser & agent runs' },
+  { icon: 'terminal', label: 'surfaceloom-mcp CLI', detail: 'Built-in doctor & verify commands with createV3Service' },
+  { icon: 'spark', label: '5 Official Agent Skills', detail: 'audit (zero-dep) · author · adapter · verify · review' },
 ] as const;

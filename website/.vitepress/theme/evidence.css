@@ -1,0 +1,194 @@
+#inspector {
+  --pad: 23px; --rail: 155px; --height: 210px; --signal: var(--red); --progress: 100%;
+  position: relative; border: 1px solid var(--rim); border-radius: 16px; background: var(--card);
+  box-shadow: var(--lift), inset 0 1px #ffffff06; isolation: isolate; scroll-margin-top: 40px;
+}
+#inspector.passed { --signal: var(--teal); }
+#inspector.unknown { --signal: var(--amber); }
+.inspector-head, .inspector-head h2, #replay, .switcher, .lane, .signal, .source, .source a, .verdict, #status { display: flex; align-items: center; }
+.inspector-head { padding: 0 var(--pad); height: 61px; gap: 10px; }
+.inspector-head h2 { font-size: 15px; letter-spacing: -.02em; font-weight: 575; gap: 10px; margin-right: auto; }
+.i-wave { color: var(--accent); font-size: 21px; }
+#replay {
+  font-size: 12px; color: var(--sub); font-weight: 500; gap: 7px; padding: 6px 9px; line-height: 1.2;
+  border: 1px solid var(--rim); border-radius: 6px; justify-content: center; min-width: 83px;
+}
+#replay:hover, #code[aria-pressed=true] { background: var(--over); color: var(--ink); }
+#replay .icon { font-size: 14px; }
+#code { font-size: 18px; width: 30px; height: 30px; margin-right: -5px; }
+
+.switcher { padding: 0 var(--pad); gap: 4px; border-bottom: 1px solid var(--rim); }
+.switcher button { position: relative; font-size: 13px; flex: auto; font-weight: 500; letter-spacing: -.01em; color: var(--dim); height: 42px; }
+.switcher button:hover { color: var(--ink); background: var(--over); border-radius: 6px 6px 0 0; }
+.switcher button[aria-selected=true] { color: var(--accent); }
+.switcher button[aria-selected=true]:after { content: ''; position: absolute; bottom: -1px; height: 2px; background: var(--accent); inset-inline: 3px; }
+#evidence { border-radius: 0 0 16px 16px; }
+
+.display { height: calc(var(--height) + 55px); background: var(--inset); position: relative; border-bottom: 1px solid var(--line); }
+#json {
+  margin: 0; height: 100%; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere;
+  font: 12px/1.6 var(--mono); color: var(--sub); padding: 16px var(--pad); tab-size: 2;
+}
+#json strong { color: var(--sky); font-weight: 400; }
+#trace { position: absolute; inset: 0; display: grid; grid-template-columns: var(--rail) 1fr; align-items: start; gap: 6px; padding: 36px var(--pad) 0; }
+.lane-labels, .plot { height: var(--height); position: relative; min-width: 0; }
+.lane { height: 33.333%; font-size: 13px; font-weight: 510; gap: 10px; color: var(--sub); letter-spacing: -.015em; line-height: 1.3; }
+.lane .icon { font-size: 17px; color: var(--dim); }
+
+.plot { --top: -15px; --bottom: -6px; --first: var(--teal); --second: var(--amber); --third: var(--signal); }
+.passed .plot { --second: var(--teal); }
+.plot:before, .boundary, .playhead { content: ''; position: absolute; top: var(--top); bottom: var(--bottom); }
+.plot:before { inset-inline: 0; background: linear-gradient(to right, var(--grid) 1px, transparent 1px) 0 0/10% 100%; }
+.ruler {
+  position: absolute; top: var(--top); width: 100%; height: 8px;
+  background: linear-gradient(90deg, var(--rim) 1px, transparent 1px) 0 0 / 10% 100%, linear-gradient(90deg, var(--rim) 1px, transparent 1px) 0 0/2% 50% no-repeat;
+  background-repeat: repeat-x; border-top: 1px solid var(--rim);
+}
+.boundary { left: 14%; right: 0; border-left: 1px dashed color-mix(in srgb, var(--first) 55%, transparent); }
+.boundary span {
+  position: absolute; top: -7px; transform: translateX(-50%); font: 550 10px/1.4 var(--mono);
+  letter-spacing: .06em; background: var(--inset); color: var(--first); padding-inline: 6px;
+}
+.rails { position: absolute; width: 100%; height: 100%; overflow: visible; stroke-width: 1.65; fill: none; }
+.rails path { vector-effect: non-scaling-stroke; }
+.guide { stroke: var(--rim); stroke-dasharray: 3 4; stroke-width: 1.25; }
+.first { --lane: var(--first); --x: 14%; --y: 16.6667%; }
+.second { --lane: var(--second); --x: 37%; --y: 50%; }
+.third { --lane: var(--third); --x: 60%; --y: 83.3333%; }
+.line { stroke: var(--lane); }
+.unknown .line:not(.first) { stroke-dasharray: 4 4; }
+
+.signal { position: absolute; left: var(--x); top: var(--y); transform: translateY(-50%); color: var(--lane); gap: 12px; }
+.signal i {
+  position: relative; border-radius: 50%; background: currentColor; width: 9px; height: 9px;
+  margin-left: -4.5px;
+  box-shadow: 0 0 0 3px var(--inset), 0 0 0 4px color-mix(in srgb, currentColor 52%, transparent), 0 0 16px color-mix(in srgb, currentColor 65%, transparent);
+}
+.signal b {
+  display: block; white-space: nowrap; font: 550 12px/1.3 var(--mono); padding: 6px 9px;
+  border-radius: 5px; background: color-mix(in srgb, var(--lane) 10%, var(--inset));
+  border: 1px solid color-mix(in srgb, var(--lane) 24%, transparent);
+}
+.signal[hidden] { display: none; }
+#scrub {
+  position: absolute; top: -28px; left: 0; height: calc(100% + 38px); width: 100%; margin: 0;
+  appearance: none; touch-action: pan-y; opacity: 0; cursor: ew-resize;
+}
+.plot:has(:focus-visible) { outline: 2px solid var(--accent); outline-offset: 5px; }
+#routes { clip-path: inset(-4px calc(100% - var(--progress)) -4px -4px); }
+.playhead { left: var(--progress); width: 1px; background: transparent; color: var(--dim); opacity: .78; }
+.playhead:before {
+  position: absolute; content: ''; top: -4px; left: -4px; width: 9px; height: 9px;
+  clip-path: polygon(0 0, 100% 0, 100% 60%, 50% 100%, 0 60%); background: var(--sub);
+}
+.seeking .playhead, .plot:hover .playhead, .plot:focus-within .playhead { opacity: .8; background: var(--sub); }
+.verdict {
+  margin: 17px var(--pad) 0; gap: 14px; padding: 14px; min-height: 89px;
+  border: 1px solid color-mix(in srgb, var(--outcome) 22%, transparent);
+  background: color-mix(in srgb, var(--outcome) 6%, transparent); border-radius: 9px;
+  --outcome: var(--red);
+}
+
+.passed .verdict { --outcome: var(--teal); }
+.seeking .verdict { --outcome: var(--dim); }
+#status {
+  flex: none; gap: 6px; color: var(--outcome); font: 12px/1.5 var(--mono); text-transform: uppercase;
+  letter-spacing: .015em; border-right: 1px solid color-mix(in srgb, var(--outcome) 23%, transparent);
+  padding: 7px 14px 7px 0;
+}
+#status b { font-weight: 600; }
+#status .icon { font-size: 18px; color: inherit; stroke-width: 2; }
+.verdict h3 { font-weight: 585; font-size: 14px; line-height: 1.3; letter-spacing: -.015em; }
+.verdict p { color: var(--sub); font-size: 12.5px; line-height: 1.45; margin-top: 4px; letter-spacing: -.008em; text-wrap: pretty; }
+.source { justify-content: space-between; gap: 10px; padding: 0 var(--pad); height: 50px; color: var(--dim); font-size: 12px; }
+.source a { gap: 7px; color: var(--sub); font-weight: 500; }
+.source a:hover { color: var(--ink); }
+.source .i-github { font-size: 14px; }
+.source .i-up { font-size: 11px; }
+#meta { font: 11px/1.4 var(--mono); text-align: right; }
+
+@media (max-width: 1200px) {
+  #inspector { --rail: 132px; --pad: 18px; --height: 192px; }
+  .lane { gap: 8px; font-size: 12px; }
+  .lane .icon { font-size: 16px; }
+  .signal b { font-size: 11px; padding: 6px 7px; }
+  .signal { gap: 10px; }
+  .verdict { gap: 11px; padding: 12px; }
+  #status { padding-right: 10px; }
+}
+
+@media (max-width: 1050px) {
+  #inspector { --rail: 108px; --pad: 16px; }
+  .signal b { padding: 5px 6px; }
+  .signal { gap: 8px; }
+  .verdict { min-height: 95px; }
+  #status { font-size: 11px; gap: 4px; }
+}
+
+@media (max-width: 900px) {
+  #inspector { --rail: 146px; --pad: 20px; --height: 205px; }
+  .lane { font-size: 13px; }
+  .signal { gap: 11px; }
+  .signal b { font-size: 12px; padding: 6px 8px; }
+  .verdict { min-height: 88px; padding: 14px; }
+  #status { font-size: 12px; padding-right: 14px; }
+}
+
+@media (max-width: 600px) {
+  #inspector { --rail: 100px; --pad: 14px; --height: 180px; border-radius: 12px; }
+  .inspector-head { gap: 6px; height: 54px; }
+  .inspector-head h2 { font-size: 14px; gap: 7px; }
+  .i-wave { font-size: 18px; }
+  #replay { min-width: 74px; padding: 7px; gap: 5px; font-size: 11px; }
+  .switcher { padding: 0 7px; gap: 0; }
+  .switcher button { font-size: 12px; height: 44px; }
+  .display { height: calc(var(--height) + 49px); }
+  .lane { font-size: 11.5px; gap: 6px; }
+  .lane .icon { font-size: 14px; }
+  .signal { gap: 8px; }
+  .signal i { width: 7px; height: 7px; margin-left: -3.5px; }
+  .signal b { font-size: 10.5px; padding: 5px; }
+  .boundary span { font-size: 9px; }
+  .verdict { padding: 12px; min-height: 95px; }
+  .verdict h3 { font-size: 13px; }
+  .verdict p { font-size: 12px; }
+  #status { font-size: 11px; padding-right: 10px; }
+  .source { font-size: 11.5px; height: 48px; }
+  .source a { gap: 5px; }
+  #meta { font-size: 10px; }
+}
+
+@media (max-width: 420px) {
+  #inspector { --rail: 87px; --pad: 12px; }
+  .lane { font-size: 11px; }
+  .lane .icon { font-size: 13px; }
+  .signal b { font-size: 10px; letter-spacing: -.02em; padding-inline: 4px; }
+  .verdict { gap: 10px; min-height: 114px; }
+  #meta { max-width: 126px; }
+}
+
+@media (max-width: 370px) {
+  #inspector { --rail: 75px; --pad: 10px; }
+  .lane .icon, .inspector-head .i-wave { display: none; }
+  .switcher button { font-size: 11px; }
+  .signal b { font-size: 9.5px; }
+  .source { font-size: 10.5px; }
+  #meta { max-width: 100px; }
+  .verdict { display: block; min-height: 133px; }
+  #status { padding: 0 0 6px; border-right: 0; }
+}
+
+@media (min-width: 901px) and (max-height: 830px) {
+  #inspector { --height: 186px; }
+  .inspector-head { height: 55px; }
+}
+
+@media (min-width: 901px) and (max-height: 745px) {
+  #inspector { --height: 173px; }
+}
+
+@media (max-width: 310px) {
+  .lane-labels { overflow-wrap: anywhere; }
+  .signal.third b { padding-inline: 2px; }
+  .switcher { flex-wrap: wrap; }
+}

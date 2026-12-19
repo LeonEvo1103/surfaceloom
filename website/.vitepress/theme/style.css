@@ -1,52 +1,182 @@
 :root {
-  --vp-c-brand-1: #0d7484;
-  --vp-c-brand-2: #0a5f6d;
-  --vp-c-brand-3: #148b9c;
-  --vp-c-brand-soft: rgba(13, 116, 132, .11);
-  --vp-c-bg: #fbfcfd;
-  --vp-c-bg-alt: #f2f6f8;
-  --vp-c-bg-soft: #eef3f6;
-  --vp-c-text-1: #0f1f2c;
-  --vp-c-text-2: #4b6070;
-  --vp-c-divider: #dce5ec;
-  --vp-font-family-base: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  color-scheme: light;
+  --ink: #0f1f2c;
+  --sub: #465b6b;
+  --dim: #5d7282;
+  --low: #728695;
+  --bg: #f8fbfc;
+  --soft: #eef4f7;
+  --card: #ffffff;
+  --inset: #f4f8fa;
+  --line: #d8e3ea;
+  --rim: #c5d5df;
+  --over: #e8f0f4;
+  --grid: #e3ecf1;
+  --accent: #0d7484;
+  --hot: #0b6472;
+  --cta: #0e7686;
+  --cta-text: #ffffff;
+  --cta-hover: #0a5f6d;
+  --red: #c22e3d;
+  --teal: #0b7c63;
+  --amber: #a85c08;
+  --violet: #714bc2;
+  --sky: #2569a8;
+  --wire: #138a9c;
+  --thread-alpha: .62;
+  --lift: 0 28px 65px -25px rgba(11,35,43,.16),0 4px 10px rgba(11,35,43,.05);
 }
+
 .dark {
-  --vp-c-brand-1: #5cd6cd;
-  --vp-c-brand-2: #8ae8e0;
-  --vp-c-brand-3: #1d8a96;
-  --vp-c-brand-soft: rgba(92, 214, 205, .13);
-  --vp-c-bg: #080f16;
-  --vp-c-bg-alt: #0c151e;
-  --vp-c-bg-soft: #101c27;
-  --vp-c-text-1: #ebf2f6;
-  --vp-c-text-2: #9db1c0;
-  --vp-c-divider: #1d2e3d;
+  color-scheme: dark;
+  --ink: #eef4f7;
+  --sub: #b0c0cc;
+  --dim: #899ead;
+  --low: #6d8292;
+  --bg: #080e14;
+  --soft: #0c141c;
+  --card: #101a24;
+  --inset: #0b131b;
+  --line: #1e2e3c;
+  --rim: #2c4152;
+  --over: #182633;
+  --grid: #1a2a37;
+  --accent: #5cd6cd;
+  --hot: #7ee3db;
+  --cta: #16989e;
+  --cta-text: #04171a;
+  --cta-hover: #25b2b8;
+  --red: #ff7b82;
+  --teal: #52dfb8;
+  --amber: #ffc36a;
+  --violet: #ba9afa;
+  --sky: #7eb0bf;
+  --wire: #4ecdc4;
+  --thread-alpha: .82;
+  --lift: 0 24px 60px -25px #000c,0 3px 12px #0005;
 }
-.VPNavBar {
-  border-bottom: 1px solid var(--vp-c-divider);
-  background: rgba(251, 252, 253, .82) !important;
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
+
+:root, .dark {
+  --sans: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+  --mono: "SFMono-Regular", Menlo, Consolas, "Liberation Mono", monospace;
+  --vp-font-family-base: var(--sans);
+  --vp-font-family-mono: var(--mono);
+  --vp-c-bg: var(--bg);
+  --vp-c-bg-alt: var(--soft);
+  --vp-c-bg-soft: var(--inset);
+  --vp-c-bg-elv: var(--card);
+  --vp-c-border: var(--rim);
+  --vp-c-divider: var(--line);
+  --vp-c-gutter: var(--line);
+  --vp-c-text-1: var(--ink);
+  --vp-c-text-2: var(--sub);
+  --vp-c-text-3: var(--dim);
+  --vp-c-brand-1: var(--accent);
+  --vp-c-brand-2: var(--hot);
+  --vp-c-brand-3: var(--cta);
+  --vp-c-brand-soft: color-mix(in srgb, var(--accent) 12%, transparent);
+  --vp-button-brand-text: var(--cta-text);
+  --vp-button-brand-hover-text: var(--cta-text);
+  --vp-button-brand-hover-bg: var(--cta-hover);
+  --vp-nav-bg-color: var(--bg);
 }
-.dark .VPNavBar {
-  background: rgba(8, 15, 22, .82) !important;
+
+.loom-home { --vp-nav-height: 75px; }
+.loom-home .VPNavBar > .wrapper { padding: 0; }
+.loom-home .VPNavBar .wrapper > .container { width: min(1232px, 90%); }
+.VPNavBar .VPNavBarTitle .title { font-size: 21px; font-weight: 650; letter-spacing: -.048em; }
+.VPNavBar .VPNavBarTitle .logo {
+  content: url('/mark.svg');
+  width: 34px;
+  height: 34px;
+  margin-right: 10px;
 }
-.VPNavBarTitle .title { letter-spacing: -.035em; font-weight: 700; }
-.VPNavBarTitle .logo { width: 30px; height: 30px; }
-.VPNavBarSearch .DocSearch-Button { border-radius: 8px; border: 1px solid var(--vp-c-divider); }
+.VPNavBar .VPNavBarMenuLink { color: var(--sub); font-weight: 490; letter-spacing: -.02em; }
+.VPNavBar .VPNavBarMenuLink:hover { color: var(--ink); }
+.VPNavBar .VPNavBarMenuLink.active { color: var(--accent); }
+.VPNavBar .VPSwitchAppearance { border-color: var(--rim); background: var(--soft); }
+.VPNavBar .VPSwitchAppearance:hover { border-color: var(--accent); }
+.VPNavBar .VPNavBarSocialLinks .VPSocialLink {
+  color: var(--ink);
+  border: 1px solid var(--rim);
+  border-radius: 8px;
+  height: 37px;
+  width: 37px;
+}
+.VPNavBar .VPNavBarSocialLinks .VPSocialLink > span { width: 17px; height: 17px; }
+.VPNavBar .VPSocialLink:hover { color: var(--ink); background: var(--over); border-radius: 8px; }
+.VPNavBar .DocSearch-Button { border-radius: 8px; border-color: var(--line); }
+
 .VPSidebarItem.level-0 > .item > .text { letter-spacing: -.015em; font-weight: 600; }
 .vp-doc h1 { letter-spacing: -.04em; line-height: 1.15; font-weight: 650; }
 .vp-doc h2 { letter-spacing: -.028em; font-weight: 620; }
 .vp-doc p, .vp-doc li { line-height: 1.82; }
 .vp-doc div[class*='language-'] {
-  border: 1px solid var(--vp-c-divider);
+  border: 1px solid var(--line);
   border-radius: 12px;
   box-shadow: 0 8px 24px -18px rgba(15, 31, 44, .18);
 }
 .vp-doc table { display: block; overflow-x: auto; border-radius: 10px; }
-.VPFooter { background: var(--vp-c-bg-alt); border-top: 1px solid var(--vp-c-divider); }
-:where(.loom-landing a, .loom-landing button):focus-visible {
-  outline: 2.5px solid var(--vp-c-brand-1);
-  outline-offset: 4px;
+
+.loom-home .VPFooter { background: var(--bg); border-top: 0; padding: 62px 0 80px; }
+.loom-home .VPFooter .container {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 24px;
+  min-height: 34px;
+  max-width: min(1232px, 90%);
+  padding-left: 46px;
+  text-align: left;
+  background: url('/mark.svg') no-repeat left top / 34px;
+}
+.VPFooter .message, .VPFooter .copyright { font-size: 13px; color: var(--dim); font-weight: 450; }
+.VPFooter .copyright { color: var(--sub); }
+
+@media (min-width: 901px) and (max-height: 830px) {
+  .loom-home { --vp-nav-height: 66px; }
+}
+@media (max-width: 1399px) {
+  .VPNavBar .VPNavBarMenuLink { padding-inline: 8px; }
+  .VPNavBar .VPNavBarSearch { padding-left: 12px; }
+  .VPNavBar .DocSearch-Button { width: 36px; height: 36px; justify-content: center; padding: 0; }
+  .VPNavBar .DocSearch-Button .DocSearch-Search-Icon { margin: 0; }
+  .VPNavBar .DocSearch-Button-Placeholder, .VPNavBar .DocSearch-Button-Keys { display: none; }
+}
+@media (min-width: 370px) and (max-width: 1279px) {
+  .loom-home .VPNavBarAppearance { display: flex; align-items: center; }
+  .loom-home .VPNavBarExtra { display: none; }
+}
+@media (min-width: 1101px) and (max-width: 1279px) {
+  .loom-home .VPNavBarSocialLinks { display: flex; align-items: center; }
+}
+@media (max-width: 1200px) {
+  .loom-home .VPNavBar .wrapper > .container { width: 92%; }
+}
+@media (max-width: 1100px) {
+  .loom-home .VPNavBar .appearance::before { display: none; }
+  .loom-home .VPNavBarAppearance { margin-left: 8px; }
+}
+@media (max-width: 1050px) {
+  .loom-home .VPNavBar .wrapper > .container { width: 93%; }
+}
+/* Keep all seven documentation links accessible through the native mobile menu. */
+@media (min-width: 768px) and (max-width: 1100px) {
+  .VPNavBar .VPNavBarMenu, .VPNavBar .VPNavBarExtra { display: none; }
+  .VPNavBar .VPNavBarSearch { flex-grow: 0; }
+  .VPNavBar .VPNavBarHamburger { display: flex; }
+  .VPNav .VPNavScreen { display: block; }
+}
+@media (max-width: 900px) {
+  .loom-home { --vp-nav-height: 65px; }
+  .loom-home .VPNavBar .wrapper > .container { width: min(90%, 680px); }
+}
+@media (max-width: 600px) {
+  .loom-home { --vp-nav-height: 61px; }
+  .loom-home .VPNavBar .wrapper > .container { width: calc(100% - 32px); }
+  .VPNavBar .VPNavBarTitle .title { font-size: 19px; }
+  .VPNavBar .VPNavBarTitle .logo { width: 30px; height: 30px; margin-right: 7px; }
+  .VPNavBar .VPNavBarSearch { padding-left: 0; }
+  .loom-home .VPFooter { padding: 36px 0; }
 }
