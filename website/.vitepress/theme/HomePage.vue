@@ -68,6 +68,7 @@ const listings = [
                 Test your agent <LoomIcon name="arrow" />
               </a>
               <a class="button watch" href="#walkthrough"><LoomIcon name="play" />Watch 2-min demo</a>
+              <a class="button watch" href="https://github.com/LeonEvo1103/surfaceloom"><LoomIcon name="github" />GitHub</a>
             </div>
             <InstallCommand />
           </div>
@@ -207,6 +208,7 @@ const listings = [
         <h2>Verify your first run.</h2>
         <a class="button primary" :href="withBase('/guide/testing-your-own-agent.html')">Test your agent <LoomIcon name="arrow" /></a>
         <a class="button secondary" :href="withBase('/guide/quick-start.html')">Quick start <LoomIcon name="up" /></a>
+        <a class="button secondary" href="https://github.com/LeonEvo1103/surfaceloom"><LoomIcon name="github" />Star on GitHub</a>
       </div>
     </section>
   </main>
