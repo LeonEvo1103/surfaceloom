@@ -18,7 +18,7 @@
     <symbol id="loom-check" viewBox="0 0 24 24"><path d="m4 12 5 5 11-11"/></symbol>
     <symbol id="loom-agentic" viewBox="0 0 24 24" stroke="none" fill="currentColor"><path d="M10 2Q11 12 21 13 11 14 10 24 9 14 0 13 9 12 10 2M19 0Q20 4 24 5 20 6 19 10 18 6 14 5 18 4 19 0"/></symbol>
     <symbol id="loom-harness" viewBox="0 0 24 24" stroke-width="2"><path d="m12 1 10 6v10l-10 6-10-6V7ZM2 7l10 6 10-6M12 13v10M7 4l10 6v5"/></symbol>
-    <symbol id="loom-awesome" viewBox="0 0 24 24" fill="currentColor"><path d="M2 11h8v1C10 20 2 19 2 12Zm12 0h8v1c0 7-8 8-8 0Z"/><path d="M2 11 6 6m16 5-4-5m-8 6q2-2 4 0" fill="none" stroke-width="2.1"/></symbol>
+    <symbol id="loom-awesome" viewBox="0 0 24 24"><path d="M9 3h6m-5 0v5.5L4.5 18a2 2 0 0 0 1.7 3h11.6a2 2 0 0 0 1.7-3L14 8.5V3M7.5 14.5h9"/></symbol>
     <symbol id="loom-claude" viewBox="0 0 24 24" stroke-width="2.7" stroke-linecap="square"><path d="M12 2v20M2 12h20M3.3 7l17.4 10M7 3.3l10 17.4M7 20.7 17 3.3M3.3 17 20.7 7"/></symbol>
     <symbol id="loom-mcp" viewBox="0 0 24 24"><path d="m2 11 8.6-8.5a3.1 3.1 0 0 1 4.4 4.4l-8.4 8.4m3-3 6.8-6.8a3.1 3.1 0 0 1 4.4 4.4l-8.5 8.5c-1 1-1 1.6 0 2.6l1.8 1.8M5 14l-1.2 1.2a3.1 3.1 0 0 0 4.4 4.4L17 11"/></symbol>
     <symbol id="loom-glama" viewBox="0 0 24 24" stroke-width="2.4"><path d="M19 6a9 9 0 1 0 2 6h-9m4-3a5 5 0 1 0 0 6"/></symbol>
