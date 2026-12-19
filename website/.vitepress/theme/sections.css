@@ -89,7 +89,7 @@
 .loom-landing .endcap .weave { width: 85%; left: 43%; height: 180%; top: -30%; }
 .loom-landing .endcap .wrap { position: relative; }
 .loom-landing .endcap h2 { margin: 0 0 26px; }
-.loom-landing .endcap .button { display: inline-flex; margin-right: 10px; vertical-align: top; }
+.loom-landing .endcap .button { display: inline-flex; margin: 0 10px 10px 0; vertical-align: top; }
 
 @media (max-width: 1200px) {
   .loom-landing .project { gap: 8px; }

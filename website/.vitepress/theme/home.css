@@ -60,9 +60,9 @@
   color: var(--sub); font-size: clamp(16px, 1.35vw, 18px); line-height: 1.55; letter-spacing: -.018em;
   max-width: 27em; text-wrap: balance;
 }
-.loom-landing .quick { width: min(400px, 100%); }
-.loom-landing .actions .button { flex: auto; }
-.loom-landing .actions { gap: 12px; margin: 29px 0 14px; }
+.loom-landing .quick { width: min(500px, 100%); }
+.loom-landing .actions .button { flex: 1 1 auto; justify-content: center; }
+.loom-landing .actions { flex-wrap: wrap; gap: 10px; margin: 29px 0 14px; }
 .loom-landing .button {
   min-height: 46px; padding: 0 19px; gap: 12px; font-size: 14px; letter-spacing: -.018em;
   font-weight: 580; line-height: 1.25; width: fit-content;
