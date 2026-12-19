@@ -14,6 +14,20 @@ export interface FieldWin {
 
 export const fieldWins: readonly FieldWin[] = [
   {
+    id: 'orca',
+    project: 'Orca',
+    stars: '194k+ ★',
+    badge: '3 PRs MERGED',
+    tone: 'merged',
+    ref: 'stablyai/orca#73588',
+    href: 'https://github.com/stablyai/orca/pull/73588',
+    title: 'Cancelled bot run still posted to Slack; SSH retries fired past deadline',
+    summary:
+      'Cancelling a dispatched bot automation recorded runCancelled while its watcher still delivered results to Slack (#73588). Also fixed post-deadline SSH precheck retries (#73593) and lost Stop markers on ACP disconnect (#73595).',
+    secondaryRef: 'Also merged: #73593 & #73595',
+    secondaryHref: 'https://github.com/stablyai/orca/pull/73593',
+  },
+  {
     id: 'anything-llm',
     project: 'AnythingLLM',
     stars: '69k+ ★',
@@ -57,5 +71,5 @@ export const releaseHighlights = [
   { label: 'Verdict Ledger', detail: 'Blocks swallowed assertions, ignored failed observations, and return false' },
   { label: 'createHttpLedger()', detail: 'Independent out-of-band HTTP side-effect ledger for browser & agent runs' },
   { label: 'surfaceloom-mcp CLI', detail: 'Built-in doctor & verify commands with createV3Service' },
-  { label: '4 Official Agent Skills', detail: 'author · adapter · verify · review for coding-agent loops' },
+  { label: '5 Official Agent Skills', detail: 'audit (zero-dep) · author · adapter · verify · review' },
 ] as const;
