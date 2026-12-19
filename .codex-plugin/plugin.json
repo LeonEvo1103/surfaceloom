@@ -21,7 +21,7 @@
   "interface": {
     "displayName": "SurfaceLoom",
     "shortDescription": "Deterministic three-way verification skills for AI agents",
-    "longDescription": "Connect real clients to independent probes (surfaceloom-adapter), write runCaseV3 tests (surfaceloom-author), check coverage and mutation evidence in a separate QA session (surfaceloom-review), and run registered Cases over MCP (surfaceloom-verify).",
+    "longDescription": "Audit agent repos for cancellation and side-effect bugs with zero dependencies (surfaceloom-audit), connect real clients to independent probes (surfaceloom-adapter), write runCaseV3 tests (surfaceloom-author), check coverage and mutation evidence in a separate QA session (surfaceloom-review), and run registered Cases over MCP (surfaceloom-verify).",
     "developerName": "LeonEvo1103",
     "category": "Testing & Verification",
     "capabilities": [
