@@ -36,6 +36,11 @@ const listings = [
     href: 'https://github.com/TheJambo/awesome-testing#ai--llm-testing',
   },
   {
+    icon: 'ai-testing',
+    title: 'Awesome AI Testing',
+    href: 'https://github.com/tugkanboz/awesome-ai-testing#llm-and-ai-system-testing',
+  },
+  {
     icon: 'claude',
     title: 'Awesome Claude',
     href: 'https://github.com/JSONbored/awesome-claude/blob/main/content/skills/surfaceloom.mdx',

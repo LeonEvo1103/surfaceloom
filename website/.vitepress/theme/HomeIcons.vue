@@ -19,10 +19,12 @@
     <symbol id="loom-agentic" viewBox="0 0 24 24" stroke="none" fill="currentColor"><path d="M10 2Q11 12 21 13 11 14 10 24 9 14 0 13 9 12 10 2M19 0Q20 4 24 5 20 6 19 10 18 6 14 5 18 4 19 0"/></symbol>
     <symbol id="loom-harness" viewBox="0 0 24 24" stroke-width="2"><path d="m12 1 10 6v10l-10 6-10-6V7ZM2 7l10 6 10-6M12 13v10M7 4l10 6v5"/></symbol>
     <symbol id="loom-awesome" viewBox="0 0 24 24" stroke="none" fill="currentColor"><path d="M1 8h22v2.2h-1.2l-1.5 5.3a2 2 0 0 1-1.9 1.5h-3.6a2 2 0 0 1-2-1.6L12.1 12h-.2l-.7 3.4a2 2 0 0 1-2 1.6H5.6a2 2 0 0 1-1.9-1.5L2.2 10.2H1V8Z"/></symbol>
+    <symbol id="loom-ai-testing" viewBox="0 0 24 24" stroke-width="2"><path d="M9 3h6M10 3v5.5L5.2 17a2.5 2.5 0 0 0 2.2 3.7h9.2a2.5 2.5 0 0 0 2.2-3.7L14 8.5V3M7.5 14.5h9"/></symbol>
     <symbol id="loom-claude" viewBox="0 0 24 24" stroke-width="2.7" stroke-linecap="square"><path d="M12 2v20M2 12h20M3.3 7l17.4 10M7 3.3l10 17.4M7 20.7 17 3.3M3.3 17 20.7 7"/></symbol>
     <symbol id="loom-mcp" viewBox="0 0 24 24"><path d="m2 11 8.6-8.5a3.1 3.1 0 0 1 4.4 4.4l-8.4 8.4m3-3 6.8-6.8a3.1 3.1 0 0 1 4.4 4.4l-8.5 8.5c-1 1-1 1.6 0 2.6l1.8 1.8M5 14l-1.2 1.2a3.1 3.1 0 0 0 4.4 4.4L17 11"/></symbol>
     <symbol id="loom-glama" viewBox="0 0 24 24" stroke-width="2.4"><path d="M19 6a9 9 0 1 0 2 6h-9m4-3a5 5 0 1 0 0 6"/></symbol>
     <symbol id="loom-orca" viewBox="0 0 32 32" stroke="none" fill="currentColor"><path fill-rule="evenodd" d="M2 20Q5 13 13 12L15 5Q19 6 20 13c5 2 7 1 10-3-1 9-9 13-15 12l-3 4-1-5q-6 2-9-1m6-3q2-3 6-2-1 3-6 2"/></symbol>
+    <symbol id="loom-lobehub" viewBox="0 0 32 32" stroke-width="2.2"><rect x="4" y="6" width="24" height="20" rx="6"/><circle cx="12" cy="16" r="2.2" fill="currentColor" stroke="none"/><circle cx="20" cy="16" r="2.2" fill="currentColor" stroke="none"/></symbol>
     <symbol id="loom-anything-llm" viewBox="0 0 32 32"><path d="m15 5-4 13m8-11-5 16m9-14-4 13m-6 5C-3 22 6-2 22 6m-2 20C35 20 25 1 14 5"/></symbol>
     <symbol id="loom-cherry-studio" viewBox="0 0 32 32"><path d="M10 18Q18 15 20 5q-3 8 3 14M19 7q-6 1-9-3 6-1 9 3Z"/><g fill="currentColor"><circle cx="9" cy="21" r="5.5"/><circle cx="23" cy="23" r="5.5"/></g></symbol>
     <symbol id="loom-mastra" viewBox="0 0 32 32" stroke-width="2.3"><circle cx="16" cy="16" r="12"/><path d="M9 20v-8l7 8 7-8v8"/></symbol>
