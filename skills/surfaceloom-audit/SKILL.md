@@ -15,6 +15,12 @@ Find real, high-signal execution-consistency bugs in AI agent and workflow codeb
 
 This skill requires **no `@surfaceloom/*` packages**. Use it directly on any target repository with its existing test runner (`vitest`, `jest`, `node:test`, `pytest`, etc.).
 
+## Scope modes
+
+Run `surfaceloom-audit` in either mode:
+- **Repository audit** (default): inspect the runtime modules that own run lifecycle, tool execution, approvals, retries, and external delivery.
+- **PR diff audit**: scope inspection to a specific PR or branch diff (`git diff <base>...HEAD`) and trace its callers/callees to catch newly introduced cancellation, approval, retry, or state-leak regressions before merge.
+
 ## Step 1: Target the 5 high-signal consistency boundaries
 
 Do not scan cosmetically or review happy paths. Read the runtime modules that own run lifecycle, tool execution, approvals, retries, and external delivery, and trace the 5 bug classes in [audit patterns](references/audit-patterns.md):
@@ -32,16 +38,18 @@ Before writing a patch or reporting a finding, act as a hostile maintainer tryin
 - Trace **every caller** and **every middleware, lock, CAS/DB predicate, and `AbortSignal`** along the call chain.
 - Check existing tests and docs/comments to confirm the behavior is **not `by design`** (for example, an explicit contract that cancelling a watcher intentionally lets the underlying agent finish).
 - Check whether an upstream compensation layer already prevents user-visible impact.
+- **Protect the hot path:** reject fixes that add extra DB queries, network calls, or subprocess spawns on normal success paths for rare edge cases.
 - **Drop any candidate** that depends on contrived internal-only mocks, violates documented product semantics, or cannot be traced to a concrete user-visible failure. Keep only 100% undeniable `GO` findings.
 
 ## Step 3: Prove FAIL-before / PASS-after with minimal fixes
 
 For each `GO` finding:
 
-1. **Write a focused regression test first** in the repository's existing test suite using controlled async doubles (deferred promises, virtual timers, local loopback HTTP server—never arbitrary `sleep()` waits).
-2. **Verify FAIL-before:** Run the test against unmodified production code and confirm it fails on the exact invariant (e.g., external delivery count is `1` instead of `0`, second `exec` fires after deadline, or `notAnswered` marker is missing).
+1. **Write a mutation-resistant regression test first (test files only):** Do **not** touch production code while reproducing the bug. Use controlled async doubles (deferred promises, virtual timers, local loopback HTTP server—never arbitrary `sleep()` waits) and verify that deleting or flipping the eventual fix line causes the test to fail.
+2. **Verify deterministic FAIL-before (3× consecutive red):** Run the new test **3 consecutive times** against unmodified production code and confirm it fails deterministically on the exact invariant every time (eliminating flaky async failures).
 3. **Apply the minimal surgical fix:** Propagate the existing `AbortSignal` / cancellation check, add an atomic claim or in-flight guard, or preserve terminal state before teardown. Avoid unrelated refactors.
 4. **Verify PASS-after:** Re-run the full target test file plus repository typecheck and lint rules.
+5. **Run a zero-context adversarial review before submitting:** Inspect the final diff from a fresh reviewer perspective (or fresh subagent session) to catch newly introduced edge-case regressions, unhandled rejections, cleanup leaks, or cross-version/platform mismatches.
 
 ## Step 4: Output & optional upgrade to runtime enforcement
 
