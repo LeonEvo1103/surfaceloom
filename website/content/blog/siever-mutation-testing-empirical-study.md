@@ -9,7 +9,7 @@ description: Empirical benchmarks from building Siever—including where our own
 
 ![Exposing false-green CI checks through controlled fault injection](/blog/cover-siever-empirical-study.svg)
 
-As we prepare to open-source **Siever**, we wanted to publish the honest engineering record behind it—not just what worked, but the **pre-registered experiments where our own hypotheses failed**.
+As we open-source **[Siever](https://github.com/LeonEvo1103/siever)**, we wanted to publish the honest engineering record behind it—not just what worked, but the **pre-registered experiments where our own hypotheses failed**.
 
 In developer tooling, it is easy to cherry-pick three flattering demos and declare victory. Real Engineering Productivity teams care about something harder: **does the tool beat simpler baselines under controlled conditions, and where does it silently lie?**
 
@@ -89,3 +89,5 @@ Rather than building another bloated CI dashboard, Siever stays lean and focused
 > **Audit what your CI actually protects, surface wasted or unexecuted checks with honest data-completeness reporting, and verify critical test gaps through controlled fault injection.**
 
 If you are building developer productivity tooling with LLMs, run pre-registered baselines early—and be willing to kill your favorite hypothesis when the numbers say no.
+
+Explore the source code, `--prove` verifier, and benchmark artifacts at **[github.com/LeonEvo1103/siever](https://github.com/LeonEvo1103/siever)**.
