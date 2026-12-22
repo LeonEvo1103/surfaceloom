@@ -8,6 +8,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: contract-ci-${{ github.event_name == 'pull_request' && github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 # The three contract jobs below are required status checks, so their names stay
 # fixed and none of them may be filtered at the workflow level. They are scoped
 # with job/step `if` conditions fed by the `changes` job instead; a skipped job
@@ -19,11 +23,13 @@ permissions:
 jobs:
   changes:
     name: Change scope
-    # Only pull requests into the default branch are scoped. Retargeting a pull
-    # request does not re-run CI, so results scoped against another base could
-    # otherwise be reused for main. Pushes run everything.
-    if: github.event_name == 'pull_request' && github.event.pull_request.base.ref == github.event.repository.default_branch
+    # Scope PRs targeting the default branch and pushes to the default branch.
+    # Any fallback or missing diff safely runs every check.
+    if: >-
+      (github.event_name == 'pull_request' && github.event.pull_request.base.ref == github.event.repository.default_branch) ||
+      (github.event_name == 'push' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch))
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     outputs:
       swift: ${{ steps.select.outputs.swift }}
       windows: ${{ steps.select.outputs.windows }}
@@ -35,24 +41,37 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          # pull_request checks out the test merge commit; its first parent is
-          # the base tip, so HEAD^1..HEAD is exactly what the PR changes.
-          fetch-depth: 2
+          # PR merge commits need depth 2 (HEAD^1..HEAD); push events may span multiple commits.
+          fetch-depth: ${{ github.event_name == 'push' && 0 || 2 }}
           persist-credentials: false
       - name: Select checks for this change
         id: select
         shell: bash
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          PUSH_BEFORE: ${{ github.event.before }}
         # Every early exit writes no outputs, which runs every check.
         run: |
           set -euo pipefail
           changed="$RUNNER_TEMP/changed-files"
           selection="$RUNNER_TEMP/selection"
-          # Path names come from the pull request. Percent-encode '%', ':' and
+          # Path names come from git. Percent-encode '%', ':' and
           # '#' before logging so no name can be read as a workflow command.
           log_safely() { sed -e 's/%/%25/g' -e 's/:/%3A/g' -e 's/#/%23/g'; }
-          parents="$(git rev-list --parents -n 1 HEAD 2>/dev/null | wc -w)" || parents=0
-          if [ "$parents" -ne 3 ] || ! git diff --no-renames --name-only -z HEAD^1 HEAD > "$changed"; then
-            echo "No reliable pull request diff; every check runs."
+          if [ "$EVENT_NAME" = "pull_request" ]; then
+            parents="$(git rev-list --parents -n 1 HEAD 2>/dev/null | wc -w)" || parents=0
+            if [ "$parents" -ne 3 ] || ! git diff --no-renames --name-only -z HEAD^1 HEAD > "$changed"; then
+              echo "No reliable pull request diff; every check runs."
+              exit 0
+            fi
+          elif [ "$EVENT_NAME" = "push" ]; then
+            if [ -z "$PUSH_BEFORE" ] || [ "$PUSH_BEFORE" = "0000000000000000000000000000000000000000" ] \
+              || ! git cat-file -e "${PUSH_BEFORE}^{commit}" 2>/dev/null \
+              || ! git diff --no-renames --name-only -z "$PUSH_BEFORE" HEAD > "$changed"; then
+              echo "No reliable push diff; every check runs."
+              exit 0
+            fi
+          else
             exit 0
           fi
           # Defence in depth: a PR that edits the workflow or the selector is
@@ -71,6 +90,7 @@ jobs:
     needs: changes
     if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     env:
       RUN_FRAMEWORK_P1: ${{ needs.changes.result != 'success' || needs.changes.outputs.framework_p1 != 'false' }}
       # Enables the system-Chrome browser tests in packages/browser-playwright.
@@ -119,6 +139,7 @@ jobs:
     needs: changes
     if: ${{ !cancelled() && (needs.changes.result != 'success' || needs.changes.outputs.swift != 'false') }}
     runs-on: macos-15
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
       - run: ./scripts/run-swift-tests.sh
@@ -128,6 +149,7 @@ jobs:
     needs: changes
     if: ${{ !cancelled() && (needs.changes.result != 'success' || needs.changes.outputs.windows != 'false') }}
     runs-on: windows-2022
+    timeout-minutes: 25
     env:
       RUN_WINDOWS_HOST: ${{ needs.changes.result != 'success' || needs.changes.outputs.windows_host != 'false' }}
       RUN_ARTIFACT_RELEASE: ${{ needs.changes.result != 'success' || needs.changes.outputs.artifact_release != 'false' }}
