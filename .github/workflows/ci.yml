@@ -42,7 +42,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           # PR merge commits need depth 2 (HEAD^1..HEAD); push events may span multiple commits.
-          fetch-depth: ${{ github.event_name == 'push' && 0 || 2 }}
+          fetch-depth: ${{ github.event_name != 'push' && 2 || 0 }}
           persist-credentials: false
       - name: Select checks for this change
         id: select
