@@ -7,6 +7,8 @@ description: Empirical benchmarks from building Siever—including where our own
 
 *2026-12-22 · Leon Yang · Empirical Research (Siever)*
 
+![Exposing false-green CI checks through controlled fault injection](/blog/cover-siever-empirical-study.svg)
+
 As we prepare to open-source **Siever**, we wanted to publish the honest engineering record behind it—not just what worked, but the **pre-registered experiments where our own hypotheses failed**.
 
 In developer tooling, it is easy to cherry-pick three flattering demos and declare victory. Real Engineering Productivity teams care about something harder: **does the tool beat simpler baselines under controlled conditions, and where does it silently lie?**

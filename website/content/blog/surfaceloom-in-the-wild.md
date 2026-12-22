@@ -7,6 +7,8 @@ description: Field study of 20+ merged execution-consistency fixes across Orca, 
 
 *2026-12-22 · Leon Yang · Field Study*
 
+![SurfaceLoom execution-consistency verification across UI, tool ledger, and external side effects](/blog/cover-surfaceloom-in-the-wild.svg)
+
 Ordinary UI tests check whether a badge turned gray or a toast appeared. Ordinary LLM evals grade whether the final text looked plausible. Neither answers the question that actually breaks production AI agents:
 
 > **When the user clicked Stop, declined an approval, or disconnected mid-stream, did the backend tools, retries, and external side effects actually stop?**

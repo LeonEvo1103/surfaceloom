@@ -9,12 +9,16 @@ Field notes, post-mortems, and empirical experiments from building **SurfaceLoom
 
 ---
 
+[![Your AI Agent Said It Stopped. Did It Actually Stop?](/blog/cover-surfaceloom-in-the-wild.svg)](/blog/surfaceloom-in-the-wild)
+
 ## [Your AI Agent Said It Stopped. Did It Actually Stop?](/blog/surfaceloom-in-the-wild)
 *2026-12-22 · Field Study · SurfaceLoom*
 
-What 20+ merged execution-consistency fixes across **Orca**, **Mastra**, **LobeHub**, **AnythingLLM**, and **Cherry Studio** taught us about testing AI agents—why unit-level synthetic mocks fail maintainer review, how end-to-end call-graph reachability fixed our audit pipeline, and why we added a headless protocol E2E layer (`@surfaceloom/test/protocol`).
+What 20+ merged execution-consistency fixes across **Orca**, **Mastra**, **LobeHub**, **AnythingLLM**, and **Cherry Studio** taught us about testing AI agents—and why we built a headless protocol E2E layer (`@surfaceloom/test/protocol`).
 
 ---
+
+[![What We Learned Testing an AI Mutation-Testing Tool Against Real PRs](/blog/cover-siever-empirical-study.svg)](/blog/siever-mutation-testing-empirical-study)
 
 ## [What We Learned Testing an AI Mutation-Testing Tool Against Real PRs (Including Where Our Own Hypothesis Failed)](/blog/siever-mutation-testing-empirical-study)
 *2026-12-22 · Empirical Research · Siever*
