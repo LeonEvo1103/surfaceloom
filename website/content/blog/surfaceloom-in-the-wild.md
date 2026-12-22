@@ -47,23 +47,7 @@ Clicking Stop or hitting a timeout often updates local UI state while background
 
 ---
 
-## The Hardest Lesson: Why Unit-Level Repros Get Rejected
-
-![The 3-Gate Verification Pipeline That Eliminated Synthetic False Positives](/blog/reachability-audit-gate.svg)
-
-Not every bug we found was accepted—and our rejected PRs taught us more than our merged ones.
-
-In one batch on `stablyai/orca`, a maintainer closed three PRs for the exact same root cause: **each bug was reproducible in an isolated unit test by injecting synthetic inputs, yet unreachable on `main`**:
-- One test injected an out-of-order snapshot that the synchronous journal feed on `main` never produces.
-- One test triggered a late dictation callback that the renderer's `isCurrent` guard already drops before reaching the user.
-- One test simulated a timed-out process trapping `SIGTERM` to exit `0`, which did not match real process-tree teardown.
-
-That feedback forced a permanent upgrade to our verification workflow (`surfaceloom-audit`):
-1. **End-to-End Call-Graph Reachability**: Every candidate must trace a real external boundary (API response, HTTP/SSE frame, OS signal, Git output, user action) to the sink—and prove neither upstream callers nor downstream consumers already guard it.
-2. **Zero-Context Adversarial Review**: A fresh reviewer with no author bias checks reachability, edge-case regressions, and description accuracy before a single line is pushed.
-3. **3× Deterministic Fail-Before**: The regression test must fail 3/3 times on unmodified `main` without synthetic mocks before any fix is applied.
-
-After adding those gates, our next batches achieved near-100% merge rates—including 9 merges in 24 hours on `stablyai/orca` and 5/5 cherry-picked commits on `mastra-ai/mastra` (`#34175`–`#34178`, `#34182`).
+> **Note on verification rigor**: Isolated unit tests with synthetic mocks can easily miss upstream or downstream guards on `main`. In `surfaceloom-audit`, every candidate fix must trace end-to-end reachability from a real external boundary (HTTP/SSE, MCP, OS signal, or user action) and fail deterministically 3/3 times on unmodified `main` before opening a PR.
 
 ---
 
