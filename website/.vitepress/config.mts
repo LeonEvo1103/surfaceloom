@@ -155,14 +155,19 @@ export default defineConfig({
   themeConfig: {
     logo: { light: '/brand/surfaceloom-symbol.svg', dark: '/brand/surfaceloom-symbol-dark.svg', alt: '' },
     nav: [
+      { text: 'Docs', items: [
+        { text: 'Quick start', link: '/guide/quick-start' },
+        { text: 'Why SurfaceLoom', link: '/guide/when-to-use' },
+        { text: 'Tutorials', link: '/tutorials/approval-testing' },
+        { text: 'Capabilities', link: '/guide/capabilities' },
+      ] },
       { text: 'Case studies', link: '/guide/caught-in-the-wild' },
       { text: 'Blog', link: '/blog/' },
-      { text: 'Quick start', link: '/guide/quick-start' },
-      { text: 'Why SurfaceLoom', link: '/guide/when-to-use' },
-      { text: 'Tutorials', link: '/tutorials/approval-testing' },
-      { text: 'Architecture', link: '/guide/case-spec-and-reporting' },
-      { text: 'Capabilities', link: '/guide/capabilities' },
-      { text: 'Reference', link: '/guide/reference' },
+      { text: 'Reference', items: [
+        { text: 'Architecture & CaseSpecs', link: '/guide/case-spec-and-reporting' },
+        { text: 'MCP & LLM Judge', link: '/guide/mcp-and-llm-judge' },
+        { text: 'API & CLI reference', link: '/guide/reference' },
+      ] },
     ],
     sidebar,
     search: { provider: 'local' },
