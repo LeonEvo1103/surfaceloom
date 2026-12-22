@@ -28,6 +28,8 @@ When auditing real CI pipelines and Go/TypeScript test suites, we repeatedly enc
 
 ## Pre-Registered Empirical Benchmarks (And Uncomfortable Results)
 
+![Siever Pre-Registered Empirical Benchmark Results](/blog/siever-benchmark-chart.svg)
+
 Before turning Siever into a larger system, we ran three pre-registered empirical benchmarks on real Go repositories and PR diffs, evaluating every candidate gap through Siever's isolated `--prove` verifier (isolated git worktree, compile check, verified target-test execution, pass/fail event checks, and repeated green/red runs).
 
 ### Experiment B: Siever vs. Traditional Mutation Testing (`Gremlins`)

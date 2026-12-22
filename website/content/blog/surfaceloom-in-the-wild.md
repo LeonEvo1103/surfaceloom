@@ -49,6 +49,8 @@ Clicking Stop or hitting a timeout often updates local UI state while background
 
 ## The Hardest Lesson: Why Unit-Level Repros Get Rejected
 
+![The 3-Gate Verification Pipeline That Eliminated Synthetic False Positives](/blog/reachability-audit-gate.svg)
+
 Not every bug we found was accepted—and our rejected PRs taught us more than our merged ones.
 
 In one batch on `stablyai/orca`, a maintainer closed three PRs for the exact same root cause: **each bug was reproducible in an isolated unit test by injecting synthetic inputs, yet unreachable on `main`**:
@@ -66,6 +68,8 @@ After adding those gates, our next batches achieved near-100% merge rates—incl
 ---
 
 ## Why We Built `@surfaceloom/test/protocol` (Headless Protocol E2E)
+
+![SurfaceLoom Three-Way Execution-Consistency Architecture](/blog/surfaceloom-three-way-truth.svg)
 
 Working across Orca, Mastra, and MCP servers revealed a practical gap: **most AI agent reliability bugs live in the HTTP, SSE, MCP, and SDK layers—where teams do not want to boot Playwright or a desktop GUI in CI.**
 
