@@ -32,6 +32,11 @@ const sidebar = [
     { text: 'Timeouts & runtime helpers', link: '/guide/runtime-helpers' },
     { text: 'API & architecture reference', link: '/guide/reference' },
   ] },
+  { text: 'Blog & Research', items: [
+    { text: 'All posts', link: '/blog/index' },
+    { text: 'SurfaceLoom in the wild', link: '/blog/surfaceloom-in-the-wild' },
+    { text: 'Siever empirical study', link: '/blog/siever-mutation-testing-empirical-study' },
+  ] },
 ];
 
 export default defineConfig({
@@ -116,7 +121,11 @@ export default defineConfig({
       head.push(['script', { type: 'application/ld+json' }, JSON.stringify(sourceCode).replace(/</g, '\\u003c')]);
     } else {
       const headline = pageData.title || siteName;
-      const section = path.startsWith('tutorials/') ? 'Tutorials' : 'Guide';
+      const section = path.startsWith('blog/')
+        ? 'Blog'
+        : path.startsWith('tutorials/')
+          ? 'Tutorials'
+          : 'Guide';
       const articleGraph = {
         '@context': 'https://schema.org',
         '@graph': [
@@ -147,6 +156,7 @@ export default defineConfig({
     logo: { light: '/brand/surfaceloom-symbol.svg', dark: '/brand/surfaceloom-symbol-dark.svg', alt: '' },
     nav: [
       { text: 'Case studies', link: '/guide/caught-in-the-wild' },
+      { text: 'Blog', link: '/blog/' },
       { text: 'Quick start', link: '/guide/quick-start' },
       { text: 'Why SurfaceLoom', link: '/guide/when-to-use' },
       { text: 'Tutorials', link: '/tutorials/approval-testing' },

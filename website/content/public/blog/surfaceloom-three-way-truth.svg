@@ -1,0 +1,95 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 420" role="img" aria-label="SurfaceLoom Three-Way Truth Model and Headless Protocol E2E Architecture">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0b1622"/>
+      <stop offset="100%" stop-color="#112233"/>
+    </linearGradient>
+    <linearGradient id="accent" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#0ea5e9"/>
+      <stop offset="100%" stop-color="#2dd4bf"/>
+    </linearGradient>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#38bdf8"/>
+    </marker>
+    <marker id="arrowMint" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#2dd4bf"/>
+    </marker>
+  </defs>
+
+  <rect width="920" height="420" rx="16" fill="url(#bg)"/>
+  <rect x="1" y="1" width="918" height="418" rx="15" fill="none" stroke="#1e3a52" stroke-width="1.5"/>
+
+  <!-- Header -->
+  <text x="36" y="42" fill="#e2e8f0" font-family="ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="18" font-weight="700">SurfaceLoom Three-Way Execution-Consistency Architecture</text>
+  <text x="36" y="64" fill="#94a3b8" font-family="ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="12.5">Verify what the UI/API reported, what tools executed, and what external side effects actually happened</text>
+
+  <!-- Left column: Surface Drivers -->
+  <rect x="36" y="92" width="208" height="118" rx="12" fill="#13293d" stroke="#0ea5e9" stroke-width="1.5"/>
+  <text x="52" y="118" fill="#38bdf8" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11" font-weight="700" letter-spacing="0.8">UI SURFACE</text>
+  <text x="52" y="142" fill="#f1f5f9" font-family="ui-sans-serif, system-ui, sans-serif" font-size="14" font-weight="600">Browser &amp; Desktop</text>
+  <text x="52" y="164" fill="#94a3b8" font-family="ui-monospace, SFMono-Regular, monospace" font-size="11">Playwright · macOS AX</text>
+  <text x="52" y="182" fill="#94a3b8" font-family="ui-monospace, SFMono-Regular, monospace" font-size="11">Windows UIA</text>
+  <text x="52" y="199" fill="#7dd3fc" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11">Stop · Decline · Reload</text>
+
+  <rect x="36" y="228" width="208" height="126" rx="12" fill="#13293d" stroke="#2dd4bf" stroke-width="1.5"/>
+  <text x="52" y="254" fill="#2dd4bf" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11" font-weight="700" letter-spacing="0.8">PROTOCOL SURFACE (NEW)</text>
+  <text x="52" y="278" fill="#f1f5f9" font-family="ui-sans-serif, system-ui, sans-serif" font-size="14" font-weight="600">@surfaceloom/test/protocol</text>
+  <text x="52" y="300" fill="#94a3b8" font-family="ui-monospace, SFMono-Regular, monospace" font-size="11">HTTP/SSE · MCP HTTP/Stdio</text>
+  <text x="52" y="318" fill="#94a3b8" font-family="ui-monospace, SFMono-Regular, monospace" font-size="11">abortAfterEvents · TCP drop</text>
+  <text x="52" y="338" fill="#5eead4" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11">Zero browser · ms CI speed</text>
+
+  <!-- Center column: Agent Under Test + Scripted LLM -->
+  <rect x="296" y="114" width="196" height="104" rx="12" fill="#1b344d" stroke="#64748b" stroke-width="1.5"/>
+  <text x="314" y="140" fill="#cbd5e1" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11" font-weight="700" letter-spacing="0.8">SYSTEM UNDER TEST</text>
+  <text x="314" y="166" fill="#ffffff" font-family="ui-sans-serif, system-ui, sans-serif" font-size="15" font-weight="700">AI Agent / MCP Server</text>
+  <text x="314" y="188" fill="#94a3b8" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11.5">Workflow · Approval Gate</text>
+  <text x="314" y="205" fill="#94a3b8" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11.5">Tool Loop · Cleanup Hooks</text>
+
+  <rect x="296" y="248" width="196" height="92" rx="12" fill="#13293d" stroke="#475569" stroke-dasharray="5 4" stroke-width="1.5"/>
+  <text x="314" y="274" fill="#fbbf24" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11" font-weight="700" letter-spacing="0.8">DETERMINISTIC FIXTURE</text>
+  <text x="314" y="297" fill="#f1f5f9" font-family="ui-sans-serif, system-ui, sans-serif" font-size="13.5" font-weight="600">Scripted LLM Provider</text>
+  <text x="314" y="318" fill="#94a3b8" font-family="ui-monospace, SFMono-Regular, monospace" font-size="10.5">OpenAI / Anthropic SSE</text>
+  <text x="314" y="333" fill="#94a3b8" font-family="ui-monospace, SFMono-Regular, monospace" font-size="10.5">429 · CRLF/CR · is_error</text>
+
+  <!-- Right column: Three-Way Truth Probes -->
+  <rect x="546" y="92" width="188" height="72" rx="10" fill="#13293d" stroke="#38bdf8" stroke-width="1.3"/>
+  <text x="562" y="116" fill="#38bdf8" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11" font-weight="700">1. SURFACE STATE</text>
+  <text x="562" y="137" fill="#e2e8f0" font-family="ui-sans-serif, system-ui, sans-serif" font-size="12">Reported UI / HTTP /</text>
+  <text x="562" y="153" fill="#e2e8f0" font-family="ui-sans-serif, system-ui, sans-serif" font-size="12">SSE terminal outcome</text>
+
+  <rect x="546" y="180" width="188" height="72" rx="10" fill="#13293d" stroke="#2dd4bf" stroke-width="1.3"/>
+  <text x="562" y="204" fill="#2dd4bf" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11" font-weight="700">2. TOOL / RUN LEDGER</text>
+  <text x="562" y="225" fill="#e2e8f0" font-family="ui-sans-serif, system-ui, sans-serif" font-size="12">Exact tool calls, approvals</text>
+  <text x="562" y="241" fill="#e2e8f0" font-family="ui-sans-serif, system-ui, sans-serif" font-size="12">&amp; post-abort zero-retry</text>
+
+  <rect x="546" y="268" width="188" height="86" rx="10" fill="#13293d" stroke="#f59e0b" stroke-width="1.3"/>
+  <text x="562" y="292" fill="#fbbf24" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11" font-weight="700">3. SIDE-EFFECT &amp; CLEANUP</text>
+  <text x="562" y="313" fill="#e2e8f0" font-family="ui-sans-serif, system-ui, sans-serif" font-size="12">HttpLedger (0 / exactly-1)</text>
+  <text x="562" y="329" fill="#e2e8f0" font-family="ui-sans-serif, system-ui, sans-serif" font-size="12">ResourceScope teardown</text>
+  <text x="562" y="345" fill="#fcd34d" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11">Catches ghost writes</text>
+
+  <!-- Far right: Verdict Ledger -->
+  <rect x="774" y="138" width="114" height="168" rx="12" fill="#0f293a" stroke="url(#accent)" stroke-width="2"/>
+  <text x="831" y="182" text-anchor="middle" fill="#38bdf8" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11" font-weight="700">CONSERVATIVE</text>
+  <text x="831" y="206" text-anchor="middle" fill="#ffffff" font-family="ui-sans-serif, system-ui, sans-serif" font-size="16" font-weight="700">Verdict</text>
+  <text x="831" y="226" text-anchor="middle" fill="#ffffff" font-family="ui-sans-serif, system-ui, sans-serif" font-size="16" font-weight="700">Ledger</text>
+  <line x1="792" y1="242" x2="870" y2="242" stroke="#1e3a52" stroke-width="1"/>
+  <text x="831" y="262" text-anchor="middle" fill="#2dd4bf" font-family="ui-monospace, SFMono-Regular, monospace" font-size="11">PASS / FAIL</text>
+  <text x="831" y="280" text-anchor="middle" fill="#fbbf24" font-family="ui-monospace, SFMono-Regular, monospace" font-size="11">XFAIL / SKIP</text>
+
+  <!-- Arrows -->
+  <path d="M 244 150 L 292 150" stroke="#38bdf8" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
+  <path d="M 244 282 L 270 282 L 270 185 L 292 185" stroke="#2dd4bf" stroke-width="2" fill="none" marker-end="url(#arrowMint)"/>
+  <path d="M 394 248 L 394 222" stroke="#fbbf24" stroke-width="1.6" stroke-dasharray="4 3" fill="none" marker-end="url(#arrow)"/>
+
+  <path d="M 492 145 L 542 128" stroke="#38bdf8" stroke-width="1.8" fill="none" marker-end="url(#arrow)"/>
+  <path d="M 492 168 L 542 216" stroke="#2dd4bf" stroke-width="1.8" fill="none" marker-end="url(#arrowMint)"/>
+  <path d="M 492 192 L 542 305" stroke="#fbbf24" stroke-width="1.8" fill="none" marker-end="url(#arrow)"/>
+
+  <path d="M 734 128 L 754 128 L 754 190 L 770 190" stroke="#38bdf8" stroke-width="1.8" fill="none" marker-end="url(#arrow)"/>
+  <path d="M 734 216 L 770 216" stroke="#2dd4bf" stroke-width="1.8" fill="none" marker-end="url(#arrowMint)"/>
+  <path d="M 734 310 L 754 310 L 754 252 L 770 252" stroke="#fbbf24" stroke-width="1.8" fill="none" marker-end="url(#arrow)"/>
+
+  <!-- Footer note -->
+  <text x="36" y="394" fill="#64748b" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11.5">All three probes must agree before a run is certified PASS — preventing false greens from UI-only or unit-only checks.</text>
+</svg>
