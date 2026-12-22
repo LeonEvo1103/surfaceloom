@@ -55,7 +55,7 @@ jobs:
 **Where it broke in real telemetry (30-day sample, 25/100 runs expanded):**
 - Merging website/README PRs into `main` skipped `changes` and triggered full **Windows (`windows-2022`, 43.7% of sampled CI time, avg 3.5 min/run) + Ubuntu Chrome + macOS Swift** runs on every doc merge.
 - Layered **`zizmor`** immediately flagged **15 security findings** (`11 High: unpinned-uses` across `ci.yml` and `pages.yml`, plus `4 Low: artipacked` missing `persist-credentials: false`).
-- Just as importantly, reading the actual test and workflow source let `siever-ci` **reject two false alarms**: `scripts/service-packed-consumer/consumer/crash-recovery.test.mjs:60`'s empty `catch {}` is harmless `process.kill` cleanup in `finally`, and omitting workflow-level `paths:` on `ci.yml` was intentional so GitHub Required Status Checks stay green. We opened [PR #84](https://github.com/LeonEvo1103/surfaceloom/pull/84) to fix the real gaps.
+- Just as importantly, reading the actual test and workflow source let `siever-ci` **reject two false alarms**: `scripts/service-packed-consumer/consumer/crash-recovery.test.mjs:60`'s empty `catch {}` is harmless `process.kill` cleanup in `finally`, and omitting workflow-level `paths:` on `ci.yml` was intentional so GitHub Required Status Checks stay green. We fixed the real gaps in [PR #84](https://github.com/LeonEvo1103/surfaceloom/pull/84).
 
 ### Bad Case 2: The Early-Exit Polling Fake-Green Test ([`siever/examples/fake-green-poll-dedup`](https://github.com/LeonEvo1103/siever/tree/main/examples/fake-green-poll-dedup))
 
