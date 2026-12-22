@@ -196,3 +196,4 @@ export { createHttpLedger } from "./http-ledger.js";
 export type { HttpLedger, HttpLedgerBinding, ProducerDrain } from "./http-ledger.js";
 export type { HttpDelivery, HttpLedgerOptions } from "./http-receiver.js";
 export type { HttpLedgerRequest, HttpLedgerResponse } from "./http-response.js";
+export * from "./protocol/index.js";
