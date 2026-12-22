@@ -9,6 +9,27 @@ const socialCardWidth = 1200;
 const socialCardHeight = 630;
 const socialCardImage = `social-card-${socialCardWidth}x${socialCardHeight}.png`;
 
+const blogSidebarGroup = {
+  text: 'Blog & Research',
+  link: '/blog/',
+  items: [
+    {
+      text: 'Field Studies',
+      collapsed: false,
+      items: [
+        { text: 'SurfaceLoom in the wild', link: '/blog/surfaceloom-in-the-wild' },
+      ],
+    },
+    {
+      text: 'Empirical Research',
+      collapsed: false,
+      items: [
+        { text: 'Siever empirical study', link: '/blog/siever-mutation-testing-empirical-study' },
+      ],
+    },
+  ],
+};
+
 const sidebar = [
   { text: 'Start here', items: [
     { text: 'Caught in the wild', link: '/guide/caught-in-the-wild' },
@@ -32,11 +53,7 @@ const sidebar = [
     { text: 'Timeouts & runtime helpers', link: '/guide/runtime-helpers' },
     { text: 'API & architecture reference', link: '/guide/reference' },
   ] },
-  { text: 'Blog & Research', items: [
-    { text: 'All posts', link: '/blog/index' },
-    { text: 'SurfaceLoom in the wild', link: '/blog/surfaceloom-in-the-wild' },
-    { text: 'Siever empirical study', link: '/blog/siever-mutation-testing-empirical-study' },
-  ] },
+  blogSidebarGroup,
 ];
 
 export default defineConfig({
@@ -169,7 +186,10 @@ export default defineConfig({
         { text: 'API & CLI reference', link: '/guide/reference' },
       ] },
     ],
-    sidebar,
+    sidebar: {
+      '/blog/': [blogSidebarGroup],
+      '/': sidebar,
+    },
     search: { provider: 'local' },
     socialLinks: [{ icon: 'github', link: repository }],
     editLink: { pattern: `${repository}/edit/main/website/content/:path` },
