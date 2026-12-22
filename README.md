@@ -9,6 +9,7 @@
 [![Awesome AI Testing](https://img.shields.io/badge/Awesome-AI%20Testing-0ea5e9?logo=awesome-lists&logoColor=white)](https://github.com/tugkanboz/awesome-ai-testing#llm-and-ai-system-testing)
 [![Mentioned in Awesome Testing](https://awesome.re/mentioned-badge.svg)](https://github.com/TheJambo/awesome-testing#ai--llm-testing)
 [![SurfaceLoom MCP server](https://glama.ai/mcp/servers/LeonEvo1103/surfaceloom/badges/score.svg)](https://glama.ai/mcp/servers/LeonEvo1103/surfaceloom)
+[![SurfaceLoom MCP on mcprush](https://mcprush.com/badge/surfaceloom-mcp/compact.svg)](https://mcprush.com/to/surfaceloom-mcp?ref=badge)
 
 **Open-source AI agent testing for browser and native desktop applications.**
 
