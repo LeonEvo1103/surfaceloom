@@ -123,6 +123,7 @@ export async function runProtocolCase(def: ProtocolCaseDefinition): Promise<Prot
   let activeWireEvents: unknown[] | undefined;
   let failedPhase: string | undefined;
   let failureMessage: string | undefined;
+  let failedError: unknown;
   let failedWithAssertion = false;
   let skipReason: string | undefined;
 
@@ -180,6 +181,7 @@ export async function runProtocolCase(def: ProtocolCaseDefinition): Promise<Prot
         if (!finished) {
           failedPhase = name;
           failureMessage = msg;
+          failedError = err;
           failedWithAssertion = isAssertionFailure(err);
           const assertion = err instanceof ProtocolAssertionError ? err : undefined;
           const mergedWire = assertion?.wireEvents ?? (wireEvents.length > 0 ? wireEvents : undefined);
@@ -231,8 +233,12 @@ export async function runProtocolCase(def: ProtocolCaseDefinition): Promise<Prot
         }));
       }
       scope.recordFailure(failedPhase ?? "timeout", timeoutError ?? err);
-    } else if (!failureMessage) {
+    } else if (!failureMessage || err !== failedError) {
+      if (err !== failedError) {
+        failedPhase = undefined;
+      }
       failureMessage = err instanceof Error ? err.message : String(err);
+      failedError = err;
       failedWithAssertion = isAssertionFailure(err);
       scope.recordFailure(failedPhase ?? "body", err);
     } else {
