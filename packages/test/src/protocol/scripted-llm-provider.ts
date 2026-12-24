@@ -20,6 +20,14 @@ export interface ScriptedLlmProvider {
 
 const delay = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
+function deepFreeze<T>(value: T): T {
+  if (typeof value !== "object" || value === null || Object.isFrozen(value)) return value;
+  for (const item of Object.values(value as Record<string, unknown>)) {
+    deepFreeze(item);
+  }
+  return Object.freeze(value);
+}
+
 async function readJsonBody(req: IncomingMessage): Promise<unknown> {
   const chunks: Buffer[] = [];
   for await (const chunk of req) {
@@ -190,6 +198,7 @@ export async function createScriptedLlmProvider(
     const receivedAtMs = Date.now();
     const receivedAtMonotonicMs = performance.now();
     const body = await readJsonBody(req);
+    const frozenBody = deepFreeze(typeof body === "object" && body !== null ? structuredClone(body) : body);
     seq += 1;
     recorded.push(Object.freeze({
       sequence: seq,
@@ -197,8 +206,8 @@ export async function createScriptedLlmProvider(
       receivedAtMonotonicMs,
       method: req.method ?? "POST",
       path: req.url ?? "/",
-      headers: { ...req.headers },
-      body,
+      headers: Object.freeze({ ...req.headers }),
+      body: frozenBody,
     }));
 
     const turn = queue.shift();

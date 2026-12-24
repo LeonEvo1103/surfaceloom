@@ -3,8 +3,9 @@ import type { ScriptedLlmRequestRecord } from "./contracts.js";
 import { ProtocolAssertionError } from "./phase-runner.js";
 
 /**
- * Thrown when a captured LLM request is missing, malformed, or uses an unsupported wire schema.
- * Intentionally NOT a ProtocolAssertionError so phase-only `expectFail` never masks schema/parse errors as `xfail`.
+ * Thrown when captured LLM requests have invalid sequence integrity, malformed bodies,
+ * unsupported wire schemas, or invalid matcher options.
+ * Intentionally NOT a ProtocolAssertionError so phase-only `expectFail` never masks schema errors as `xfail`.
  */
 export class TurnContextSchemaError extends Error {
   constructor(message: string) {
@@ -13,6 +14,10 @@ export class TurnContextSchemaError extends Error {
   }
 }
 
+export type ChatCompletionRole = "system" | "developer" | "user" | "assistant" | "tool";
+
+const ALLOWED_ROLES = new Set<string>(["system", "developer", "user", "assistant", "tool"]);
+
 export interface TurnContextMessagesDiff {
   readonly previousCount: number;
   readonly currentCount: number;
@@ -20,14 +25,17 @@ export interface TurnContextMessagesDiff {
   readonly added: number;
   readonly removed: number;
   readonly compacted: boolean;
-  readonly addedRoles: readonly string[];
-  readonly removedRoles: readonly string[];
+  readonly addedRoles: readonly ChatCompletionRole[];
+  readonly removedRoles: readonly ChatCompletionRole[];
 }
 
 export interface TurnContextToolsDiff {
   readonly status: "unchanged" | "changed";
-  readonly added: readonly string[];
-  readonly removed: readonly string[];
+  readonly previousCount: number;
+  readonly currentCount: number;
+  readonly addedCount: number;
+  readonly removedCount: number;
+  readonly modifiedCount: number;
 }
 
 /** Whitelisted, secret-free structural diff between two consecutive captured LLM requests. */
@@ -41,13 +49,13 @@ export interface TurnContextDiffEntry {
 }
 
 export interface TurnContextMatcher {
-  /** Filter messages by exact role (e.g. "system", "developer", "user", "assistant", "tool"). */
-  readonly role?: string;
-  /** Substring or RegExp matched strictly in memory against message content (never echoed into errors or reports). */
+  /** Filter messages by exact OpenAI Chat Completions role. */
+  readonly role?: ChatCompletionRole;
+  /** Non-empty string or non-sticky, non-zero-width RegExp matched strictly in memory. */
   readonly marker?: string | RegExp;
   /** Match tool messages by `tool_call_id` or assistant messages containing a matching `tool_calls[].id`. */
   readonly toolCallId?: string;
-  /** Match messages by tool name (`message.name` or `tool_calls[].function.name`). */
+  /** Match messages by tool name (`message.name` or paired `tool_calls[].function.name`). */
   readonly toolName?: string;
   /** Exact expected count (mutually exclusive with minCount/maxCount). */
   readonly count?: number;
@@ -55,16 +63,19 @@ export interface TurnContextMatcher {
   readonly minCount?: number;
   /** Maximum expected count (inclusive). */
   readonly maxCount?: number;
-  /** Safe diagnostic label for error messages (never include secrets). */
-  readonly label?: string;
+}
+
+interface NormalizedToolCall {
+  readonly id: string;
+  readonly name: string;
+  readonly argumentsHash: string;
 }
 
 interface NormalizedMessage {
-  readonly role: string;
+  readonly role: ChatCompletionRole;
   readonly contentText: string;
   readonly toolCallId?: string;
-  readonly toolCallIds: readonly string[];
-  readonly toolCallNames: readonly string[];
+  readonly toolCalls: readonly NormalizedToolCall[];
   readonly name?: string;
   readonly fingerprint: string;
 }
@@ -72,45 +83,103 @@ interface NormalizedMessage {
 interface NormalizedChatRequest {
   readonly sequence: number;
   readonly messages: readonly NormalizedMessage[];
+  readonly historyMessages: readonly NormalizedMessage[];
   readonly systemHash: string | null;
   readonly systemCount: number;
-  readonly toolNames: readonly string[];
+  readonly toolDefinitions: ReadonlyMap<string, string>;
 }
 
 function isPlainObject(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
+  if (typeof value !== "object" || value === null || Array.isArray(value)) return false;
+  const proto = Object.getPrototypeOf(value);
+  return proto === Object.prototype || proto === null;
 }
 
 function sha256(value: string): string {
   return createHash("sha256").update(value).digest("hex");
 }
 
-function extractContentText(content: unknown, sequence: number, index: number): string {
-  if (content === undefined || content === null) return "";
-  if (typeof content === "string") return content;
+function canonicalJson(value: unknown): string {
+  if (value === null || typeof value !== "object") return JSON.stringify(value);
+  if (Array.isArray(value)) return `[${value.map((v) => canonicalJson(v)).join(",")}]`;
+  const entries = Object.entries(value as Record<string, unknown>)
+    .filter(([, v]) => v !== undefined)
+    .sort(([a], [b]) => a.localeCompare(b));
+  return `{${entries.map(([k, v]) => `${JSON.stringify(k)}:${canonicalJson(v)}`).join(",")}}`;
+}
+
+function validateRequestSequences(requests: readonly ScriptedLlmRequestRecord[]): void {
+  for (let i = 0; i < requests.length; i++) {
+    const req = requests[i];
+    const expectedSeq = i + 1;
+    if (!req || !Number.isSafeInteger(req.sequence) || req.sequence !== expectedSeq) {
+      throw new TurnContextSchemaError(
+        `Captured requests must have contiguous 1-based sequences in capture order (expected #${expectedSeq} at index ${i}, got ${String(req?.sequence)}).`,
+      );
+    }
+  }
+}
+
+function extractContent(
+  content: unknown,
+  sequence: number,
+  index: number,
+  allowNullish: boolean,
+): { text: string; digest: string } {
+  if (content === undefined || content === null) {
+    if (allowNullish) return { text: "", digest: sha256("null") };
+    throw new TurnContextSchemaError(
+      `Request #${sequence} message[${index}] requires non-nullish "content".`,
+    );
+  }
+  if (typeof content === "string") {
+    return { text: content, digest: sha256(`str:${content}`) };
+  }
   if (Array.isArray(content)) {
-    const parts: string[] = [];
-    for (const part of content) {
-      if (typeof part === "string") {
-        parts.push(part);
-      } else if (isPlainObject(part)) {
-        if (typeof part.text === "string") {
-          parts.push(part.text);
-        } else if (typeof part.type === "string") {
-          // Non-text multimodal parts are represented structurally without guessing semantics.
-          parts.push(`[part:${part.type}]`);
-        } else {
+    if (content.length === 0) {
+      throw new TurnContextSchemaError(
+        `Request #${sequence} message[${index}] "content" array must not be empty.`,
+      );
+    }
+    const texts: string[] = [];
+    const partHashes: string[] = [];
+    for (let p = 0; p < content.length; p++) {
+      const part = content[p];
+      if (!isPlainObject(part) || typeof part.type !== "string") {
+        throw new TurnContextSchemaError(
+          `Request #${sequence} message[${index}].content[${p}] must be an object with a string "type".`,
+        );
+      }
+      if (part.type === "text") {
+        if (typeof part.text !== "string") {
           throw new TurnContextSchemaError(
-            `Request #${sequence} message[${index}] contains an unsupported content part shape.`,
+            `Request #${sequence} message[${index}].content[${p}] of type "text" requires a string "text".`,
           );
         }
+        texts.push(part.text);
+        partHashes.push(sha256(`text:${part.text}`));
+      } else if (part.type === "image_url") {
+        const rawUrl = typeof part.image_url === "string"
+          ? part.image_url
+          : isPlainObject(part.image_url) && typeof part.image_url.url === "string"
+            ? part.image_url.url
+            : undefined;
+        if (!rawUrl || !rawUrl.trim()) {
+          throw new TurnContextSchemaError(
+            `Request #${sequence} message[${index}].content[${p}] of type "image_url" requires a non-empty url.`,
+          );
+        }
+        const detail = isPlainObject(part.image_url) && typeof part.image_url.detail === "string"
+          ? part.image_url.detail
+          : "";
+        partHashes.push(sha256(`image_url:${rawUrl}:${detail}`));
       } else {
         throw new TurnContextSchemaError(
-          `Request #${sequence} message[${index}] contains an invalid content part.`,
+          `Request #${sequence} message[${index}].content[${p}] has unsupported content part type.`,
         );
       }
     }
-    return parts.join("\n");
+    return { text: texts.join("\n"), digest: sha256(partHashes.join("|")) };
   }
   throw new TurnContextSchemaError(
     `Request #${sequence} message[${index}] has unsupported content type "${typeof content}".`,
@@ -118,89 +187,154 @@ function extractContentText(content: unknown, sequence: number, index: number): 
 }
 
 function parseChatCompletionsRequest(record: ScriptedLlmRequestRecord): NormalizedChatRequest {
-  const { sequence, body } = record;
+  const { sequence, body, path } = record;
+  if (path.includes("/messages")) {
+    throw new TurnContextSchemaError(
+      `Request #${sequence} uses an unsupported protocol path (Anthropic Messages API is not supported in v1).`,
+    );
+  }
   if (!isPlainObject(body)) {
     throw new TurnContextSchemaError(
       `Request #${sequence} body must be a JSON object matching the OpenAI Chat Completions subset.`,
     );
   }
-  if ("input" in body && !("messages" in body)) {
+  if ("input" in body) {
     throw new TurnContextSchemaError(
-      `Request #${sequence} uses an unsupported protocol shape (Responses API "input" is not supported in v1).`,
+      `Request #${sequence} uses an unsupported protocol field ("input" / Responses API is not supported in v1).`,
     );
   }
-  if ("system" in body && record.path.includes("/messages")) {
+  if ("system" in body) {
     throw new TurnContextSchemaError(
-      `Request #${sequence} uses an unsupported protocol shape (Anthropic Messages API is not supported in v1).`,
+      `Request #${sequence} uses an unsupported top-level "system" field (use system/developer messages in Chat Completions v1).`,
     );
   }
-  if (!Array.isArray(body.messages)) {
+  if (typeof body.model !== "string" || !body.model.trim()) {
     throw new TurnContextSchemaError(
-      `Request #${sequence} is missing a valid Chat Completions "messages" array.`,
+      `Request #${sequence} is missing a non-empty string "model".`,
+    );
+  }
+  if (!Array.isArray(body.messages) || body.messages.length === 0) {
+    throw new TurnContextSchemaError(
+      `Request #${sequence} is missing a non-empty Chat Completions "messages" array.`,
     );
   }
 
   const messages: NormalizedMessage[] = [];
-  const systemTexts: string[] = [];
+  const historyMessages: NormalizedMessage[] = [];
+  const systemDigests: string[] = [];
 
   for (let i = 0; i < body.messages.length; i++) {
     const raw = body.messages[i];
-    if (!isPlainObject(raw) || typeof raw.role !== "string" || !raw.role.trim()) {
+    if (!isPlainObject(raw) || typeof raw.role !== "string" || !ALLOWED_ROLES.has(raw.role)) {
       throw new TurnContextSchemaError(
-        `Request #${sequence} message[${i}] must be an object with a non-empty string "role".`,
+        `Request #${sequence} message[${i}] must have a valid Chat Completions role (system, developer, user, assistant, or tool).`,
       );
     }
-    const role = raw.role;
-    const contentText = extractContentText(raw.content, sequence, i);
-    const toolCallId = typeof raw.tool_call_id === "string" ? raw.tool_call_id : undefined;
+    const role = raw.role as ChatCompletionRole;
+
+    if (raw.name !== undefined && (typeof raw.name !== "string" || !raw.name.trim())) {
+      throw new TurnContextSchemaError(
+        `Request #${sequence} message[${i}].name must be a non-empty string when provided.`,
+      );
+    }
     const name = typeof raw.name === "string" ? raw.name : undefined;
 
-    const toolCallIds: string[] = [];
-    const toolCallNames: string[] = [];
-    if (raw.tool_calls !== undefined) {
-      if (!Array.isArray(raw.tool_calls)) {
+    let toolCallId: string | undefined;
+    const toolCalls: NormalizedToolCall[] = [];
+
+    if (role === "tool") {
+      if (typeof raw.tool_call_id !== "string" || !raw.tool_call_id.trim()) {
         throw new TurnContextSchemaError(
-          `Request #${sequence} message[${i}].tool_calls must be an array when provided.`,
+          `Request #${sequence} message[${i}] with role "tool" requires a non-empty string "tool_call_id".`,
         );
       }
-      for (const tc of raw.tool_calls) {
-        if (!isPlainObject(tc)) {
+      if (raw.tool_calls !== undefined) {
+        throw new TurnContextSchemaError(
+          `Request #${sequence} message[${i}] with role "tool" cannot include "tool_calls".`,
+        );
+      }
+      toolCallId = raw.tool_call_id;
+    } else if (role === "assistant") {
+      if (raw.tool_call_id !== undefined) {
+        throw new TurnContextSchemaError(
+          `Request #${sequence} message[${i}] with role "assistant" cannot include "tool_call_id".`,
+        );
+      }
+      if (raw.tool_calls !== undefined) {
+        if (!Array.isArray(raw.tool_calls)) {
           throw new TurnContextSchemaError(
-            `Request #${sequence} message[${i}].tool_calls contains a non-object entry.`,
+            `Request #${sequence} message[${i}].tool_calls must be an array when provided.`,
           );
         }
-        if (typeof tc.id === "string" && tc.id) toolCallIds.push(tc.id);
-        if (isPlainObject(tc.function) && typeof tc.function.name === "string" && tc.function.name) {
-          toolCallNames.push(tc.function.name);
+        for (let t = 0; t < raw.tool_calls.length; t++) {
+          const tc = raw.tool_calls[t];
+          if (
+            !isPlainObject(tc)
+            || typeof tc.id !== "string"
+            || !tc.id.trim()
+            || tc.type !== "function"
+            || !isPlainObject(tc.function)
+            || typeof tc.function.name !== "string"
+            || !tc.function.name.trim()
+            || typeof tc.function.arguments !== "string"
+          ) {
+            throw new TurnContextSchemaError(
+              `Request #${sequence} message[${i}].tool_calls[${t}] must be a valid Chat Completions function tool call.`,
+            );
+          }
+          toolCalls.push(Object.freeze({
+            id: tc.id,
+            name: tc.function.name,
+            argumentsHash: sha256(tc.function.arguments),
+          }));
         }
+      }
+      if ((raw.content === undefined || raw.content === null) && toolCalls.length === 0) {
+        throw new TurnContextSchemaError(
+          `Request #${sequence} message[${i}] with role "assistant" requires "content" or non-empty "tool_calls".`,
+        );
+      }
+    } else {
+      if (raw.tool_call_id !== undefined || raw.tool_calls !== undefined) {
+        throw new TurnContextSchemaError(
+          `Request #${sequence} message[${i}] with role "${role}" cannot include tool call fields.`,
+        );
       }
     }
 
-    if (role === "system" || role === "developer") {
-      systemTexts.push(`${role}:${contentText}`);
-    }
+    const { text: contentText, digest: contentDigest } = extractContent(
+      raw.content,
+      sequence,
+      i,
+      role === "assistant" && toolCalls.length > 0,
+    );
 
-    const fingerprint = sha256(JSON.stringify({
+    const fingerprint = sha256(canonicalJson({
       role,
       name: name ?? null,
       toolCallId: toolCallId ?? null,
-      toolCallIds,
-      toolCallNames,
-      contentHash: sha256(contentText),
+      toolCalls,
+      contentDigest,
     }));
 
-    messages.push(Object.freeze({
+    const normalized: NormalizedMessage = Object.freeze({
       role,
       contentText,
       ...(toolCallId !== undefined ? { toolCallId } : {}),
-      toolCallIds: Object.freeze(toolCallIds),
-      toolCallNames: Object.freeze(toolCallNames),
+      toolCalls: Object.freeze(toolCalls),
       ...(name !== undefined ? { name } : {}),
       fingerprint,
-    }));
+    });
+    messages.push(normalized);
+
+    if (role === "system" || role === "developer") {
+      systemDigests.push(fingerprint);
+    } else {
+      historyMessages.push(normalized);
+    }
   }
 
-  const toolNames: string[] = [];
+  const toolDefinitions = new Map<string, string>();
   if (body.tools !== undefined) {
     if (!Array.isArray(body.tools)) {
       throw new TurnContextSchemaError(
@@ -209,29 +343,34 @@ function parseChatCompletionsRequest(record: ScriptedLlmRequestRecord): Normaliz
     }
     for (let i = 0; i < body.tools.length; i++) {
       const tool = body.tools[i];
-      if (!isPlainObject(tool)) {
-        throw new TurnContextSchemaError(`Request #${sequence} tools[${i}] must be an object.`);
-      }
-      const fnName = isPlainObject(tool.function) && typeof tool.function.name === "string"
-        ? tool.function.name
-        : typeof tool.name === "string"
-          ? tool.name
-          : undefined;
-      if (!fnName) {
+      if (
+        !isPlainObject(tool)
+        || tool.type !== "function"
+        || !isPlainObject(tool.function)
+        || typeof tool.function.name !== "string"
+        || !tool.function.name.trim()
+      ) {
         throw new TurnContextSchemaError(
-          `Request #${sequence} tools[${i}] is missing a valid function name.`,
+          `Request #${sequence} tools[${i}] must be a valid Chat Completions function tool definition.`,
         );
       }
-      toolNames.push(fnName);
+      const fnName = tool.function.name;
+      if (toolDefinitions.has(fnName)) {
+        throw new TurnContextSchemaError(
+          `Request #${sequence} contains duplicate tool definition.`,
+        );
+      }
+      toolDefinitions.set(fnName, sha256(canonicalJson(tool.function)));
     }
   }
 
   return Object.freeze({
     sequence,
     messages: Object.freeze(messages),
-    systemHash: systemTexts.length > 0 ? sha256(JSON.stringify(systemTexts)) : null,
-    systemCount: systemTexts.length,
-    toolNames: Object.freeze([...new Set(toolNames)].sort()),
+    historyMessages: Object.freeze(historyMessages),
+    systemHash: systemDigests.length > 0 ? sha256(systemDigests.join("|")) : null,
+    systemCount: systemDigests.length,
+    toolDefinitions,
   });
 }
 
@@ -246,19 +385,29 @@ function diffParsedPair(prev: NormalizedChatRequest, curr: NormalizedChatRequest
           : "changed";
 
   let prefixShared = 0;
-  const minLen = Math.min(prev.messages.length, curr.messages.length);
-  while (prefixShared < minLen && prev.messages[prefixShared]!.fingerprint === curr.messages[prefixShared]!.fingerprint) {
+  const minLen = Math.min(prev.historyMessages.length, curr.historyMessages.length);
+  while (
+    prefixShared < minLen
+    && prev.historyMessages[prefixShared]!.fingerprint === curr.historyMessages[prefixShared]!.fingerprint
+  ) {
     prefixShared += 1;
   }
 
-  const removedSlice = prev.messages.slice(prefixShared);
-  const addedSlice = curr.messages.slice(prefixShared);
-  const compacted = removedSlice.length > 0 && (curr.messages.length < prev.messages.length || prefixShared === 0);
+  const removedSlice = prev.historyMessages.slice(prefixShared);
+  const addedSlice = curr.historyMessages.slice(prefixShared);
+  const compacted = removedSlice.length > 0 && curr.historyMessages.length < prev.historyMessages.length;
 
-  const prevToolSet = new Set(prev.toolNames);
-  const currToolSet = new Set(curr.toolNames);
-  const toolsAdded = curr.toolNames.filter((t) => !prevToolSet.has(t));
-  const toolsRemoved = prev.toolNames.filter((t) => !currToolSet.has(t));
+  let addedCount = 0;
+  let removedCount = 0;
+  let modifiedCount = 0;
+  for (const [name, hash] of curr.toolDefinitions) {
+    const prevHash = prev.toolDefinitions.get(name);
+    if (prevHash === undefined) addedCount += 1;
+    else if (prevHash !== hash) modifiedCount += 1;
+  }
+  for (const name of prev.toolDefinitions.keys()) {
+    if (!curr.toolDefinitions.has(name)) removedCount += 1;
+  }
 
   return Object.freeze({
     fromSequence: prev.sequence,
@@ -266,8 +415,8 @@ function diffParsedPair(prev: NormalizedChatRequest, curr: NormalizedChatRequest
     systemStatus,
     systemCountDelta: curr.systemCount - prev.systemCount,
     messages: Object.freeze({
-      previousCount: prev.messages.length,
-      currentCount: curr.messages.length,
+      previousCount: prev.historyMessages.length,
+      currentCount: curr.historyMessages.length,
       prefixShared,
       added: addedSlice.length,
       removed: removedSlice.length,
@@ -276,22 +425,25 @@ function diffParsedPair(prev: NormalizedChatRequest, curr: NormalizedChatRequest
       removedRoles: Object.freeze(removedSlice.map((m) => m.role)),
     }),
     tools: Object.freeze({
-      status: toolsAdded.length === 0 && toolsRemoved.length === 0 ? "unchanged" : "changed",
-      added: Object.freeze(toolsAdded),
-      removed: Object.freeze(toolsRemoved),
+      status: addedCount === 0 && removedCount === 0 && modifiedCount === 0 ? "unchanged" : "changed",
+      previousCount: prev.toolDefinitions.size,
+      currentCount: curr.toolDefinitions.size,
+      addedCount,
+      removedCount,
+      modifiedCount,
     }),
   });
 }
 
 /**
  * Computes a deterministic, secret-free structural diff across consecutive captured LLM requests
- * (ordered strictly by 1-based request sequence; retries are never merged or guessed).
+ * (strictly 1-based contiguous sequences in capture order; retries are never merged or guessed).
  */
 export function diffLlmTurns(
   requests: readonly ScriptedLlmRequestRecord[],
 ): readonly TurnContextDiffEntry[] {
-  const ordered = [...requests].sort((a, b) => a.sequence - b.sequence);
-  const parsed = ordered.map(parseChatCompletionsRequest);
+  validateRequestSequences(requests);
+  const parsed = requests.map(parseChatCompletionsRequest);
   const entries: TurnContextDiffEntry[] = [];
   for (let i = 1; i < parsed.length; i++) {
     entries.push(diffParsedPair(parsed[i - 1]!, parsed[i]!));
@@ -307,10 +459,7 @@ export function formatTurnContextDiff(entry: TurnContextDiffEntry): string {
   ];
   const toolsText = entry.tools.status === "unchanged"
     ? "unchanged"
-    : [
-      ...entry.tools.added.map((t) => `+${t}`),
-      ...entry.tools.removed.map((t) => `-${t}`),
-    ].join("  ");
+    : `+${entry.tools.addedCount}  -${entry.tools.removedCount}  ~${entry.tools.modifiedCount}`;
   const lines = [
     `Request #${entry.fromSequence} -> #${entry.toSequence}`,
     `  system     ${entry.systemStatus}${entry.systemCountDelta !== 0 ? ` (${entry.systemCountDelta > 0 ? "+" : ""}${entry.systemCountDelta})` : ""}`,
@@ -323,9 +472,6 @@ export function formatTurnContextDiff(entry: TurnContextDiffEntry): string {
 
 function countMarkerOccurrences(text: string, marker: string | RegExp): number {
   if (typeof marker === "string") {
-    if (!marker) {
-      throw new TurnContextSchemaError("TurnContextMatcher.marker must be a non-empty string.");
-    }
     let count = 0;
     let offset = 0;
     while (offset <= text.length - marker.length) {
@@ -339,25 +485,70 @@ function countMarkerOccurrences(text: string, marker: string | RegExp): number {
   const flags = marker.flags.includes("g") ? marker.flags : `${marker.flags}g`;
   const re = new RegExp(marker.source, flags);
   let count = 0;
-  let match: RegExpExecArray | null;
-  while ((match = re.exec(text)) !== null) {
+  for (const match of text.matchAll(re)) {
+    if (match[0].length === 0) {
+      throw new TurnContextSchemaError(
+        "TurnContextMatcher.marker RegExp matched zero-length text; zero-width regex markers are not supported.",
+      );
+    }
     count += 1;
-    if (match[0].length === 0) re.lastIndex += 1;
   }
   return count;
 }
 
-function validateMatcher(matcher: TurnContextMatcher): void {
-  const hasSelector =
-    matcher.role !== undefined
-    || matcher.marker !== undefined
-    || matcher.toolCallId !== undefined
-    || matcher.toolName !== undefined;
-  if (!hasSelector) {
+function validateMatcher(matcher: TurnContextMatcher): readonly string[] {
+  const selectorKinds: string[] = [];
+
+  if (matcher.role !== undefined) {
+    if (typeof matcher.role !== "string" || !ALLOWED_ROLES.has(matcher.role)) {
+      throw new TurnContextSchemaError(
+        "TurnContextMatcher.role must be a valid Chat Completions role (system, developer, user, assistant, or tool).",
+      );
+    }
+    selectorKinds.push("role");
+  }
+  if (matcher.toolCallId !== undefined) {
+    if (typeof matcher.toolCallId !== "string" || !matcher.toolCallId.trim()) {
+      throw new TurnContextSchemaError("TurnContextMatcher.toolCallId must be a non-empty string.");
+    }
+    selectorKinds.push("toolCallId");
+  }
+  if (matcher.toolName !== undefined) {
+    if (typeof matcher.toolName !== "string" || !matcher.toolName.trim()) {
+      throw new TurnContextSchemaError("TurnContextMatcher.toolName must be a non-empty string.");
+    }
+    selectorKinds.push("toolName");
+  }
+  if (matcher.marker !== undefined) {
+    if (typeof matcher.marker === "string") {
+      if (matcher.marker.length === 0) {
+        throw new TurnContextSchemaError("TurnContextMatcher.marker must be a non-empty string.");
+      }
+    } else if (matcher.marker instanceof RegExp) {
+      if (matcher.marker.sticky) {
+        throw new TurnContextSchemaError(
+          "TurnContextMatcher.marker RegExp must not use the sticky (y) flag.",
+        );
+      }
+      const probe = new RegExp(matcher.marker.source, matcher.marker.flags.replace(/g/g, ""));
+      const probeMatch = probe.exec("");
+      if (probeMatch && probeMatch[0].length === 0) {
+        throw new TurnContextSchemaError(
+          "TurnContextMatcher.marker RegExp must not match empty strings.",
+        );
+      }
+    } else {
+      throw new TurnContextSchemaError("TurnContextMatcher.marker must be a string or RegExp.");
+    }
+    selectorKinds.push("marker");
+  }
+
+  if (selectorKinds.length === 0) {
     throw new TurnContextSchemaError(
       "assertTurnContext requires at least one selector (role, marker, toolCallId, or toolName).",
     );
   }
+
   const hasCount = matcher.count !== undefined;
   const hasRange = matcher.minCount !== undefined || matcher.maxCount !== undefined;
   if (!hasCount && !hasRange) {
@@ -375,7 +566,7 @@ function validateMatcher(matcher: TurnContextMatcher): void {
     ["minCount", matcher.minCount],
     ["maxCount", matcher.maxCount],
   ] as const) {
-    if (value !== undefined && (!Number.isInteger(value) || value < 0)) {
+    if (value !== undefined && (!Number.isSafeInteger(value) || value < 0)) {
       throw new TurnContextSchemaError(
         `assertTurnContext requires ${key} to be a non-negative integer.`,
       );
@@ -388,52 +579,58 @@ function validateMatcher(matcher: TurnContextMatcher): void {
   ) {
     throw new TurnContextSchemaError("assertTurnContext requires minCount <= maxCount.");
   }
+
+  return selectorKinds;
+}
+
+function messageMatchesToolSelectors(msg: NormalizedMessage, matcher: TurnContextMatcher): boolean {
+  const { toolCallId, toolName } = matcher;
+  if (toolCallId === undefined && toolName === undefined) return true;
+
+  if (toolCallId !== undefined && toolName !== undefined) {
+    const matchesToolMessage = msg.toolCallId === toolCallId && msg.name === toolName;
+    const matchesPairedCall = msg.toolCalls.some((tc) => tc.id === toolCallId && tc.name === toolName);
+    return matchesToolMessage || matchesPairedCall;
+  }
+  if (toolCallId !== undefined) {
+    return msg.toolCallId === toolCallId || msg.toolCalls.some((tc) => tc.id === toolCallId);
+  }
+  return msg.name === toolName || msg.toolCalls.some((tc) => tc.name === toolName);
 }
 
 /**
  * Asserts context-injection invariants on a 1-based captured LLM request sequence.
+ * Validates sequence integrity and request schemas up through `requestSequence` before asserting.
  * Matches raw prompt content strictly in memory; failure errors and attached wireEvents
- * contain only whitelisted structural summaries (never raw prompts or secrets).
+ * contain only whitelisted numeric/enum summaries (zero caller strings or secrets).
  */
 export function assertTurnContext(
   requests: readonly ScriptedLlmRequestRecord[],
   requestSequence: number,
   matcher: TurnContextMatcher,
 ): void {
-  if (!Number.isInteger(requestSequence) || requestSequence < 1) {
+  if (!Number.isSafeInteger(requestSequence) || requestSequence < 1) {
     throw new TurnContextSchemaError(
       `assertTurnContext requires a positive 1-based requestSequence, received ${String(requestSequence)}.`,
     );
   }
-  validateMatcher(matcher);
+  const selectorKinds = validateMatcher(matcher);
+  validateRequestSequences(requests);
 
-  const ordered = [...requests].sort((a, b) => a.sequence - b.sequence);
-  const targetIndex = ordered.findIndex((r) => r.sequence === requestSequence);
-  if (targetIndex === -1) {
+  if (requestSequence > requests.length) {
     throw new TurnContextSchemaError(
-      `Request #${requestSequence} was not captured (observed ${ordered.length} request(s)).`,
+      `Request #${requestSequence} was not captured (observed ${requests.length} request(s)).`,
     );
   }
 
-  const parsedTarget = parseChatCompletionsRequest(ordered[targetIndex]!);
-  let observed = 0;
+  // Validate all requests up through requestSequence upfront so malformed predecessors never silently pass.
+  const parsedUpToTarget = requests.slice(0, requestSequence).map(parseChatCompletionsRequest);
+  const parsedTarget = parsedUpToTarget[requestSequence - 1]!;
 
+  let observed = 0;
   for (const msg of parsedTarget.messages) {
     if (matcher.role !== undefined && msg.role !== matcher.role) continue;
-    if (
-      matcher.toolCallId !== undefined
-      && msg.toolCallId !== matcher.toolCallId
-      && !msg.toolCallIds.includes(matcher.toolCallId)
-    ) {
-      continue;
-    }
-    if (
-      matcher.toolName !== undefined
-      && msg.name !== matcher.toolName
-      && !msg.toolCallNames.includes(matcher.toolName)
-    ) {
-      continue;
-    }
+    if (!messageMatchesToolSelectors(msg, matcher)) continue;
     if (matcher.marker !== undefined) {
       observed += countMarkerOccurrences(msg.contentText, matcher.marker);
     } else {
@@ -448,21 +645,9 @@ export function assertTurnContext(
 
   if (!violated) return;
 
-  let diffEntry: TurnContextDiffEntry | undefined;
-  if (targetIndex > 0) {
-    try {
-      const parsedPrev = parseChatCompletionsRequest(ordered[targetIndex - 1]!);
-      diffEntry = diffParsedPair(parsedPrev, parsedTarget);
-    } catch {
-      // Previous request may be an unrelated/malformed request; omit diff rather than masking the assertion failure.
-    }
-  }
-
-  const selectorParts: string[] = [];
-  if (matcher.role !== undefined) selectorParts.push(`role=${matcher.role}`);
-  if (matcher.toolCallId !== undefined) selectorParts.push(`toolCallId=${matcher.toolCallId}`);
-  if (matcher.toolName !== undefined) selectorParts.push(`toolName=${matcher.toolName}`);
-  if (matcher.marker !== undefined) selectorParts.push(matcher.label ? `label=${matcher.label}` : "marker=<redacted>");
+  const diffEntry = requestSequence > 1
+    ? diffParsedPair(parsedUpToTarget[requestSequence - 2]!, parsedTarget)
+    : undefined;
 
   const expectedDesc = matcher.count !== undefined
     ? `count=${matcher.count}`
@@ -470,7 +655,7 @@ export function assertTurnContext(
 
   const summary = diffEntry ? `\n\n${formatTurnContextDiff(diffEntry)}` : "";
   throw new ProtocolAssertionError(
-    `Context assertion failed on Request #${requestSequence} (${selectorParts.join(", ")}): expected ${expectedDesc}, observed ${observed}.${summary}`,
+    `Context assertion failed on Request #${requestSequence} (selectors: ${selectorKinds.join(", ")}): expected ${expectedDesc}, observed ${observed}.${summary}`,
     {
       expected: matcher.count !== undefined
         ? { count: matcher.count }

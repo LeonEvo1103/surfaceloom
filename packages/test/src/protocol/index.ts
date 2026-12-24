@@ -61,6 +61,7 @@ export {
   diffLlmTurns,
   formatTurnContextDiff,
   TurnContextSchemaError,
+  type ChatCompletionRole,
   type TurnContextDiffEntry,
   type TurnContextMatcher,
   type TurnContextMessagesDiff,
