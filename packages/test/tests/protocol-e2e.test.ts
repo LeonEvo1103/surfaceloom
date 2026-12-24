@@ -337,3 +337,118 @@ test("Declarative scenario DSL and outcome/exactly-once consistency assertions c
   assert.equal(res.status, "passed");
   assert.equal(res.phases.length, 3); // setup + T1 + T2
 });
+
+test("Negative regressions: protocol assertions and runner fail closed against false greens", async () => {
+  // 1. Declarative expectExternalEffectDelta without adapter.ledger must FAIL (never silently pass)
+  const missingLedgerRes = await runProtocolCase(defineDeclarativeProtocolCase({
+    id: "TC-NEG-MISSING-LEDGER",
+    domain: "agent",
+    scenario: "missing-ledger",
+    title: "Fails when expectExternalEffectDelta is declared without a ledger",
+    turns: [{ name: "T1", prompt: "create", expectExternalEffectDelta: 1 }],
+  }, () => ({
+    executeTurn: async () => ({ replyText: "ok" }),
+  })));
+  assert.equal(missingLedgerRes.status, "failed");
+  assert.match(missingLedgerRes.error ?? "", /adapter\.ledger was not provided/i);
+
+  // 2. Declarative abortMidStream without abort boundary timestamp/sequence must FAIL
+  const missingAbortRes = await runProtocolCase(defineDeclarativeProtocolCase({
+    id: "TC-NEG-MISSING-ABORT-TS",
+    domain: "cancellation",
+    scenario: "missing-abort-boundary",
+    title: "Fails when abortMidStream omits abort timestamp",
+    turns: [{ name: "T1", prompt: "stream", action: "abortMidStream" }],
+  }, () => ({
+    ledger: fakeLedger([]),
+    executeTurn: async () => ({ replyText: "partial" }),
+  })));
+  assert.equal(missingAbortRes.status, "failed");
+  assert.match(missingAbortRes.error ?? "", /abort boundary/i);
+
+  // 3. Same-millisecond cancellation and side effect must FAIL CLOSED (both wallMs and monotonicMs)
+  const sameMs = 1_700_000_000_000;
+  const sameMono = 1234.5;
+  const sameMsLedger = fakeLedger([
+    {
+      sequence: 1,
+      runId: "r",
+      method: "POST",
+      path: "/webhook",
+      wallMs: sameMs,
+      monotonicMs: sameMono,
+      bodyBytes: 2,
+      snippet: "{}",
+      truncated: false,
+    },
+  ]);
+  await assert.rejects(
+    () => assertZeroGhostEffects(sameMsLedger, { afterMs: sameMs }),
+    /ghost external side effect/i,
+  );
+  await assert.rejects(
+    () => assertZeroGhostEffects(sameMsLedger, { afterMonotonicMs: sameMono }),
+    /ghost external side effect/i,
+  );
+  // Exact afterSequence=1 proves delivery #1 preceded abort -> passes; afterSequence=0 -> fails
+  await assertZeroGhostEffects(sameMsLedger, { afterSequence: 1 });
+  await assert.rejects(
+    () => assertZeroGhostEffects(sameMsLedger, { afterSequence: 0 }),
+    /ghost external side effect/i,
+  );
+  // NaN boundary must fail closed rather than silently passing
+  await assert.rejects(
+    () => assertZeroGhostEffects(sameMsLedger, { afterMs: Number.NaN }),
+    /finite number/i,
+  );
+
+  // 4. Case timeout must FAIL even when def.run ignores ctx.signal
+  const timeoutRes = await runProtocolCase(defineProtocolCase({
+    id: "TC-NEG-TIMEOUT-IGNORED",
+    domain: "timeout",
+    scenario: "ignore-signal",
+    title: "Fails when run ignores AbortSignal and exceeds timeoutMs",
+    timeoutMs: 15,
+    run: async (ctx) => {
+      await ctx.phase("P1: slow ignoring signal", async () => {
+        await new Promise<void>((resolve) => setTimeout(resolve, 60));
+      });
+    },
+  }));
+  assert.equal(timeoutRes.status, "failed");
+  assert.match(timeoutRes.error ?? "", /exceeded 15ms timeout/i);
+  assert.equal(timeoutRes.phases[0]?.phase, "P1: slow ignoring signal");
+  assert.equal(timeoutRes.phases[0]?.status, "failed");
+
+  // 5. Phase-only expectFail must NOT mask non-assertion runtime errors or timeouts as xfail
+  const runtimeErrWithExpectFail = await runProtocolCase(defineProtocolCase({
+    id: "TC-NEG-XFAIL-RUNTIME-ERR",
+    domain: "gating",
+    scenario: "strict-xfail",
+    title: "Does not classify TypeError as xfail",
+    expectFail: { issue: "#1001", phase: "P1: known bug" },
+    run: async (ctx) => {
+      await ctx.phase("P1: known bug", () => {
+        throw new TypeError("unexpected null dereference");
+      });
+    },
+  }));
+  assert.equal(runtimeErrWithExpectFail.status, "failed");
+  assert.match(runtimeErrWithExpectFail.error ?? "", /unexpected null dereference/);
+
+  const timeoutWithExpectFail = await runProtocolCase(defineProtocolCase({
+    id: "TC-NEG-XFAIL-TIMEOUT",
+    domain: "gating",
+    scenario: "strict-xfail-timeout",
+    title: "Does not classify timeout as xfail",
+    timeoutMs: 15,
+    expectFail: { issue: "#1002", phase: "P1: known bug" },
+    run: async (ctx) => {
+      await ctx.phase("P1: known bug", async () => {
+        await new Promise<void>((resolve) => setTimeout(resolve, 60));
+      });
+    },
+  }));
+  assert.equal(timeoutWithExpectFail.status, "failed");
+  assert.match(timeoutWithExpectFail.error ?? "", /exceeded 15ms timeout/i);
+});

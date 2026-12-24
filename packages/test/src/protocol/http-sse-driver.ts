@@ -181,21 +181,30 @@ export function createHttpSseDriver(options: HttpSseDriverOptions): HttpSseDrive
     return new Promise<SseReadResult>((resolve, reject) => {
       let aborted = false;
       let abortedAtMs: number | undefined;
+      let abortedAtMonotonicMs: number | undefined;
       let droppedBySocket = false;
       let settled = false;
       let status = 0;
       let respHeaders: Record<string, string> = {};
       let bytesReceived = 0;
 
+      const activeSignal = reqOptions.signal ?? options.context?.signal;
+      let onSignalAbort: (() => void) | undefined;
+
       const finish = () => {
         if (settled) return;
         settled = true;
+        if (activeSignal && onSignalAbort) {
+          activeSignal.removeEventListener("abort", onSignalAbort);
+        }
         options.context?.recordWireEvent({
           kind: "sse", path: url.pathname, status, eventCount: events.length, aborted, droppedBySocket,
         });
         resolve(Object.freeze({
           status, headers: respHeaders, events: Object.freeze([...events]),
-          aborted, ...(abortedAtMs !== undefined ? { abortedAtMs } : {}),
+          aborted,
+          ...(abortedAtMs !== undefined ? { abortedAtMs } : {}),
+          ...(abortedAtMonotonicMs !== undefined ? { abortedAtMonotonicMs } : {}),
           droppedBySocket, durationMs: Date.now() - startedAt,
         }));
       };
@@ -220,6 +229,7 @@ export function createHttpSseDriver(options: HttpSseDriverOptions): HttpSseDrive
           if (reqOptions.abortAfterEvents !== undefined && events.length >= reqOptions.abortAfterEvents) {
             aborted = true;
             abortedAtMs = Date.now();
+            abortedAtMonotonicMs = performance.now();
             res.destroy();
             req.destroy();
             finish();
@@ -233,6 +243,7 @@ export function createHttpSseDriver(options: HttpSseDriverOptions): HttpSseDrive
           if (reqOptions.dropSocketAfterBytes !== undefined && bytesReceived >= reqOptions.dropSocketAfterBytes) {
             aborted = true;
             abortedAtMs = Date.now();
+            abortedAtMonotonicMs = performance.now();
             droppedBySocket = true;
             res.socket?.destroy();
             req.destroy();
@@ -259,13 +270,13 @@ export function createHttpSseDriver(options: HttpSseDriverOptions): HttpSseDrive
         });
       });
 
-      const onSignalAbort = () => {
+      onSignalAbort = () => {
         aborted = true;
         abortedAtMs = Date.now();
+        abortedAtMonotonicMs = performance.now();
         req.destroy();
         finish();
       };
-      const activeSignal = reqOptions.signal ?? options.context?.signal;
       if (activeSignal) {
         if (activeSignal.aborted) {
           onSignalAbort();
@@ -279,6 +290,9 @@ export function createHttpSseDriver(options: HttpSseDriverOptions): HttpSseDrive
         if (aborted) finish();
         else {
           settled = true;
+          if (activeSignal && onSignalAbort) {
+            activeSignal.removeEventListener("abort", onSignalAbort);
+          }
           reject(err);
         }
       });

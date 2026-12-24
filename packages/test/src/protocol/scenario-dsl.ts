@@ -52,21 +52,53 @@ export function assertOutcomeConsistency(input: OutcomeConsistencyInput): void {
   }
 }
 
-/** Asserts zero external side effects occurred after a cancellation/decline timestamp. */
+export interface ZeroGhostEffectsOptions {
+  /** Wall-clock cutoff (ms). Fails closed on `wallMs >= afterMs` because same-ms ordering is ambiguous. */
+  readonly afterMs?: number;
+  /** High-resolution monotonic cutoff (`performance.now()`). Preferred over `afterMs`; fails closed on `monotonicMs >= afterMonotonicMs`. */
+  readonly afterMonotonicMs?: number;
+  /** Exact ledger sequence cutoff (`sequence > afterSequence`). Clock-independent and highest precision. */
+  readonly afterSequence?: number;
+  readonly settleMs?: number;
+}
+
+/** Asserts zero external side effects occurred after a cancellation/decline boundary. */
 export async function assertZeroGhostEffects(
   ledger: Pick<HttpLedger, "deliveries">,
-  options: { afterMs?: number; settleMs?: number } = {},
+  options: ZeroGhostEffectsOptions = {},
 ): Promise<void> {
+  if (options.afterSequence !== undefined && (!Number.isInteger(options.afterSequence) || options.afterSequence < 0)) {
+    throw new ProtocolAssertionError("assertZeroGhostEffects requires afterSequence to be a non-negative integer.", {
+      expected: "non-negative integer",
+      actual: options.afterSequence,
+    });
+  }
+  if (options.afterMonotonicMs !== undefined && !Number.isFinite(options.afterMonotonicMs)) {
+    throw new ProtocolAssertionError("assertZeroGhostEffects requires afterMonotonicMs to be a finite number.", {
+      expected: "finite number",
+      actual: options.afterMonotonicMs,
+    });
+  }
+  if (options.afterMs !== undefined && !Number.isFinite(options.afterMs)) {
+    throw new ProtocolAssertionError("assertZeroGhostEffects requires afterMs to be a finite number.", {
+      expected: "finite number",
+      actual: options.afterMs,
+    });
+  }
   if (options.settleMs && options.settleMs > 0) {
     await new Promise<void>((resolve) => setTimeout(resolve, options.settleMs));
   }
   const all = ledger.deliveries();
-  const ghosts = options.afterMs !== undefined
-    ? all.filter((d) => d.wallMs > options.afterMs!)
-    : all;
+  const ghosts = options.afterSequence !== undefined
+    ? all.filter((d) => d.sequence > options.afterSequence!)
+    : options.afterMonotonicMs !== undefined
+      ? all.filter((d) => d.monotonicMs >= options.afterMonotonicMs!)
+      : options.afterMs !== undefined
+        ? all.filter((d) => d.wallMs >= options.afterMs!)
+        : all;
   if (ghosts.length > 0) {
     throw new ProtocolAssertionError(
-      `Observed ${ghosts.length} ghost external side effect(s) after cancellation/decline.`,
+      `Observed ${ghosts.length} ghost external side effect(s) at or after cancellation/decline.`,
       { expected: 0, actual: ghosts.length, wireEvents: ghosts },
     );
   }
@@ -90,6 +122,8 @@ export interface DeclarativeTurnExecutionResult {
   readonly replyText?: string;
   readonly observedTools?: readonly string[];
   readonly abortedAtMs?: number;
+  readonly abortedAtMonotonicMs?: number;
+  readonly abortedAfterSequence?: number;
 }
 
 export interface DeclarativeScenarioAdapter {
@@ -116,14 +150,35 @@ export function defineDeclarativeProtocolCase(
         const turn = scenario.turns[i]!;
         const phaseName = turn.name ?? `turn-${i + 1}`;
         await ctx.phase(phaseName, async () => {
+          if (turn.expectExternalEffectDelta !== undefined && !adapter.ledger) {
+            ctx.fail(
+              `Turn "${phaseName}" declares expectExternalEffectDelta=${turn.expectExternalEffectDelta}, but adapter.ledger was not provided.`,
+              { expected: "adapter.ledger", actual: undefined },
+            );
+          }
+
           const beforeCount = adapter.ledger?.deliveries().length ?? 0;
           const result = await adapter.executeTurn(turn, ctx);
 
-          if (turn.action === "abortMidStream" && adapter.ledger && result.abortedAtMs !== undefined) {
-            await assertZeroGhostEffects(adapter.ledger, {
-              afterMs: result.abortedAtMs,
-              settleMs: scenario.settleWindowMs ?? 80,
-            });
+          if (turn.action === "abortMidStream") {
+            const hasAbortBoundary =
+              result.abortedAfterSequence !== undefined
+              || result.abortedAtMonotonicMs !== undefined
+              || result.abortedAtMs !== undefined;
+            if (!hasAbortBoundary) {
+              ctx.fail(
+                `Turn "${phaseName}" has action="abortMidStream", but executeTurn did not return an abort boundary (abortedAtMs, abortedAtMonotonicMs, or abortedAfterSequence).`,
+                { expected: "abortedAtMs | abortedAtMonotonicMs | abortedAfterSequence", actual: result },
+              );
+            }
+            if (adapter.ledger) {
+              await assertZeroGhostEffects(adapter.ledger, {
+                ...(result.abortedAfterSequence !== undefined ? { afterSequence: result.abortedAfterSequence } : {}),
+                ...(result.abortedAtMonotonicMs !== undefined ? { afterMonotonicMs: result.abortedAtMonotonicMs } : {}),
+                ...(result.abortedAtMs !== undefined ? { afterMs: result.abortedAtMs } : {}),
+                settleMs: scenario.settleWindowMs ?? 80,
+              });
+            }
           }
 
           if (turn.expectTools) {
@@ -151,11 +206,18 @@ export function defineDeclarativeProtocolCase(
             }
           }
 
-          if (turn.expectExternalEffectDelta !== undefined && adapter.ledger) {
+          if (turn.expectExternalEffectDelta !== undefined) {
+            const ledger = adapter.ledger;
+            if (!ledger) {
+              return ctx.fail(
+                `Turn "${phaseName}" declares expectExternalEffectDelta=${turn.expectExternalEffectDelta}, but adapter.ledger was not provided.`,
+                { expected: "adapter.ledger", actual: undefined },
+              );
+            }
             if (scenario.settleWindowMs && turn.action !== "abortMidStream") {
               await new Promise<void>((r) => setTimeout(r, scenario.settleWindowMs));
             }
-            const delta = adapter.ledger.deliveries().length - beforeCount;
+            const delta = ledger.deliveries().length - beforeCount;
             if (delta !== turn.expectExternalEffectDelta) {
               ctx.fail(`External side-effect delta mismatch in ${phaseName}.`, {
                 expected: turn.expectExternalEffectDelta,

@@ -107,6 +107,7 @@ export interface ScriptedLlmTurn {
 export interface ScriptedLlmRequestRecord {
   readonly sequence: number;
   readonly receivedAtMs: number;
+  readonly receivedAtMonotonicMs: number;
   readonly method: string;
   readonly path: string;
   readonly headers: Record<string, string | string[] | undefined>;
@@ -126,6 +127,7 @@ export interface SseReadResult {
   readonly events: readonly SseEvent[];
   readonly aborted: boolean;
   readonly abortedAtMs?: number;
+  readonly abortedAtMonotonicMs?: number;
   readonly droppedBySocket: boolean;
   readonly durationMs: number;
 }

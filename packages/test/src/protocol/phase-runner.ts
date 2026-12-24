@@ -69,11 +69,23 @@ export class ProtocolCatalog {
   }
 }
 
+function isAssertionFailure(err: unknown): boolean {
+  if (err instanceof ProtocolAssertionError) return true;
+  if (err instanceof Error) {
+    if (err.name === "AssertionError") return true;
+    if ((err as { code?: unknown }).code === "ERR_ASSERTION") return true;
+  }
+  return false;
+}
+
 function matchesExpectedFailure(
   expectFail: ExpectedFailureSpec,
   failedPhase: string | undefined,
   message: string,
+  isAssertion: boolean,
+  timedOut: boolean,
 ): boolean {
+  if (timedOut || !isAssertion) return false;
   if (failedPhase !== expectFail.phase) return false;
   if (expectFail.assertion && !message.includes(expectFail.assertion)) return false;
   return true;
@@ -82,18 +94,36 @@ function matchesExpectedFailure(
 export async function runProtocolCase(def: ProtocolCaseDefinition): Promise<ProtocolCaseResult> {
   const startedAt = Date.now();
   const timeoutMs = def.timeoutMs ?? 30_000;
+  if (!Number.isFinite(timeoutMs) || timeoutMs <= 0) {
+    throw new Error(`Protocol case ${def.id} requires a positive finite timeoutMs.`);
+  }
   const deadlineAt = startedAt + timeoutMs;
   const controller = new AbortController();
+  let timedOut = false;
+  let timeoutError: Error | undefined;
+  let rejectOnTimeout: ((err: Error) => void) | undefined;
+  const timeoutPromise = new Promise<never>((_resolve, reject) => {
+    rejectOnTimeout = reject;
+  });
+  // Avoid unhandled rejection if timeout fires during synchronous settle/cleanup.
+  timeoutPromise.catch(() => {});
   const timer = setTimeout(() => {
-    controller.abort(new Error(`Protocol case ${def.id} exceeded ${timeoutMs}ms timeout.`));
+    timedOut = true;
+    timeoutError = new Error(`Protocol case ${def.id} exceeded ${timeoutMs}ms timeout.`);
+    controller.abort(timeoutError);
+    rejectOnTimeout?.(timeoutError);
   }, timeoutMs);
   timer.unref?.();
 
   const scope = new ResourceScope({ cleanupTimeoutMs: Math.min(timeoutMs, 10_000) });
   const phases: ProtocolPhaseTrace[] = [];
+  let finished = false;
+  let activePhaseName: string | undefined;
+  let activePhaseStart = 0;
   let activeWireEvents: unknown[] | undefined;
   let failedPhase: string | undefined;
   let failureMessage: string | undefined;
+  let failedWithAssertion = false;
   let skipReason: string | undefined;
 
   const ctx: ProtocolCaseContext = {
@@ -116,59 +146,100 @@ export async function runProtocolCase(def: ProtocolCaseDefinition): Promise<Prot
       controller.signal.throwIfAborted();
       const phaseStart = Date.now();
       const wireEvents: unknown[] = [];
+      activePhaseName = name;
+      activePhaseStart = phaseStart;
       activeWireEvents = wireEvents;
       try {
         const result = await fn();
-        phases.push(Object.freeze({
-          phase: name,
-          status: "passed",
-          durationMs: Date.now() - phaseStart,
-          ...(wireEvents.length > 0 ? { wireEvents: Object.freeze([...wireEvents]) } : {}),
-        }));
+        if (timedOut) {
+          throw timeoutError ?? new Error(`Protocol case ${def.id} exceeded ${timeoutMs}ms timeout.`);
+        }
+        controller.signal.throwIfAborted();
+        if (!finished) {
+          phases.push(Object.freeze({
+            phase: name,
+            status: "passed",
+            durationMs: Date.now() - phaseStart,
+            ...(wireEvents.length > 0 ? { wireEvents: Object.freeze([...wireEvents]) } : {}),
+          }));
+        }
         return result;
       } catch (err) {
         if (err instanceof ProtocolSkipError) {
-          phases.push(Object.freeze({
-            phase: name,
-            status: "skipped",
-            durationMs: Date.now() - phaseStart,
-            error: err.reason,
-          }));
+          if (!finished) {
+            phases.push(Object.freeze({
+              phase: name,
+              status: "skipped",
+              durationMs: Date.now() - phaseStart,
+              error: err.reason,
+            }));
+          }
           throw err;
         }
         const msg = err instanceof Error ? err.message : String(err);
-        failedPhase = name;
-        failureMessage = msg;
-        const assertion = err instanceof ProtocolAssertionError ? err : undefined;
-        const mergedWire = assertion?.wireEvents ?? (wireEvents.length > 0 ? wireEvents : undefined);
-        phases.push(Object.freeze({
-          phase: name,
-          status: "failed",
-          durationMs: Date.now() - phaseStart,
-          error: msg,
-          ...(assertion?.expected !== undefined ? { expected: assertion.expected } : {}),
-          ...(assertion?.actual !== undefined ? { actual: assertion.actual } : {}),
-          ...(mergedWire ? { wireEvents: Object.freeze([...mergedWire]) } : {}),
-        }));
+        if (!finished) {
+          failedPhase = name;
+          failureMessage = msg;
+          failedWithAssertion = isAssertionFailure(err);
+          const assertion = err instanceof ProtocolAssertionError ? err : undefined;
+          const mergedWire = assertion?.wireEvents ?? (wireEvents.length > 0 ? wireEvents : undefined);
+          phases.push(Object.freeze({
+            phase: name,
+            status: "failed",
+            durationMs: Date.now() - phaseStart,
+            error: msg,
+            ...(assertion?.expected !== undefined ? { expected: assertion.expected } : {}),
+            ...(assertion?.actual !== undefined ? { actual: assertion.actual } : {}),
+            ...(mergedWire ? { wireEvents: Object.freeze([...mergedWire]) } : {}),
+          }));
+        }
         throw err;
       } finally {
-        activeWireEvents = undefined;
+        if (!finished && activePhaseName === name) {
+          activePhaseName = undefined;
+          activeWireEvents = undefined;
+        }
       }
     },
   };
 
   try {
-    await def.run(ctx);
+    const runPromise = Promise.resolve().then(() => def.run(ctx));
+    // Prevent unhandled rejection if def.run rejects after the timeout race wins.
+    runPromise.catch(() => {});
+    await Promise.race([runPromise, timeoutPromise]);
+    if (timedOut) {
+      throw timeoutError ?? new Error(`Protocol case ${def.id} exceeded ${timeoutMs}ms timeout.`);
+    }
   } catch (err) {
-    if (err instanceof ProtocolSkipError) {
+    if (err instanceof ProtocolSkipError && !timedOut) {
       skipReason = err.reason;
+    } else if (timedOut) {
+      const errMsg = (timeoutError ?? err) instanceof Error
+        ? (timeoutError ?? (err as Error)).message
+        : String(timeoutError ?? err);
+      failureMessage = errMsg;
+      failedWithAssertion = false;
+      if (activePhaseName !== undefined) {
+        failedPhase = activePhaseName;
+        phases.push(Object.freeze({
+          phase: activePhaseName,
+          status: "failed",
+          durationMs: Date.now() - activePhaseStart,
+          error: errMsg,
+          ...(activeWireEvents && activeWireEvents.length > 0 ? { wireEvents: Object.freeze([...activeWireEvents]) } : {}),
+        }));
+      }
+      scope.recordFailure(failedPhase ?? "timeout", timeoutError ?? err);
     } else if (!failureMessage) {
       failureMessage = err instanceof Error ? err.message : String(err);
+      failedWithAssertion = isAssertionFailure(err);
       scope.recordFailure(failedPhase ?? "body", err);
     } else {
       scope.recordFailure(failedPhase ?? "body", err);
     }
   } finally {
+    finished = true;
     clearTimeout(timer);
     controller.abort();
   }
@@ -189,7 +260,11 @@ export async function runProtocolCase(def: ProtocolCaseDefinition): Promise<Prot
   }
 
   if (def.expectFail) {
-    if (failureMessage && !cleanupFailed && matchesExpectedFailure(def.expectFail, failedPhase, failureMessage)) {
+    if (
+      failureMessage
+      && !cleanupFailed
+      && matchesExpectedFailure(def.expectFail, failedPhase, failureMessage, failedWithAssertion, timedOut)
+    ) {
       return Object.freeze({
         id: def.id, domain: def.domain, scenario: def.scenario, title: def.title,
         status: "xfail", durationMs, phases: Object.freeze(phases), cleanup,
