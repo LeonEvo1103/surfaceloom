@@ -20,10 +20,13 @@ if (files.length === 0) throw new Error("No TypeScript contract tests were disco
 
 const tsxCli = path.resolve("node_modules", "tsx", "dist", "cli.mjs");
 // These contracts include real subprocesses and short deadline/cancellation
-// windows. Parallel test files contend for small hosted runners and can expire
-// before reaching the behavior under test. Keep every assertion, but serialize
-// files in CI; local runs retain Node's default concurrency.
-const scheduling = process.env.CI === "true" ? ["--test-concurrency=1"] : [];
+// windows. Serialize files by default both locally and in CI so developer runs
+// match CI determinism; allow opting into parallel stress runs via env.
+const rawConcurrency = process.env.SURFACELOOM_TEST_CONCURRENCY;
+const concurrency = rawConcurrency !== undefined && /^[1-9]\d*$/u.test(rawConcurrency)
+  ? rawConcurrency
+  : "1";
+const scheduling = [`--test-concurrency=${concurrency}`];
 const exitCode = await new Promise((resolve, reject) => {
   const child = spawn(process.execPath, [tsxCli, "--test", ...scheduling, ...files], {
     stdio: "inherit",

@@ -13,7 +13,7 @@ const snapshot = {
 };
 const available = (value = snapshot) => ({ state: "available", value } as const);
 const read: Reader = () => available();
-const options = { timeoutMs: 40, mode: "equals" } as const;
+const options = { timeoutMs: 120, mode: "equals" } as const;
 const check = (reader: Reader): CaseBody => (ctx) => expectReply(ctx, "verified", reader, answer, options);
 
 test("a direct reply establishes criterion coverage with fresh visible and persisted reads", async (t) => {

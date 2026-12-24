@@ -70,7 +70,7 @@ if ($desktop -cne "Default") {
 $identity = [Security.Principal.WindowsIdentity]::GetCurrent()
 if ($null -eq $identity.User) { throw "Cannot resolve the current Windows user SID." }
 
-foreach ($package in @("core", "reporter", "test")) {
+foreach ($package in @("core", "reporter", "llm-judge", "test")) {
     $packageRoot = Join-Path $repositoryRoot "packages/$package"
     Invoke-Checked "npm.cmd" @("ci", "--ignore-scripts") $packageRoot
     Invoke-Checked "npm.cmd" @("run", "build") $packageRoot

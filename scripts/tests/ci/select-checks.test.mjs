@@ -25,6 +25,7 @@ function enabled(selection) {
 
 function assertEveryCheck(selection) {
   assert.deepEqual(enabled(selection), CHECKS);
+  assert.equal(selection.macos, true);
   assert.equal(selection.windows, true);
 }
 
@@ -70,11 +71,19 @@ test("documentation-only changes need no heavy check", () => {
     "README.md",
     "website/index.html",
     ".github/workflows/pages.yml",
-    "Dockerfile",
-    ".dockerignore",
   ]);
   assert.deepEqual(enabled(selection), []);
+  assert.equal(selection.macos, false);
   assert.equal(selection.windows, false);
+});
+
+test("Docker and build helper changes run the Docker build smoke check", () => {
+  assert.deepEqual(enabled(selectChecks(["Dockerfile"])), ["docker"]);
+  assert.deepEqual(enabled(selectChecks([".dockerignore"])), ["docker"]);
+  assert.deepEqual(
+    enabled(selectChecks(["scripts/clean-package-dist.mjs"])),
+    ["typescript", "framework_p1", "docker"],
+  );
 });
 
 test("release schemas under docs still run the TypeScript suite that parses them", () => {
@@ -127,10 +136,21 @@ test("CI-owned scripts reach every job that executes them", () => {
   assert.deepEqual(enabled(selectChecks(["LICENSE"])), ["typescript", "framework_p1"]);
 });
 
-test("fixtures and templates outside the CI build need no heavy check", () => {
+test("fixtures route to their host CI checks and templates need no heavy check", () => {
   assert.deepEqual(enabled(selectChecks(["Templates/ScenarioTests.swift.template"])), []);
-  assert.deepEqual(enabled(selectChecks(["native/macos-fixture/Sources/SurfaceLoomMacOSFixtureApp/App.swift"])), []);
-  assert.deepEqual(enabled(selectChecks(["native/windows-fixture/scripts/verify.ps1"])), []);
+  const macFixture = selectChecks(["native/macos-fixture/Sources/SurfaceLoomMacOSFixtureApp/App.swift"]);
+  assert.deepEqual(enabled(macFixture), ["macos_fixture"]);
+  assert.equal(macFixture.macos, true);
+  assert.equal(macFixture.windows, false);
+
+  const winFixture = selectChecks(["native/windows-fixture/scripts/verify.ps1"]);
+  assert.deepEqual(enabled(winFixture), ["windows_fixture"]);
+  assert.equal(winFixture.windows, true);
+  assert.equal(winFixture.macos, false);
+
+  const macTs = selectChecks(["packages/test/src/interactive-session-process.ts"]);
+  assert.deepEqual(enabled(macTs), ["macos_ts", "typescript", "framework_p1"]);
+  assert.equal(macTs.macos, true);
 });
 
 test("case variants route like the path a case-folding checkout writes them to", () => {
@@ -216,11 +236,16 @@ test("step outputs list every switch on its own line", () => {
   const output = formatOutputs(selectChecks(["Sources/a.swift"]));
   assert.equal(output, [
     "swift=true",
+    "macos_fixture=false",
+    "macos_ts=false",
     "windows_host=false",
+    "windows_fixture=false",
     "artifact_release=false",
     "typescript=false",
     "framework_p1=false",
     "clipboard_transfer=false",
+    "docker=false",
+    "macos=true",
     "windows=false",
     "reason=1 changed path(s) classified",
     "",
