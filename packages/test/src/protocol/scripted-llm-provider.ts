@@ -1,6 +1,7 @@
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 import type { AddressInfo } from "node:net";
 import type { ProtocolCaseContext, ScriptedLlmRequestRecord, ScriptedLlmTurn } from "./contracts.js";
+import { ProtocolAssertionError } from "./phase-runner.js";
 
 export interface ScriptedLlmProviderOptions {
   readonly turns: readonly ScriptedLlmTurn[];
@@ -187,11 +188,13 @@ export async function createScriptedLlmProvider(
 
   const server: Server = createServer(async (req, res) => {
     const receivedAtMs = Date.now();
+    const receivedAtMonotonicMs = performance.now();
     const body = await readJsonBody(req);
     seq += 1;
     recorded.push(Object.freeze({
       sequence: seq,
       receivedAtMs,
+      receivedAtMonotonicMs,
       method: req.method ?? "POST",
       path: req.url ?? "/",
       headers: { ...req.headers },
@@ -260,10 +263,17 @@ export async function createScriptedLlmProvider(
     requests: () => Object.freeze([...recorded]),
     remainingTurns: () => queue.length,
     assertNoRequestsAfter(timestampMs: number) {
-      const late = recorded.filter((r) => r.receivedAtMs > timestampMs);
+      if (!Number.isFinite(timestampMs)) {
+        throw new ProtocolAssertionError("assertNoRequestsAfter requires a finite timestampMs.", {
+          expected: "finite number",
+          actual: timestampMs,
+        });
+      }
+      const late = recorded.filter((r) => r.receivedAtMs >= timestampMs);
       if (late.length > 0) {
-        throw new Error(
-          `Expected 0 LLM requests after ${timestampMs}ms, but observed ${late.length} late request(s) (first at ${late[0]!.receivedAtMs}ms).`,
+        throw new ProtocolAssertionError(
+          `Expected 0 LLM requests at or after ${timestampMs}ms, but observed ${late.length} late/same-ms request(s) (first at ${late[0]!.receivedAtMs}ms).`,
+          { expected: 0, actual: late.length, wireEvents: late },
         );
       }
     },

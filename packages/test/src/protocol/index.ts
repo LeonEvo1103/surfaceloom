@@ -54,4 +54,5 @@ export {
   type DeclarativeScenarioAdapter,
   type DeclarativeTurnExecutionResult,
   type OutcomeConsistencyInput,
+  type ZeroGhostEffectsOptions,
 } from "./scenario-dsl.js";
