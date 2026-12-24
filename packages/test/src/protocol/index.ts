@@ -56,3 +56,13 @@ export {
   type OutcomeConsistencyInput,
   type ZeroGhostEffectsOptions,
 } from "./scenario-dsl.js";
+export {
+  assertTurnContext,
+  diffLlmTurns,
+  formatTurnContextDiff,
+  TurnContextSchemaError,
+  type TurnContextDiffEntry,
+  type TurnContextMatcher,
+  type TurnContextMessagesDiff,
+  type TurnContextToolsDiff,
+} from "./turn-context-diff.js";
