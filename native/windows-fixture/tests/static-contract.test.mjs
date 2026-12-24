@@ -170,7 +170,7 @@ test("bounded child runner does not hang when a descendant inherits stderr", asy
   const program = `
     const { spawn } = require("node:child_process");
     spawn(process.execPath, ["--eval", "setTimeout(() => {}, 750)"],
-      { stdio: ["ignore", "ignore", process.stderr] }).unref();
+      { stdio: ["ignore", "ignore", "inherit"] }).unref();
   `;
   const started = Date.now();
   await assert.rejects(runChecked(process.execPath, ["--eval", program], root,
@@ -200,7 +200,7 @@ async function assertHarnessExits(api, lifetime, pidFile) {
     const { spawn } = require("node:child_process");
     const { writeFileSync } = require("node:fs");
     const target = spawn(process.execPath, ["--eval", ${JSON.stringify(descendant)}],
-      { stdio: ["ignore", "ignore", process.stderr] });
+      { stdio: ["ignore", "ignore", "inherit"] });
     writeFileSync(${JSON.stringify(pidFile)}, String(target.pid));
     target.unref();
   `;
