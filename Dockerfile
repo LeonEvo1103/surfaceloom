@@ -7,6 +7,7 @@ RUN apt-get update \
 WORKDIR /srv/surfaceloom
 
 COPY LICENSE ./LICENSE
+COPY scripts/clean-package-dist.mjs scripts/copy-package-license.mjs ./scripts/
 COPY packages ./packages
 COPY examples/reference-agent ./examples/reference-agent
 

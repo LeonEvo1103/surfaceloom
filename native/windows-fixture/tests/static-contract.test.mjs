@@ -166,11 +166,15 @@ function fakeObservedChild(monotonicNs) {
   return { nextObserved: async () => ({ value: { type: "acquired" }, monotonicNs }) };
 }
 
-test("bounded child runner does not hang when a descendant inherits stderr", async () => {
+const skipInheritedPipeOnWindows = process.platform === "win32"
+  ? "Windows does not retain inherited pipe ownership after the child exits."
+  : false;
+
+test("bounded child runner does not hang when a descendant inherits stderr", { skip: skipInheritedPipeOnWindows }, async () => {
   const program = `
     const { spawn } = require("node:child_process");
     spawn(process.execPath, ["--eval", "setTimeout(() => {}, 750)"],
-      { stdio: ["ignore", "ignore", process.stderr] }).unref();
+      { stdio: ["ignore", "ignore", "inherit"] }).unref();
   `;
   const started = Date.now();
   await assert.rejects(runChecked(process.execPath, ["--eval", program], root,
@@ -178,7 +182,7 @@ test("bounded child runner does not hang when a descendant inherits stderr", asy
   assert.ok(Date.now() - started < 1_000);
 });
 
-test("bounded child harness process exits after finite and infinite inherited pipes", async (t) => {
+test("bounded child harness process exits after finite and infinite inherited pipes", { skip: skipInheritedPipeOnWindows }, async (t) => {
   const temporary = await mkdtemp(path.join(os.tmpdir(), "surfaceloom-bounded-child-"));
   t.after(() => rm(temporary, { recursive: true, force: true }));
   for (const api of ["runChecked", "JsonLineChild"]) {
@@ -200,7 +204,7 @@ async function assertHarnessExits(api, lifetime, pidFile) {
     const { spawn } = require("node:child_process");
     const { writeFileSync } = require("node:fs");
     const target = spawn(process.execPath, ["--eval", ${JSON.stringify(descendant)}],
-      { stdio: ["ignore", "ignore", process.stderr] });
+      { stdio: ["ignore", "ignore", "inherit"] });
     writeFileSync(${JSON.stringify(pidFile)}, String(target.pid));
     target.unref();
   `;
