@@ -94,3 +94,17 @@ export {
   type ApiToolLoopDriverOptions,
   type CliAgentDriverOptions,
 } from "./agent-step.js";
+export {
+  createAgentSuite,
+  type AgentSuite,
+  type AgentSuiteActStep,
+  type AgentSuiteBinding,
+  type AgentSuiteCheckResult,
+  type AgentSuiteDefineOptions,
+  type AgentSuiteDiagnosticErrorEvent,
+  type AgentSuiteOptions,
+  type AgentSuitePlannedStep,
+  type AgentSuiteRunContext,
+  type AgentSuiteStdioMcpConfig,
+  type AgentSuiteVerifyStep,
+} from "./agent-suite.js";
