@@ -4,6 +4,7 @@ import type { ProtocolCaseContext } from "./contracts.js";
 import { ProtocolAssertionError } from "./phase-runner.js";
 import {
   AgentStepExecutionError,
+  sanitizeAgentStepError,
   type AgentStepActOptions,
   type AgentStepActReceipt,
   type AgentStepDriverContext,
@@ -18,7 +19,31 @@ import {
   validateAllowedTools,
 } from "./agent-step-normalize.js";
 
-export * from "./agent-step-contracts.js";
+export {
+  AgentStepExecutionError,
+  type AgentStepActOptions,
+  type AgentStepActReceipt,
+  type AgentStepBaseReceipt,
+  type AgentStepDriver,
+  type AgentStepDriverContext,
+  type AgentStepDriverResult,
+  type AgentStepEvidenceResolver,
+  type AgentStepExecutionErrorCode,
+  type AgentStepExecutionInput,
+  type AgentStepMode,
+  type AgentStepOptions,
+  type AgentStepReceipt,
+  type AgentStepToolCallRecord,
+  type AgentStepToolDefinition,
+  type AgentStepToolFailurePolicy,
+  type AgentStepVerdict,
+  type AgentStepVerifyOptions,
+  type AgentStepVerifyReceipt,
+  type ApiToolLoopDriverOptions,
+  type CliAgentDriverOptions,
+  type JsonPrimitive,
+  type JsonValue,
+} from "./agent-step-contracts.js";
 export { createCliAgentDriver } from "./agent-step-cli.js";
 export { createApiToolLoopDriver } from "./agent-step-api.js";
 
@@ -131,6 +156,21 @@ export async function runAgentStep(
       if (settled || stepController.signal.aborted) {
         throw new AgentStepExecutionError("timeout", "Cannot register resource after agent step has ended.");
       }
+      if (registration.ownership === "owned") {
+        const origCleanup = registration.cleanup;
+        context.registerResource({
+          id: registration.id,
+          ownership: "owned",
+          cleanup: async () => {
+            try {
+              return await origCleanup();
+            } catch {
+              return { status: "unconfirmed", reason: "Agent driver resource cleanup failed." };
+            }
+          },
+        });
+        return;
+      }
       context.registerResource(registration);
     },
   });
@@ -154,24 +194,27 @@ export async function runAgentStep(
       });
     } catch (err) {
       checkDeadline(stepController.signal, deadlineMonotonicMs);
-      if (err instanceof AgentStepExecutionError) {
-        throw err;
-      }
-      // Normalize arbitrary driver exceptions into secret-free infrastructure errors
+      // Sanitize custom driver exceptions (including custom AgentStepExecutionError messages)
       // so raw driver messages never leak and phase-only expectFail never masks them.
-      throw new AgentStepExecutionError("driver_failed", "Agent driver failed during execution.");
+      throw sanitizeAgentStepError(err);
     }
 
     checkDeadline(stepController.signal, deadlineMonotonicMs);
 
     // Unconditionally validate and deeply freeze all driver outputs (built-in and custom).
-    const normalized = normalizeDriverResult(rawDriverResult, {
-      mode,
-      maxSteps,
-      maxToolCalls,
-      allowedToolSet,
-      onToolFailure,
-    });
+    let normalized;
+    try {
+      normalized = normalizeDriverResult(rawDriverResult, {
+        mode,
+        maxSteps,
+        maxToolCalls,
+        allowedToolSet,
+        onToolFailure,
+      });
+    } catch (err) {
+      checkDeadline(stepController.signal, deadlineMonotonicMs);
+      throw sanitizeAgentStepError(err);
+    }
 
     // Verify evidenceRefs through caller-supplied resolver when present.
     if (evidenceResolver && normalized.verdict && normalized.verdict.evidenceRefs.length > 0) {
@@ -214,7 +257,10 @@ export async function runAgentStep(
     for (const check of hardChecks) {
       checkDeadline(stepController.signal, deadlineMonotonicMs);
       try {
-        await check(receipt);
+        const checkOutcome = await check(receipt);
+        if (checkOutcome === false) {
+          hardCheckErrors.push(new ProtocolAssertionError("Deterministic hardCheck returned false."));
+        }
       } catch (err) {
         hardCheckErrors.push(err);
       }
@@ -239,35 +285,37 @@ export async function runAgentStep(
       }));
     }
 
-    if (hardCheckErrors.length > 0) {
-      // Deterministic hardChecks always take precedence over soft verdict.
-      const firstErr = hardCheckErrors[0];
-      if (firstErr instanceof ProtocolAssertionError || firstErr instanceof AgentStepExecutionError) {
-        throw firstErr;
-      }
-      throw firstErr;
+    // Error precedence: infrastructure/inconclusive failures ALWAYS beat assertion failures
+    // so phase-only expectFail can never mask broken hardChecks or inconclusive verdicts.
+    const infraHardError = hardCheckErrors.find(
+      (err) => !(err instanceof ProtocolAssertionError),
+    );
+    if (infraHardError !== undefined) {
+      throw infraHardError;
     }
 
-    if (receipt.mode === "act-and-verify") {
-      if (receipt.verdict.status === "uncertain") {
-        // Inconclusive verdict is an execution error so phase-only expectFail cannot mask it.
-        throw new AgentStepExecutionError(
-          "uncertain_verdict",
-          "Agent step returned an inconclusive 'uncertain' verdict.",
-        );
-      }
-      if (receipt.verdict.status !== "achieved") {
-        throw new ProtocolAssertionError(
-          `Agent step verdict failed: expected "achieved", got "${receipt.verdict.status}".`,
-          {
-            expected: { status: "achieved" },
-            actual: {
-              status: receipt.verdict.status,
-              evidenceCount: receipt.verdict.evidenceRefs.length,
-            },
+    if (receipt.mode === "act-and-verify" && receipt.verdict.status === "uncertain") {
+      throw new AgentStepExecutionError(
+        "uncertain_verdict",
+        "Agent step returned an inconclusive 'uncertain' verdict.",
+      );
+    }
+
+    if (hardCheckErrors.length > 0) {
+      throw hardCheckErrors[0];
+    }
+
+    if (receipt.mode === "act-and-verify" && receipt.verdict.status !== "achieved") {
+      throw new ProtocolAssertionError(
+        `Agent step verdict failed: expected "achieved", got "${receipt.verdict.status}".`,
+        {
+          expected: { status: "achieved" },
+          actual: {
+            status: receipt.verdict.status,
+            evidenceCount: receipt.verdict.evidenceRefs.length,
           },
-        );
-      }
+        },
+      );
     }
 
     checkDeadline(stepController.signal, deadlineMonotonicMs);

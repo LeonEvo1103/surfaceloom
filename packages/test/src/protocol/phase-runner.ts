@@ -121,6 +121,9 @@ export async function runProtocolCase(def: ProtocolCaseDefinition): Promise<Prot
   let activePhaseName: string | undefined;
   let activePhaseStart = 0;
   let activeWireEvents: unknown[] | undefined;
+  let inFlightPhases = 0;
+  let protocolViolationError: Error | undefined;
+  const activePhasePromises = new Set<Promise<unknown>>();
   let failedPhase: string | undefined;
   let failureMessage: string | undefined;
   let hasFailure = false;
@@ -144,67 +147,91 @@ export async function runProtocolCase(def: ProtocolCaseDefinition): Promise<Prot
     recordWireEvent(event: unknown): void {
       activeWireEvents?.push(event);
     },
-    async phase<T>(name: string, fn: () => Promise<T> | T): Promise<T> {
-      controller.signal.throwIfAborted();
+    phase<T>(name: string, fn: () => Promise<T> | T): Promise<T> {
+      if (controller.signal.aborted) {
+        return Promise.reject(controller.signal.reason ?? new Error("Protocol case aborted."));
+      }
+      if (finished) {
+        const violation = new Error(`Cannot start phase "${name}" after protocol case "${def.id}" has finished.`);
+        protocolViolationError ??= violation;
+        return Promise.reject(violation);
+      }
+      if (activePhaseName !== undefined) {
+        const violation = new Error(
+          `Concurrent or nested phase "${name}" is not allowed while phase "${activePhaseName}" is active.`,
+        );
+        protocolViolationError ??= violation;
+        return Promise.reject(violation);
+      }
       const phaseStart = Date.now();
       const wireEvents: unknown[] = [];
       activePhaseName = name;
       activePhaseStart = phaseStart;
       activeWireEvents = wireEvents;
-      try {
-        const result = await fn();
-        if (timedOut) {
-          throw timeoutError ?? new Error(`Protocol case ${def.id} exceeded ${timeoutMs}ms timeout.`);
-        }
-        controller.signal.throwIfAborted();
-        if (!finished) {
-          phases.push(Object.freeze({
-            phase: name,
-            status: "passed",
-            durationMs: Date.now() - phaseStart,
-            ...(wireEvents.length > 0 ? { wireEvents: Object.freeze([...wireEvents]) } : {}),
-          }));
-        }
-        return result;
-      } catch (err) {
-        if (err instanceof ProtocolSkipError) {
+      inFlightPhases += 1;
+      const runPhase = (async (): Promise<T> => {
+        try {
+          const result = await fn();
+          if (timedOut) {
+            throw timeoutError ?? new Error(`Protocol case ${def.id} exceeded ${timeoutMs}ms timeout.`);
+          }
+          controller.signal.throwIfAborted();
           if (!finished) {
             phases.push(Object.freeze({
               phase: name,
-              status: "skipped",
+              status: "passed",
               durationMs: Date.now() - phaseStart,
-              error: err.reason,
+              ...(wireEvents.length > 0 ? { wireEvents: Object.freeze([...wireEvents]) } : {}),
+            }));
+          }
+          return result;
+        } catch (err) {
+          if (err instanceof ProtocolSkipError) {
+            if (!finished) {
+              phases.push(Object.freeze({
+                phase: name,
+                status: "skipped",
+                durationMs: Date.now() - phaseStart,
+                error: err.reason,
+              }));
+            }
+            throw err;
+          }
+          const rawMsg = err instanceof Error ? err.message : String(err);
+          const msg = rawMsg.length > 0 ? rawMsg : "Unknown protocol failure";
+          if (!finished) {
+            failedPhase = name;
+            failureMessage = msg;
+            hasFailure = true;
+            failedError = err;
+            failedWithAssertion = isAssertionFailure(err);
+            const assertion = err instanceof ProtocolAssertionError ? err : undefined;
+            const mergedWire = assertion?.wireEvents ?? (wireEvents.length > 0 ? wireEvents : undefined);
+            phases.push(Object.freeze({
+              phase: name,
+              status: "failed",
+              durationMs: Date.now() - phaseStart,
+              error: msg,
+              ...(assertion?.expected !== undefined ? { expected: assertion.expected } : {}),
+              ...(assertion?.actual !== undefined ? { actual: assertion.actual } : {}),
+              ...(mergedWire ? { wireEvents: Object.freeze([...mergedWire]) } : {}),
             }));
           }
           throw err;
+        } finally {
+          inFlightPhases -= 1;
+          if (!finished && activePhaseName === name) {
+            activePhaseName = undefined;
+            activeWireEvents = undefined;
+          }
         }
-        const rawMsg = err instanceof Error ? err.message : String(err);
-        const msg = rawMsg.length > 0 ? rawMsg : "Unknown protocol failure";
-        if (!finished) {
-          failedPhase = name;
-          failureMessage = msg;
-          hasFailure = true;
-          failedError = err;
-          failedWithAssertion = isAssertionFailure(err);
-          const assertion = err instanceof ProtocolAssertionError ? err : undefined;
-          const mergedWire = assertion?.wireEvents ?? (wireEvents.length > 0 ? wireEvents : undefined);
-          phases.push(Object.freeze({
-            phase: name,
-            status: "failed",
-            durationMs: Date.now() - phaseStart,
-            error: msg,
-            ...(assertion?.expected !== undefined ? { expected: assertion.expected } : {}),
-            ...(assertion?.actual !== undefined ? { actual: assertion.actual } : {}),
-            ...(mergedWire ? { wireEvents: Object.freeze([...mergedWire]) } : {}),
-          }));
-        }
-        throw err;
-      } finally {
-        if (!finished && activePhaseName === name) {
-          activePhaseName = undefined;
-          activeWireEvents = undefined;
-        }
-      }
+      })();
+      activePhasePromises.add(runPhase);
+      // Prevent unhandled rejection if caller drops an async phase promise without awaiting it.
+      runPhase.catch(() => {}).finally(() => {
+        activePhasePromises.delete(runPhase);
+      });
+      return runPhase;
     },
   };
 
@@ -215,6 +242,12 @@ export async function runProtocolCase(def: ProtocolCaseDefinition): Promise<Prot
     await Promise.race([runPromise, timeoutPromise]);
     if (timedOut) {
       throw timeoutError ?? new Error(`Protocol case ${def.id} exceeded ${timeoutMs}ms timeout.`);
+    }
+    if (protocolViolationError) {
+      throw protocolViolationError;
+    }
+    if (inFlightPhases > 0) {
+      throw new Error(`Protocol case ${def.id} returned while ${inFlightPhases} phase(s) were still in flight (missing await).`);
     }
   } catch (err) {
     if (err instanceof ProtocolSkipError && !timedOut) {
@@ -256,9 +289,18 @@ export async function runProtocolCase(def: ProtocolCaseDefinition): Promise<Prot
     clearTimeout(timer);
     controller.abort();
   }
+  if (activePhasePromises.size > 0) {
+    await Promise.race([
+      Promise.allSettled([...activePhasePromises]),
+      new Promise<void>((resolve) => {
+        const settleTimer = setTimeout(resolve, 100);
+        settleTimer.unref?.();
+      }),
+    ]);
+  }
 
   const cleanup = await scope.close();
-  const cleanupFailed = cleanup.outcomes.some(
+  const cleanupFailed = cleanup.tainted || cleanup.outcomes.some(
     (o) => o.status === "failed" || o.status === "unconfirmed",
   );
   const durationMs = Date.now() - startedAt;
