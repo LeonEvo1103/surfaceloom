@@ -1,6 +1,6 @@
 {
   "name": "surfaceloom",
-  "version": "0.2.0-alpha.3",
+  "version": "0.2.0",
   "description": "Official SurfaceLoom skills for building adapters, authoring and independently reviewing Cases, and running MCP verification.",
   "author": {
     "name": "LeonEvo1103",

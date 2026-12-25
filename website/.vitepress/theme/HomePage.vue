@@ -173,7 +173,7 @@ const listings = [
       <div class="row-heading">
         <div>
           <p class="eyebrow"><i class="slashes"></i>What's new</p>
-          <h2 id="release-title">Inside 0.2.0-alpha.3</h2>
+          <h2 id="release-title">Inside 0.2.0</h2>
         </div>
         <a class="text-link" href="https://www.npmjs.com/package/@surfaceloom/test">View on npm <LoomIcon name="up" /></a>
       </div>

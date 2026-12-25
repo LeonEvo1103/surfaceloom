@@ -3,7 +3,7 @@
   "name": "io.github.LeonEvo1103/surfaceloom",
   "title": "SurfaceLoom",
   "description": "MCP server for running registered AI agent verification Cases and reading failure-first reports.",
-  "version": "0.2.0-alpha.3",
+  "version": "0.2.0",
   "websiteUrl": "https://leonevo1103.github.io/surfaceloom/",
   "repository": {
     "url": "https://github.com/LeonEvo1103/surfaceloom",
@@ -13,7 +13,7 @@
     {
       "registryType": "npm",
       "identifier": "@surfaceloom/service",
-      "version": "0.2.0-alpha.3",
+      "version": "0.2.0",
       "transport": {
         "type": "stdio"
       }

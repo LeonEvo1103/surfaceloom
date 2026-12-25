@@ -18,7 +18,7 @@ SurfaceLoom provides reusable helpers for workflows that combine browser actions
 | Declare browser effects | `browserEffects` from `@surfaceloom/test` | Builds effect declarations for the browser actions a Case uses; grants stay separate |
 | Configure a browser run | `createPlaywrightBrowserRunOptions` from `@surfaceloom/browser-playwright/v3` | Builds configuration for the existing `runCaseV3` kernel |
 
-All of these ship in the `@surfaceloom/*@0.2.0-alpha.3` npm packages. `expectReply` and `browserEffects` are new in that release.
+All of these ship in the `@surfaceloom/*@0.2.0` npm packages. `expectReply` and `browserEffects` are new in that release.
 
 ## Check one agent reply
 
@@ -26,7 +26,7 @@ All of these ship in the `@surfaceloom/*@0.2.0-alpha.3` npm packages. `expectRep
 
 Both texts must match. A string matches as a substring by default; pass `{ mode: "equals" }` for an exact match, or pass a `RegExp`. The default timeout is 30 seconds, capped by the Case's remaining budget. A reply cannot prove how many tools ran or how many side effects happened, so check those with a separate ledger or probe.
 
-## Acceptance callback rules (since 0.2.0-alpha.3)
+## Acceptance callback rules (since 0.2.0)
 
 A `criterion` or a `step` with nonempty `criterionIds` fails if the callback returns `false` or resolves to `false`. To verify a false value, use `assert.equal(actual, false)`. A step without linked criteria can still return boolean data.
 
