@@ -157,6 +157,11 @@ export interface CliAgentDriverOptions {
   readonly stdin?: string | ((input: AgentStepExecutionInput) => string);
   /** Grace period before SIGKILL on POSIX (ms, 50..30000, default: 2000). */
   readonly killGraceMs?: number;
+  /**
+   * Optional local-only diagnostic hook receiving CLI stderr lines in real time.
+   * Never serialized into ProtocolCaseResult, Error.message, or wireEvents.
+   */
+  readonly onStderrLine?: (line: string) => void;
   /** Optional custom parser for strict CLI output. Must return an object matching AgentStepDriverResult. */
   readonly parseOutput?: (stdout: string, input: AgentStepExecutionInput) => AgentStepDriverResult;
 }

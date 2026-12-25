@@ -260,7 +260,41 @@ export function createCliAgentDriver(options: CliAgentDriverOptions): AgentStepD
         }
         stdoutBytes += chunk.length;
       });
-      child.stderr?.resume();
+      let stderrBuf = "";
+      const MAX_STDERR_LINE_CHARS = 8_192;
+      const emitStderrLine = (line: string) => {
+        if (!options.onStderrLine) return;
+        try {
+          options.onStderrLine(line);
+        } catch {
+          // Local diagnostic callback errors must never break execution or leak into results.
+        }
+      };
+      if (options.onStderrLine && child.stderr) {
+        child.stderr.setEncoding("utf8");
+        child.stderr.on("data", (chunk: string) => {
+          stderrBuf += chunk;
+          let nl = stderrBuf.indexOf("\n");
+          while (nl !== -1) {
+            const line = stderrBuf.slice(0, nl).replace(/\r$/, "");
+            stderrBuf = stderrBuf.slice(nl + 1);
+            emitStderrLine(line.slice(0, MAX_STDERR_LINE_CHARS));
+            nl = stderrBuf.indexOf("\n");
+          }
+          if (stderrBuf.length > MAX_STDERR_LINE_CHARS) {
+            emitStderrLine(stderrBuf.slice(0, MAX_STDERR_LINE_CHARS));
+            stderrBuf = "";
+          }
+        });
+        child.stderr.once("end", () => {
+          if (stderrBuf.length > 0) {
+            emitStderrLine(stderrBuf.replace(/\r$/, "").slice(0, MAX_STDERR_LINE_CHARS));
+            stderrBuf = "";
+          }
+        });
+      } else {
+        child.stderr?.resume();
+      }
 
       if (stdinText !== undefined && child.stdin && !child.stdin.destroyed) {
         child.stdin.write(stdinText);
@@ -290,7 +324,12 @@ export function createCliAgentDriver(options: CliAgentDriverOptions): AgentStepD
         throw new AgentStepExecutionError("driver_failed", "CLI agent stdin write failed.");
       }
       if (exit.code !== 0 || exit.signal !== null) {
-        throw new AgentStepExecutionError("driver_failed", "CLI agent exited with non-zero status.");
+        const detail = exit.signal !== null
+          ? `CLI agent terminated by signal ${exit.signal}.`
+          : (typeof exit.code === "number"
+            ? `CLI agent exited with code ${exit.code}.`
+            : "CLI agent exited with non-zero status.");
+        throw new AgentStepExecutionError("driver_failed", detail);
       }
       if (stdoutTruncated) {
         throw new AgentStepExecutionError("driver_failed", "CLI agent stdout exceeded maximum capture limit.");

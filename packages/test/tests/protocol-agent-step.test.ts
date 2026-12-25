@@ -340,6 +340,38 @@ describe("protocol agent-step end-to-end", () => {
     assert.equal(hangResult.cleanup.outcomes[0]?.status, "released");
   });
 
+  it("CLI driver reports safe numeric exit code and forwards opt-in onStderrLine without leaking into result", async () => {
+    const stderrLines: string[] = [];
+    const secretCanary = "CANARY_LOCAL_STDERR_404";
+    const res = await runProtocolCase({
+      id: "agent-step-cli-stderr-hook",
+      domain: "agent",
+      scenario: "cli-stderr-diagnostics",
+      title: "CLI driver exposes exit code and opt-in local stderr hook safely",
+      timeoutMs: 5_000,
+      async run(ctx) {
+        await ctx.phase("cli", async () => {
+          await runAgentStep(ctx, {
+            driver: createCliAgentDriver({
+              command: process.execPath,
+              args: ["-e", `process.stderr.write("line-1: ${secretCanary}\\nline-2: hint"); process.exit(2);`],
+              onStderrLine: (line) => stderrLines.push(line),
+            }),
+            goal: "Fail with stderr",
+            mode: "act",
+            maxSteps: 1,
+            allowedTools: ["cli.run"],
+          });
+        });
+      },
+    });
+
+    assert.equal(res.status, "failed");
+    assert.match(res.error ?? "", /code 2/);
+    assert.deepEqual(stderrLines, [`line-1: ${secretCanary}`, "line-2: hint"]);
+    assert.equal(JSON.stringify(res).includes(secretCanary), false);
+  });
+
   it("AgentStepExecutionError is exposed with structured codes", () => {
     const err = new AgentStepExecutionError("uncertain_verdict", "inconclusive");
     assert.equal(err.code, "uncertain_verdict");
