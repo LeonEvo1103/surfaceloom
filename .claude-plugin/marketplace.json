@@ -5,13 +5,13 @@
   },
   "metadata": {
     "description": "Official SurfaceLoom skills for adapter development, Case authoring, independent QA review, and MCP verification.",
-    "version": "0.2.0-alpha.3"
+    "version": "0.2.0"
   },
   "plugins": [
     {
       "name": "surfaceloom",
       "source": "./",
-      "version": "0.2.0-alpha.3",
+      "version": "0.2.0",
       "description": "Audit cancellation and side-effect bugs with zero dependencies (surfaceloom-audit), build adapters (surfaceloom-adapter), author Cases (surfaceloom-author), review coverage independently (surfaceloom-review), and run MCP verification (surfaceloom-verify).",
       "license": "MIT"
     }

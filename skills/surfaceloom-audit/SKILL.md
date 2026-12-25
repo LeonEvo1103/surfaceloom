@@ -5,7 +5,7 @@ license: MIT
 compatibility: "Works in any coding agent supporting SKILL.md (Claude Code, Cursor, Codex, Antigravity) on any TypeScript, JavaScript, Python, or Go repository. No @surfaceloom/* installation required."
 metadata:
   author: "LeonEvo1103"
-  version: "0.2.0-alpha.3"
+  version: "0.2.0"
   repository: "https://github.com/LeonEvo1103/surfaceloom"
 ---
 

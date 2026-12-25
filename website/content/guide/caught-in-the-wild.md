@@ -46,7 +46,7 @@ SurfaceLoom reconciles **UI state**, **tool/execution ledgers**, and **independe
 
 ---
 
-## What shipped in `@surfaceloom/*@0.2.0-alpha.3`
+## What shipped in `@surfaceloom/*@0.2.0`
 
 All nine packages are live on npm (`latest` and `alpha` tags):
 

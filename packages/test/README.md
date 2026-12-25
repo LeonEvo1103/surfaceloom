@@ -65,7 +65,7 @@ const reportCase = await executeCase(registry.require("example.value-case"), {
 - `context.step({ id, title, criterionIds? }, body)` 执行一次，记录耗时、结果与验收关联，返回回调值。
   `context.criterion(id, check)` 用验收条款原文生成步骤。两者都应 `await`。
 
-### 判定规则（SL-P3-101，自 0.2.0-alpha.3 起）
+### 判定规则（SL-P3-101，自 0.2.0 起）
 
 `criterion` 与 `criterionIds` 非空的 `step` 现在会在回调抛错、返回 `false` 或 Promise 解析为
 `false` 时失败。若预期值本身为 `false`，可写 `() => assert.equal(actual, false)`。普通未关联步骤
@@ -390,7 +390,7 @@ in-process 异步任务会明确返回 `unconfirmed + tainted`。同步死循环
 
 ## 本地验证与打包
 
-本包已通过 `scripts/release/pack-npm-candidates.mjs` 发布实验性 npm 包 `@surfaceloom/test@0.2.0-alpha.3`（外部项目可直接 `npm install @surfaceloom/test`）；源码树内的 `package.json` 仍保留 `"private": true` 与 `file:../core`、`file:../llm-judge`、`file:../reporter` 以保证仓库 CI 封闭验证本地源码。先由仓库集成流程顺序构建上游依赖，再运行下列 scoped 命令。本包的 `build`/`test` 不会重新构建依赖，避免并行写入共享 dist。
+本包已通过 `scripts/release/pack-npm-candidates.mjs` 发布实验性 npm 包 `@surfaceloom/test@0.2.0`（外部项目可直接 `npm install @surfaceloom/test`）；源码树内的 `package.json` 仍保留 `"private": true` 与 `file:../core`、`file:../llm-judge`、`file:../reporter` 以保证仓库 CI 封闭验证本地源码。先由仓库集成流程顺序构建上游依赖，再运行下列 scoped 命令。本包的 `build`/`test` 不会重新构建依赖，避免并行写入共享 dist。
 
 ```bash
 npm --prefix packages/test ci

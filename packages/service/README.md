@@ -156,7 +156,7 @@ This implementation is intentionally local and small:
 - credentials must not be placed in Case parameters, artifacts, or catalog metadata;
 - remote authentication, retention policy, and deployment isolation belong to the embedding service;
 - each v3 service test currently maps to exactly one registered Case; it is not a suite scheduler;
-- experimental `@surfaceloom/service@0.2.0-alpha.3` is published on npm via
+- experimental `@surfaceloom/service@0.2.0` is published on npm via
   `scripts/release/pack-npm-candidates.mjs`, while the checked-in `package.json` keeps `"private": true`
   and `file:../test` for hermetic local CI.
 
@@ -185,7 +185,7 @@ packing and installing all five internal `.tgz` tarballs together.
 ## MCP CLI
 
 ```bash
-npx -y @surfaceloom/service@0.2.0-alpha.3
+npx -y @surfaceloom/service@0.2.0
 surfaceloom-mcp --http --hostname 127.0.0.1 --port 0
 surfaceloom-mcp --module ./service.mjs --repo /path/to/git-repo --state-dir /path/to/state
 ```

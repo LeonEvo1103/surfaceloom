@@ -8,7 +8,7 @@ const read = file => JSON.parse(readFileSync(file, "utf8"));
 test("nine npm packages carry English metadata and consistent registry identity", () => {
   const server = read("server.json");
   assert.ok(server.description.length <= 100);
-  assert.equal(server.version, "0.2.0-alpha.3");
+  assert.equal(server.version, "0.2.0");
   for (const name of releasePackageNames) {
     const folder = `packages/${name.split("/")[1]}`;
     const pkg = read(`${folder}/package.json`);
@@ -39,7 +39,7 @@ test("nine npm packages carry English metadata and consistent registry identity"
 });
 
 test("optional source metadata is validated without changing frozen descriptor fields", () => {
-  const base = { name: "@surfaceloom/core", version: "0.2.0-alpha.3", license: "MIT" };
+  const base = { name: "@surfaceloom/core", version: "0.2.0", license: "MIT" };
   const valid = { description: "Core contracts", keywords: ["testing"], homepage: "https://example.com",
     bugs: { url: "https://example.com/issues" }, mcpName: "io.github.LeonEvo1103/surfaceloom" };
   assert.deepEqual(packageDescriptor({ ...base, ...valid }), packageDescriptor(base));
