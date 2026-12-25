@@ -123,6 +123,7 @@ export async function runProtocolCase(def: ProtocolCaseDefinition): Promise<Prot
   let activeWireEvents: unknown[] | undefined;
   let failedPhase: string | undefined;
   let failureMessage: string | undefined;
+  let hasFailure = false;
   let failedError: unknown;
   let failedWithAssertion = false;
   let skipReason: string | undefined;
@@ -177,10 +178,12 @@ export async function runProtocolCase(def: ProtocolCaseDefinition): Promise<Prot
           }
           throw err;
         }
-        const msg = err instanceof Error ? err.message : String(err);
+        const rawMsg = err instanceof Error ? err.message : String(err);
+        const msg = rawMsg.length > 0 ? rawMsg : "Unknown protocol failure";
         if (!finished) {
           failedPhase = name;
           failureMessage = msg;
+          hasFailure = true;
           failedError = err;
           failedWithAssertion = isAssertionFailure(err);
           const assertion = err instanceof ProtocolAssertionError ? err : undefined;
@@ -217,10 +220,12 @@ export async function runProtocolCase(def: ProtocolCaseDefinition): Promise<Prot
     if (err instanceof ProtocolSkipError && !timedOut) {
       skipReason = err.reason;
     } else if (timedOut) {
-      const errMsg = (timeoutError ?? err) instanceof Error
+      const rawErrMsg = (timeoutError ?? err) instanceof Error
         ? (timeoutError ?? (err as Error)).message
         : String(timeoutError ?? err);
+      const errMsg = rawErrMsg.length > 0 ? rawErrMsg : "Protocol case timed out.";
       failureMessage = errMsg;
+      hasFailure = true;
       failedWithAssertion = false;
       if (activePhaseName !== undefined) {
         failedPhase = activePhaseName;
@@ -233,11 +238,13 @@ export async function runProtocolCase(def: ProtocolCaseDefinition): Promise<Prot
         }));
       }
       scope.recordFailure(failedPhase ?? "timeout", timeoutError ?? err);
-    } else if (!failureMessage || err !== failedError) {
+    } else if (!hasFailure || err !== failedError) {
       if (err !== failedError) {
         failedPhase = undefined;
       }
-      failureMessage = err instanceof Error ? err.message : String(err);
+      const rawErrMsg = err instanceof Error ? err.message : String(err);
+      failureMessage = rawErrMsg.length > 0 ? rawErrMsg : "Unknown protocol failure";
+      hasFailure = true;
       failedError = err;
       failedWithAssertion = isAssertionFailure(err);
       scope.recordFailure(failedPhase ?? "body", err);
@@ -267,17 +274,17 @@ export async function runProtocolCase(def: ProtocolCaseDefinition): Promise<Prot
 
   if (def.expectFail) {
     if (
-      failureMessage
+      hasFailure
       && !cleanupFailed
-      && matchesExpectedFailure(def.expectFail, failedPhase, failureMessage, failedWithAssertion, timedOut)
+      && matchesExpectedFailure(def.expectFail, failedPhase, failureMessage ?? "Unknown protocol failure", failedWithAssertion, timedOut)
     ) {
       return Object.freeze({
         id: def.id, domain: def.domain, scenario: def.scenario, title: def.title,
         status: "xfail", durationMs, phases: Object.freeze(phases), cleanup,
-        xfailIssue: def.expectFail.issue, error: failureMessage,
+        xfailIssue: def.expectFail.issue, error: failureMessage ?? "Unknown protocol failure",
       });
     }
-    if (!failureMessage && !cleanupFailed) {
+    if (!hasFailure && !cleanupFailed) {
       return Object.freeze({
         id: def.id, domain: def.domain, scenario: def.scenario, title: def.title,
         status: "xpass", durationMs, phases: Object.freeze(phases), cleanup,
@@ -287,7 +294,7 @@ export async function runProtocolCase(def: ProtocolCaseDefinition): Promise<Prot
     }
   }
 
-  const failed = Boolean(failureMessage) || cleanupFailed;
+  const failed = hasFailure || cleanupFailed;
   return Object.freeze({
     id: def.id, domain: def.domain, scenario: def.scenario, title: def.title,
     status: failed ? "failed" : "passed",

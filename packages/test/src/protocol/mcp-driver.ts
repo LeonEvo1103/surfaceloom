@@ -9,7 +9,7 @@ import { createSseParser } from "./http-sse-driver.js";
 
 export interface McpDriver {
   initialize(clientInfo?: { name: string; version: string }): Promise<Record<string, unknown>>;
-  listTools(): Promise<readonly McpToolDescriptor[]>;
+  listTools(options?: { timeoutMs?: number; signal?: AbortSignal }): Promise<readonly McpToolDescriptor[]>;
   callTool(
     name: string,
     args?: Record<string, unknown>,
@@ -25,6 +25,8 @@ export interface McpHttpDriverOptions {
   readonly url: string;
   readonly headers?: Record<string, string>;
   readonly context?: Pick<ProtocolCaseContext, "registerResource" | "recordWireEvent">;
+  /** Controls whether wireEvents include full JSON-RPC payloads or metadata only (default: "full"). */
+  readonly tracePayload?: "full" | "metadata-only";
 }
 
 export interface McpStdioDriverOptions {
@@ -34,6 +36,24 @@ export interface McpStdioDriverOptions {
   readonly env?: Record<string, string | undefined>;
   readonly context?: Pick<ProtocolCaseContext, "registerResource" | "recordWireEvent">;
   readonly resourceId?: string;
+  /** Controls whether wireEvents include full JSON-RPC payloads or metadata only (default: "full"). */
+  readonly tracePayload?: "full" | "metadata-only";
+}
+
+function summarizeMcpPayload(payload: unknown): Record<string, unknown> {
+  if (!payload || typeof payload !== "object" || Array.isArray(payload)) {
+    return Object.freeze({ kind: "raw" });
+  }
+  const obj = payload as Record<string, unknown>;
+  const result = obj.result && typeof obj.result === "object" && !Array.isArray(obj.result)
+    ? (obj.result as Record<string, unknown>)
+    : undefined;
+  return Object.freeze({
+    ...(typeof obj.id === "number" || typeof obj.id === "string" ? { id: obj.id } : {}),
+    ...(typeof obj.method === "string" ? { method: obj.method } : {}),
+    ...("error" in obj && obj.error ? { hasError: true } : {}),
+    ...(result && typeof result.isError === "boolean" ? { isError: result.isError } : {}),
+  });
 }
 
 function toToolCallResult(result: Record<string, unknown>): McpToolCallResult {
@@ -57,7 +77,8 @@ export function createMcpHttpDriver(options: McpHttpDriverOptions): McpDriver {
   const record = (direction: McpWireEntry["direction"], payload: unknown) => {
     const entry = Object.freeze({ direction, atMs: Date.now(), payload });
     wire.push(entry);
-    options.context?.recordWireEvent({ kind: "mcp-http", ...entry });
+    const wirePayload = options.tracePayload === "metadata-only" ? summarizeMcpPayload(payload) : payload;
+    options.context?.recordWireEvent({ kind: "mcp-http", direction, atMs: entry.atMs, payload: wirePayload });
   };
 
   async function sendRpc(
@@ -131,8 +152,8 @@ export function createMcpHttpDriver(options: McpHttpDriverOptions): McpDriver {
       await sendRpc({ jsonrpc: "2.0", method: "notifications/initialized" });
       return result;
     },
-    async listTools() {
-      const res = await rpcCall("tools/list", {});
+    async listTools(listOptions = {}) {
+      const res = await rpcCall("tools/list", {}, listOptions.signal);
       const tools = Array.isArray(res.tools) ? (res.tools as McpToolDescriptor[]) : [];
       return Object.freeze(tools);
     },
@@ -173,7 +194,8 @@ export async function createMcpStdioDriver(options: McpStdioDriverOptions): Prom
   const record = (direction: McpWireEntry["direction"], payload: unknown) => {
     const entry = Object.freeze({ direction, atMs: Date.now(), payload });
     wire.push(entry);
-    options.context?.recordWireEvent({ kind: "mcp-stdio", ...entry });
+    const wirePayload = options.tracePayload === "metadata-only" ? summarizeMcpPayload(payload) : payload;
+    options.context?.recordWireEvent({ kind: "mcp-stdio", direction, atMs: entry.atMs, payload: wirePayload });
   };
 
   let stdoutBuf = "";
@@ -297,8 +319,8 @@ export async function createMcpStdioDriver(options: McpStdioDriverOptions): Prom
       sendLine({ jsonrpc: "2.0", method: "notifications/initialized" });
       return result;
     },
-    async listTools() {
-      const res = await rpcCall("tools/list", {});
+    async listTools(listOptions = {}) {
+      const res = await rpcCall("tools/list", {}, listOptions.timeoutMs, listOptions.signal);
       return Object.freeze(Array.isArray(res.tools) ? (res.tools as McpToolDescriptor[]) : []);
     },
     async callTool(name, args = {}, callOptions = {}) {
