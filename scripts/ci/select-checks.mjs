@@ -10,11 +10,15 @@ import { pathToFileURL } from "node:url";
 
 export const CHECKS = Object.freeze([
   "swift",
+  "macos_fixture",
+  "macos_ts",
   "windows_host",
+  "windows_fixture",
   "artifact_release",
   "typescript",
   "framework_p1",
   "clipboard_transfer",
+  "docker",
 ]);
 
 const ALL = "all";
@@ -37,6 +41,8 @@ const RULES = Object.freeze([
   // Golden protocol vectors are read by Swift (NativeSchemaTests), the C# contract
   // tests (csproj Content include) and the TypeScript native package.
   [/^packages\/native\/vectors\//iu, ["swift", "windows_host", "typescript"]],
+  // Darwin-specific process identity and interactive-session regressions only run on macOS.
+  [/^packages\/test\/(?:src\/interactive-session|tests\/interactive-session)/iu, ["typescript", "macos_ts"]],
   [/^packages\//iu, TYPESCRIPT],
   // Product contracts are discovered by scripts/lib/repository-contract-discovery.mjs.
   [/^projects\//iu, TYPESCRIPT],
@@ -44,8 +50,8 @@ const RULES = Object.freeze([
   [/^(?:Sources|Tests)\//iu, SWIFT],
   [/^Package\.(?:swift|resolved)$/iu, SWIFT],
   [/^native\/windows-host\//iu, ["windows_host"]],
-  // Neither fixture is built or tested by Contract CI; only the always-on guards scan them.
-  [/^native\/(?:macos|windows)-fixture\//iu, NONE],
+  [/^native\/macos-fixture\//iu, ["macos_fixture"]],
+  [/^native\/windows-fixture\//iu, ["windows_fixture"]],
   // Scenario templates are not compiled; check-architecture.sh (always on) scans them.
   [/^Templates\//iu, NONE],
   [/^scripts\/run-swift-tests\.sh$/iu, SWIFT],
@@ -56,6 +62,8 @@ const RULES = Object.freeze([
   [/^scripts\/(?:test-artifact-release\.ps1$|lib\/ArtifactRelease(?:\.psm1$|\/)|tests\/artifact-release\/)/iu,
     ["artifact_release", "typescript"]],
   [/^scripts\/(?:run-framework-p1-tests\.sh$|service-packed-consumer\/)/iu, ["framework_p1"]],
+  // Build helpers copied into the Docker image as well as used by local package builds.
+  [/^scripts\/(?:clean-package-dist|copy-package-license)\.mjs$/iu, ["typescript", "docker"]],
   // Remaining scripts feed run-typescript-tests.sh: audit, package helpers, lib, release, tests.
   [/^scripts\//iu, TYPESCRIPT],
   // Copied into every package dist and read by the release contract fixtures.
@@ -67,7 +75,7 @@ const RULES = Object.freeze([
   [/^(?:docs|website)\//iu, NONE],
   [/^(?:README|CONTRIBUTING|SECURITY|AGENTS)\.md$/iu, NONE],
   [/^(?:server|glama|plugin|mcp)\.json$/iu, TYPESCRIPT],
-  [/^(?:Dockerfile|\.dockerignore)$/iu, NONE],
+  [/^(?:Dockerfile|\.dockerignore)$/iu, ["docker"]],
 ]);
 
 export function everyCheck(reason) {
@@ -124,15 +132,16 @@ function finish(selected, reason) {
   // contracts, which package the host for release.
   if (selected.has("windows_host")) selected.add("artifact_release");
   const result = Object.fromEntries(CHECKS.map((check) => [check, selected.has(check)]));
-  result.windows = result.windows_host || result.artifact_release || result.typescript
-    || result.clipboard_transfer;
+  result.macos = result.swift || result.macos_fixture || result.macos_ts;
+  result.windows = result.windows_host || result.windows_fixture || result.artifact_release
+    || result.typescript || result.clipboard_transfer;
   result.reason = reason;
   return Object.freeze(result);
 }
 
 /** Renders a selection as GitHub step outputs (one key=value per line). */
 export function formatOutputs(selection) {
-  const lines = [...CHECKS, "windows"].map((key) => `${key}=${selection[key] ? "true" : "false"}`);
+  const lines = [...CHECKS, "macos", "windows"].map((key) => `${key}=${selection[key] ? "true" : "false"}`);
   lines.push(`reason=${String(selection.reason).replace(/[\r\n]+/gu, " ")}`);
   return `${lines.join("\n")}\n`;
 }

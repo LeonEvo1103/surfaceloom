@@ -9,7 +9,9 @@ permissions:
   contents: read
 
 concurrency:
-  group: contract-ci-${{ github.event_name == 'pull_request' && github.event.pull_request.number || github.ref }}
+  # PRs cancel superseded commits in the same PR; main pushes use per-SHA groups
+  # so a newer docs-only push can never replace a pending code push in the queue.
+  group: contract-ci-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || format('push-{0}', github.sha) }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 # The three contract jobs below are required status checks, so their names stay
@@ -32,12 +34,17 @@ jobs:
     timeout-minutes: 5
     outputs:
       swift: ${{ steps.select.outputs.swift }}
+      macos: ${{ steps.select.outputs.macos }}
+      macos_fixture: ${{ steps.select.outputs.macos_fixture }}
+      macos_ts: ${{ steps.select.outputs.macos_ts }}
       windows: ${{ steps.select.outputs.windows }}
       windows_host: ${{ steps.select.outputs.windows_host }}
+      windows_fixture: ${{ steps.select.outputs.windows_fixture }}
       artifact_release: ${{ steps.select.outputs.artifact_release }}
       typescript: ${{ steps.select.outputs.typescript }}
       framework_p1: ${{ steps.select.outputs.framework_p1 }}
       clipboard_transfer: ${{ steps.select.outputs.clipboard_transfer }}
+      docker: ${{ steps.select.outputs.docker }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -93,6 +100,7 @@ jobs:
     timeout-minutes: 20
     env:
       RUN_FRAMEWORK_P1: ${{ needs.changes.result != 'success' || needs.changes.outputs.framework_p1 != 'false' }}
+      RUN_DOCKER: ${{ needs.changes.result != 'success' || needs.changes.outputs.docker != 'false' }}
       # Enables the system-Chrome browser tests in packages/browser-playwright.
       # To withdraw them, delete this one line; the preflight step follows it.
       SURFACELOOM_BROWSER_SMOKE: "1"
@@ -133,16 +141,44 @@ jobs:
       - name: Framework P1 contracts
         if: env.RUN_FRAMEWORK_P1 == 'true'
         run: ./scripts/run-framework-p1-tests.sh
+      - name: Docker image build and CLI smoke
+        if: env.RUN_DOCKER == 'true'
+        run: |
+          docker build -t surfaceloom-smoke:ci .
+          docker run --rm surfaceloom-smoke:ci --help
 
   macos:
     name: macOS Swift contracts
     needs: changes
-    if: ${{ !cancelled() && (needs.changes.result != 'success' || needs.changes.outputs.swift != 'false') }}
+    if: ${{ !cancelled() && (needs.changes.result != 'success' || needs.changes.outputs.macos != 'false') }}
     runs-on: macos-15
     timeout-minutes: 20
+    env:
+      RUN_SWIFT: ${{ needs.changes.result != 'success' || needs.changes.outputs.swift != 'false' }}
+      RUN_MACOS_FIXTURE: ${{ needs.changes.result != 'success' || needs.changes.outputs.macos_fixture != 'false' }}
+      RUN_MACOS_TS: ${{ needs.changes.result != 'success' || needs.changes.outputs.macos_ts != 'false' }}
     steps:
       - uses: actions/checkout@v7
-      - run: ./scripts/run-swift-tests.sh
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        if: env.RUN_MACOS_FIXTURE == 'true' || env.RUN_MACOS_TS == 'true'
+        with:
+          node-version: 20
+      - name: Swift contracts
+        if: env.RUN_SWIFT == 'true'
+        run: ./scripts/run-swift-tests.sh
+      - name: macOS fixture contracts
+        if: env.RUN_MACOS_FIXTURE == 'true'
+        run: ./native/macos-fixture/scripts/verify.sh
+      - name: macOS-specific TypeScript process identity contracts
+        if: env.RUN_MACOS_TS == 'true'
+        run: |
+          for pkg in core reporter llm-judge test; do
+            npm --prefix "packages/$pkg" ci
+            npm --prefix "packages/$pkg" run build
+          done
+          (cd packages/test && node --import tsx --test tests/interactive-session.test.ts tests/interactive-session-process.test.ts)
 
   windows:
     name: Windows host contracts
@@ -152,6 +188,7 @@ jobs:
     timeout-minutes: 25
     env:
       RUN_WINDOWS_HOST: ${{ needs.changes.result != 'success' || needs.changes.outputs.windows_host != 'false' }}
+      RUN_WINDOWS_FIXTURE: ${{ needs.changes.result != 'success' || needs.changes.outputs.windows_fixture != 'false' }}
       RUN_ARTIFACT_RELEASE: ${{ needs.changes.result != 'success' || needs.changes.outputs.artifact_release != 'false' }}
       RUN_TYPESCRIPT: ${{ needs.changes.result != 'success' || needs.changes.outputs.typescript != 'false' }}
       RUN_CLIPBOARD_TRANSFER: ${{ needs.changes.result != 'success' || needs.changes.outputs.clipboard_transfer != 'false' }}
@@ -160,12 +197,14 @@ jobs:
         working-directory: native/windows-host
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
       - uses: actions/setup-dotnet@v6
-        if: env.RUN_WINDOWS_HOST == 'true'
+        if: env.RUN_WINDOWS_HOST == 'true' || env.RUN_WINDOWS_FIXTURE == 'true'
         with:
           dotnet-version: 8.0.x
       - uses: actions/setup-node@v7
-        if: env.RUN_TYPESCRIPT == 'true' || env.RUN_CLIPBOARD_TRANSFER == 'true' || env.RUN_WINDOWS_HOST == 'true'
+        if: env.RUN_TYPESCRIPT == 'true' || env.RUN_CLIPBOARD_TRANSFER == 'true' || env.RUN_WINDOWS_HOST == 'true' || env.RUN_WINDOWS_FIXTURE == 'true'
         with:
           node-version: 20
           cache: ${{ env.RUN_TYPESCRIPT == 'true' && 'npm' || '' }}
@@ -187,6 +226,11 @@ jobs:
         run: dotnet run --project .\tests\SurfaceLoom.WindowsHost.ContractTests -c Release
         env:
           SURFACELOOM_WINDOWS_CAPTURE_LIVE: "1"
+      - name: Windows fixture contracts
+        if: env.RUN_WINDOWS_FIXTURE == 'true'
+        shell: powershell
+        working-directory: .
+        run: .\native\windows-fixture\scripts\verify.ps1
       - name: Artifact release contracts
         if: env.RUN_ARTIFACT_RELEASE == 'true'
         shell: powershell

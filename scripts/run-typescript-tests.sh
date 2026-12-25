@@ -15,6 +15,9 @@ for package in core component-catalog reporter agent-loop llm-judge test browser
 		npm --prefix "$PACKAGE_DIR" ci
 	fi
 	npm --prefix "$PACKAGE_DIR" test
+	if [ -f "$PACKAGE_DIR/tsconfig.type-tests.json" ]; then
+		npx --prefix "$PACKAGE_DIR" tsc -p "$PACKAGE_DIR/tsconfig.type-tests.json" --noEmit
+	fi
 done
 
 node "$ROOT/scripts/run-repository-contract-tests.mjs"
