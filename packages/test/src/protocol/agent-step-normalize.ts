@@ -1,5 +1,5 @@
 import {
-  AgentStepExecutionError,
+  createTrustedAgentStepError,
   type AgentStepDriverResult,
   type AgentStepMode,
   type AgentStepToolCallRecord,
@@ -19,7 +19,7 @@ export function isPlainObject(value: unknown): value is Record<string, unknown> 
 
 export function assertSafeMachineId(value: unknown, fieldName: string): string {
   if (typeof value !== "string" || !SAFE_MACHINE_ID_RE.test(value)) {
-    throw new AgentStepExecutionError(
+    throw createTrustedAgentStepError(
       "invalid_options",
       `Agent step ${fieldName} must be a safe machine identifier (1-64 chars: [A-Za-z0-9._:-]).`,
     );
@@ -29,7 +29,7 @@ export function assertSafeMachineId(value: unknown, fieldName: string): string {
 
 export function validateAllowedTools(raw: unknown): readonly string[] {
   if (!Array.isArray(raw) || raw.length === 0) {
-    throw new AgentStepExecutionError(
+    throw createTrustedAgentStepError(
       "invalid_options",
       "runAgentStep requires a non-empty allowedTools allowlist.",
     );
@@ -38,13 +38,13 @@ export function validateAllowedTools(raw: unknown): readonly string[] {
   const normalized: string[] = [];
   for (const item of raw) {
     if (typeof item !== "string" || item === "*" || !SAFE_MACHINE_ID_RE.test(item)) {
-      throw new AgentStepExecutionError(
+      throw createTrustedAgentStepError(
         "invalid_options",
         "allowedTools entries must be safe non-wildcard tool identifiers.",
       );
     }
     if (seen.has(item)) {
-      throw new AgentStepExecutionError(
+      throw createTrustedAgentStepError(
         "invalid_options",
         "allowedTools must not contain duplicate tool names.",
       );
@@ -58,41 +58,41 @@ export function validateAllowedTools(raw: unknown): readonly string[] {
 export function parseStrictJsonObject(rawText: string, contextLabel: string): Record<string, unknown> {
   const trimmed = rawText.trim();
   if (!trimmed) {
-    throw new AgentStepExecutionError("invalid_verdict", `${contextLabel} returned empty JSON output.`);
+    throw createTrustedAgentStepError("invalid_verdict", `${contextLabel} returned empty JSON output.`);
   }
   let parsed: unknown;
   try {
     parsed = JSON.parse(trimmed);
   } catch {
-    throw new AgentStepExecutionError("invalid_verdict", `${contextLabel} returned invalid JSON output.`);
+    throw createTrustedAgentStepError("invalid_verdict", `${contextLabel} returned invalid JSON output.`);
   }
   if (!isPlainObject(parsed)) {
-    throw new AgentStepExecutionError("invalid_verdict", `${contextLabel} JSON output must be an object.`);
+    throw createTrustedAgentStepError("invalid_verdict", `${contextLabel} JSON output must be an object.`);
   }
   return parsed;
 }
 
 export function normalizeVerdict(raw: unknown): AgentStepVerdict {
   if (!isPlainObject(raw)) {
-    throw new AgentStepExecutionError("invalid_verdict", "Agent verdict must be a plain JSON object.");
+    throw createTrustedAgentStepError("invalid_verdict", "Agent verdict must be a plain JSON object.");
   }
   const status = raw.status;
   if (status !== "achieved" && status !== "not_achieved" && status !== "uncertain") {
-    throw new AgentStepExecutionError(
+    throw createTrustedAgentStepError(
       "invalid_verdict",
       "Agent verdict status must be one of: achieved, not_achieved, uncertain.",
     );
   }
   const rawRefs = raw.evidenceRefs;
   if (rawRefs !== undefined && !Array.isArray(rawRefs)) {
-    throw new AgentStepExecutionError("invalid_verdict", "Agent verdict evidenceRefs must be an array of IDs.");
+    throw createTrustedAgentStepError("invalid_verdict", "Agent verdict evidenceRefs must be an array of IDs.");
   }
   const refs: string[] = [];
   if (Array.isArray(rawRefs)) {
     const seen = new Set<string>();
     for (const item of rawRefs) {
       if (typeof item !== "string" || !SAFE_EVIDENCE_REF_RE.test(item)) {
-        throw new AgentStepExecutionError(
+        throw createTrustedAgentStepError(
           "invalid_verdict",
           "Agent verdict evidenceRefs entries must be non-empty safe evidence identifiers.",
         );
@@ -104,7 +104,7 @@ export function normalizeVerdict(raw: unknown): AgentStepVerdict {
     }
   }
   if ((status === "achieved" || status === "not_achieved") && refs.length === 0) {
-    throw new AgentStepExecutionError(
+    throw createTrustedAgentStepError(
       "invalid_verdict",
       `Agent verdict "${status}" requires at least one valid evidenceRef.`,
     );
@@ -130,25 +130,25 @@ export interface NormalizationPolicy {
  */
 export function normalizeDriverResult(raw: unknown, policy: NormalizationPolicy): AgentStepDriverResult {
   if (!isPlainObject(raw)) {
-    throw new AgentStepExecutionError("driver_failed", "Agent driver returned a non-object result.");
+    throw createTrustedAgentStepError("driver_failed", "Agent driver returned a non-object result.");
   }
 
   const stepsExecuted = raw.stepsExecuted;
   if (typeof stepsExecuted !== "number" || !Number.isSafeInteger(stepsExecuted) || stepsExecuted < 1) {
-    throw new AgentStepExecutionError("driver_failed", "Agent driver returned an invalid stepsExecuted count.");
+    throw createTrustedAgentStepError("driver_failed", "Agent driver returned an invalid stepsExecuted count.");
   }
   if (stepsExecuted > policy.maxSteps) {
-    throw new AgentStepExecutionError(
+    throw createTrustedAgentStepError(
       "max_steps_exceeded",
       `Agent driver reported stepsExecuted=${stepsExecuted}, exceeding maxSteps=${policy.maxSteps}.`,
     );
   }
 
   if (!Array.isArray(raw.toolCalls)) {
-    throw new AgentStepExecutionError("driver_failed", "Agent driver returned a non-array toolCalls list.");
+    throw createTrustedAgentStepError("driver_failed", "Agent driver returned a non-array toolCalls list.");
   }
   if (raw.toolCalls.length > policy.maxToolCalls) {
-    throw new AgentStepExecutionError(
+    throw createTrustedAgentStepError(
       "max_tool_calls_exceeded",
       `Agent driver reported ${raw.toolCalls.length} tool calls, exceeding maxToolCalls=${policy.maxToolCalls}.`,
     );
@@ -158,23 +158,23 @@ export function normalizeDriverResult(raw: unknown, policy: NormalizationPolicy)
   let sawToolFailure = false;
   for (const item of raw.toolCalls) {
     if (!isPlainObject(item)) {
-      throw new AgentStepExecutionError("driver_failed", "Agent driver returned a malformed tool call record.");
+      throw createTrustedAgentStepError("driver_failed", "Agent driver returned a malformed tool call record.");
     }
     const { step, toolName, ok, durationMs } = item;
     if (typeof step !== "number" || !Number.isSafeInteger(step) || step < 1 || step > stepsExecuted) {
-      throw new AgentStepExecutionError("driver_failed", "Tool call record contains an out-of-range step index.");
+      throw createTrustedAgentStepError("driver_failed", "Tool call record contains an out-of-range step index.");
     }
     if (typeof toolName !== "string" || !SAFE_MACHINE_ID_RE.test(toolName)) {
-      throw new AgentStepExecutionError("disallowed_tool", "Tool call record contains an invalid tool name.");
+      throw createTrustedAgentStepError("disallowed_tool", "Tool call record contains an invalid tool name.");
     }
     if (!policy.allowedToolSet.has(toolName)) {
-      throw new AgentStepExecutionError("disallowed_tool", `Agent invoked disallowed tool on step ${step}.`);
+      throw createTrustedAgentStepError("disallowed_tool", `Agent invoked disallowed tool on step ${step}.`);
     }
     if (typeof ok !== "boolean") {
-      throw new AgentStepExecutionError("driver_failed", "Tool call record must have a boolean ok status.");
+      throw createTrustedAgentStepError("driver_failed", "Tool call record must have a boolean ok status.");
     }
     if (typeof durationMs !== "number" || !Number.isFinite(durationMs) || durationMs < 0) {
-      throw new AgentStepExecutionError("driver_failed", "Tool call record must have a non-negative durationMs.");
+      throw createTrustedAgentStepError("driver_failed", "Tool call record must have a non-negative durationMs.");
     }
     if (!ok) {
       sawToolFailure = true;
@@ -183,7 +183,7 @@ export function normalizeDriverResult(raw: unknown, policy: NormalizationPolicy)
   }
 
   if (sawToolFailure && policy.onToolFailure === "fail") {
-    throw new AgentStepExecutionError(
+    throw createTrustedAgentStepError(
       "tool_failed",
       "One or more tool invocations failed under fail-closed onToolFailure policy.",
     );
@@ -192,7 +192,7 @@ export function normalizeDriverResult(raw: unknown, policy: NormalizationPolicy)
   let verdict: AgentStepVerdict | undefined;
   if (policy.mode === "act-and-verify") {
     if (raw.verdict === undefined) {
-      throw new AgentStepExecutionError("invalid_verdict", "act-and-verify mode requires a structured verdict.");
+      throw createTrustedAgentStepError("invalid_verdict", "act-and-verify mode requires a structured verdict.");
     }
     verdict = normalizeVerdict(raw.verdict);
   } else if (raw.verdict !== undefined) {
@@ -211,6 +211,6 @@ export function safeSerializeJson(value: unknown, fallbackLabel: string): string
     const serialized = JSON.stringify(value ?? null);
     return serialized === undefined ? "null" : serialized;
   } catch {
-    throw new AgentStepExecutionError("driver_failed", `${fallbackLabel} could not be serialized to JSON.`);
+    throw createTrustedAgentStepError("driver_failed", `${fallbackLabel} could not be serialized to JSON.`);
   }
 }

@@ -2,6 +2,7 @@ import { performance } from "node:perf_hooks";
 import type { McpToolCallResult } from "./contracts.js";
 import {
   AgentStepExecutionError,
+  createTrustedAgentStepError,
   type AgentStepDriver,
   type AgentStepDriverResult,
   type AgentStepExecutionInput,
@@ -44,7 +45,7 @@ function remainingBudgetMs(input: AgentStepExecutionInput): number {
 
 function throwIfAbortedOrExpired(input: AgentStepExecutionInput): void {
   if (input.signal.aborted || performance.now() >= input.deadlineMonotonicMs) {
-    throw new AgentStepExecutionError("timeout", "API tool-loop driver timed out or was aborted.");
+    throw createTrustedAgentStepError("timeout", "API tool-loop driver timed out or was aborted.");
   }
 }
 
@@ -55,10 +56,10 @@ function throwIfAbortedOrExpired(input: AgentStepExecutionInput): void {
  */
 export function createApiToolLoopDriver(options: ApiToolLoopDriverOptions): AgentStepDriver {
   if (typeof options.baseUrl !== "string" || !options.baseUrl.trim()) {
-    throw new AgentStepExecutionError("invalid_options", "createApiToolLoopDriver requires a non-empty baseUrl.");
+    throw createTrustedAgentStepError("invalid_options", "createApiToolLoopDriver requires a non-empty baseUrl.");
   }
   if (typeof options.model !== "string" || !options.model.trim()) {
-    throw new AgentStepExecutionError("invalid_options", "createApiToolLoopDriver requires a non-empty model.");
+    throw createTrustedAgentStepError("invalid_options", "createApiToolLoopDriver requires a non-empty model.");
   }
   const driverName = options.name !== undefined ? assertSafeMachineId(options.name, "driver name") : "api-tool-loop";
   const baseUrl = options.baseUrl.replace(/\/+$/, "");
@@ -70,7 +71,7 @@ export function createApiToolLoopDriver(options: ApiToolLoopDriverOptions): Agen
   for (const tool of localTools) {
     assertSafeMachineId(tool.name, "tool name");
     if (seenLocal.has(tool.name)) {
-      throw new AgentStepExecutionError("invalid_options", "Duplicate local tool name registered.");
+      throw createTrustedAgentStepError("invalid_options", "Duplicate local tool name registered.");
     }
     seenLocal.add(tool.name);
   }
@@ -103,7 +104,7 @@ export function createApiToolLoopDriver(options: ApiToolLoopDriverOptions): Agen
           });
         } catch {
           throwIfAbortedOrExpired(input);
-          throw new AgentStepExecutionError("driver_failed", "MCP tool discovery failed.");
+          throw createTrustedAgentStepError("driver_failed", "MCP tool discovery failed.");
         }
         throwIfAbortedOrExpired(input);
 
@@ -111,7 +112,7 @@ export function createApiToolLoopDriver(options: ApiToolLoopDriverOptions): Agen
           const fixedName = typeof desc?.name === "string" ? desc.name : "";
           if (!fixedName || !allowedSet.has(fixedName)) continue;
           if (toolRegistry.has(fixedName)) {
-            throw new AgentStepExecutionError("invalid_options", "Duplicate tool name across local and MCP tools.");
+            throw createTrustedAgentStepError("invalid_options", "Duplicate tool name across local and MCP tools.");
           }
           const fixedDescription = typeof desc.description === "string" ? desc.description : undefined;
           const fixedSchema = isPlainObject(desc.inputSchema)
@@ -131,7 +132,7 @@ export function createApiToolLoopDriver(options: ApiToolLoopDriverOptions): Agen
 
       for (const requiredTool of allowedSet) {
         if (!toolRegistry.has(requiredTool)) {
-          throw new AgentStepExecutionError("invalid_options", "allowedTools references an unregistered tool.");
+          throw createTrustedAgentStepError("invalid_options", "allowedTools references an unregistered tool.");
         }
       }
 
@@ -180,12 +181,12 @@ export function createApiToolLoopDriver(options: ApiToolLoopDriverOptions): Agen
         } catch (err) {
           if (err instanceof AgentStepExecutionError) throw err;
           throwIfAbortedOrExpired(input);
-          throw new AgentStepExecutionError("driver_failed", "API tool-loop HTTP request failed.");
+          throw createTrustedAgentStepError("driver_failed", "API tool-loop HTTP request failed.");
         }
         throwIfAbortedOrExpired(input);
 
         if (!res.ok) {
-          throw new AgentStepExecutionError("driver_failed", `API tool-loop received HTTP ${res.status}.`);
+          throw createTrustedAgentStepError("driver_failed", `API tool-loop received HTTP ${res.status}.`);
         }
 
         let payload: unknown;
@@ -193,29 +194,29 @@ export function createApiToolLoopDriver(options: ApiToolLoopDriverOptions): Agen
           payload = await res.json();
         } catch {
           throwIfAbortedOrExpired(input);
-          throw new AgentStepExecutionError("driver_failed", "API tool-loop received malformed JSON response.");
+          throw createTrustedAgentStepError("driver_failed", "API tool-loop received malformed JSON response.");
         }
 
         if (!isPlainObject(payload) || !Array.isArray(payload.choices) || payload.choices.length === 0) {
-          throw new AgentStepExecutionError("driver_failed", "API tool-loop response missing choices.");
+          throw createTrustedAgentStepError("driver_failed", "API tool-loop response missing choices.");
         }
         const firstChoice = payload.choices[0];
         if (!isPlainObject(firstChoice)) {
-          throw new AgentStepExecutionError("driver_failed", "API tool-loop choice entry is invalid.");
+          throw createTrustedAgentStepError("driver_failed", "API tool-loop choice entry is invalid.");
         }
         const finishReason = firstChoice.finish_reason;
         if (finishReason !== undefined && finishReason !== null && finishReason !== "stop" && finishReason !== "tool_calls") {
-          throw new AgentStepExecutionError("driver_failed", "API tool-loop terminated with incomplete finish_reason.");
+          throw createTrustedAgentStepError("driver_failed", "API tool-loop terminated with incomplete finish_reason.");
         }
 
         const assistantMsg = firstChoice.message;
         if (!isPlainObject(assistantMsg) || assistantMsg.role !== "assistant") {
-          throw new AgentStepExecutionError("driver_failed", "API tool-loop response missing valid assistant message.");
+          throw createTrustedAgentStepError("driver_failed", "API tool-loop response missing valid assistant message.");
         }
 
         const rawCalls = assistantMsg.tool_calls;
         if (rawCalls !== undefined && !Array.isArray(rawCalls)) {
-          throw new AgentStepExecutionError("driver_failed", "API tool-loop tool_calls must be an array.");
+          throw createTrustedAgentStepError("driver_failed", "API tool-loop tool_calls must be an array.");
         }
 
         if (!rawCalls || rawCalls.length === 0) {
@@ -230,7 +231,7 @@ export function createApiToolLoopDriver(options: ApiToolLoopDriverOptions): Agen
             });
           }
           if (!text.trim() && toolCalls.length === 0) {
-            throw new AgentStepExecutionError("driver_failed", "API tool-loop returned an empty assistant response.");
+            throw createTrustedAgentStepError("driver_failed", "API tool-loop returned an empty assistant response.");
           }
           return Object.freeze({
             stepsExecuted,
@@ -239,7 +240,7 @@ export function createApiToolLoopDriver(options: ApiToolLoopDriverOptions): Agen
         }
 
         if (toolCalls.length + rawCalls.length > input.maxToolCalls) {
-          throw new AgentStepExecutionError(
+          throw createTrustedAgentStepError(
             "max_tool_calls_exceeded",
             `API tool-loop batch would exceed maxToolCalls=${input.maxToolCalls}.`,
           );
@@ -250,35 +251,35 @@ export function createApiToolLoopDriver(options: ApiToolLoopDriverOptions): Agen
         const batchIds = new Set<string>();
         for (const item of rawCalls) {
           if (!isPlainObject(item)) {
-            throw new AgentStepExecutionError("driver_failed", "Malformed tool_call entry in assistant response.");
+            throw createTrustedAgentStepError("driver_failed", "Malformed tool_call entry in assistant response.");
           }
           if (item.type !== undefined && item.type !== "function") {
-            throw new AgentStepExecutionError("driver_failed", "Unsupported tool_call type in assistant response.");
+            throw createTrustedAgentStepError("driver_failed", "Unsupported tool_call type in assistant response.");
           }
           const callId = typeof item.id === "string" ? item.id.trim() : "";
           if (!callId || batchIds.has(callId)) {
-            throw new AgentStepExecutionError("driver_failed", "Tool call missing unique non-empty id.");
+            throw createTrustedAgentStepError("driver_failed", "Tool call missing unique non-empty id.");
           }
           batchIds.add(callId);
 
           const fn = item.function;
           if (!isPlainObject(fn) || typeof fn.name !== "string") {
-            throw new AgentStepExecutionError("driver_failed", "Tool call missing function descriptor.");
+            throw createTrustedAgentStepError("driver_failed", "Tool call missing function descriptor.");
           }
           if (!allowedSet.has(fn.name) || !toolRegistry.has(fn.name)) {
-            throw new AgentStepExecutionError("disallowed_tool", `Agent requested disallowed tool on step ${stepsExecuted}.`);
+            throw createTrustedAgentStepError("disallowed_tool", `Agent requested disallowed tool on step ${stepsExecuted}.`);
           }
           if (typeof fn.arguments !== "string" || !fn.arguments.trim()) {
-            throw new AgentStepExecutionError("driver_failed", `Tool arguments on step ${stepsExecuted} must be a JSON object string.`);
+            throw createTrustedAgentStepError("driver_failed", `Tool arguments on step ${stepsExecuted} must be a JSON object string.`);
           }
           let parsedArgs: unknown;
           try {
             parsedArgs = JSON.parse(fn.arguments);
           } catch {
-            throw new AgentStepExecutionError("driver_failed", `Invalid JSON tool arguments on step ${stepsExecuted}.`);
+            throw createTrustedAgentStepError("driver_failed", `Invalid JSON tool arguments on step ${stepsExecuted}.`);
           }
           if (!isPlainObject(parsedArgs)) {
-            throw new AgentStepExecutionError("driver_failed", `Tool arguments on step ${stepsExecuted} must be a JSON object.`);
+            throw createTrustedAgentStepError("driver_failed", `Tool arguments on step ${stepsExecuted} must be a JSON object.`);
           }
           validatedBatch.push({ id: callId, toolName: fn.name, rawArguments: fn.arguments, parsedArgs });
         }
@@ -329,7 +330,7 @@ export function createApiToolLoopDriver(options: ApiToolLoopDriverOptions): Agen
           }));
 
           if (!ok && input.onToolFailure === "fail") {
-            throw new AgentStepExecutionError(
+            throw createTrustedAgentStepError(
               "tool_failed",
               `Tool execution failed on step ${stepsExecuted} under fail-closed policy.`,
             );
@@ -348,7 +349,7 @@ export function createApiToolLoopDriver(options: ApiToolLoopDriverOptions): Agen
       }
 
       throwIfAbortedOrExpired(input);
-      throw new AgentStepExecutionError(
+      throw createTrustedAgentStepError(
         "max_steps_exceeded",
         `API tool-loop driver exceeded maxSteps=${input.maxSteps} without completing.`,
       );

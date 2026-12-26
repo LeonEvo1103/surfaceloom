@@ -73,9 +73,9 @@ interface AgentStepBaseOptions {
   readonly evidenceResolver?: AgentStepEvidenceResolver;
   /**
    * Deterministic hard checks executed unconditionally after a valid driver execution.
-   * Always veto an agent "achieved" verdict.
+   * Always veto an agent "achieved" verdict. Returning `false` or throwing fails the step.
    */
-  readonly hardChecks?: readonly ((receipt: AgentStepReceipt) => void | Promise<void>)[];
+  readonly hardChecks?: readonly ((receipt: AgentStepReceipt) => void | boolean | Promise<void | boolean>)[];
 }
 
 export interface AgentStepActOptions extends AgentStepBaseOptions {
@@ -134,6 +134,51 @@ export class AgentStepExecutionError extends Error {
   }
 }
 
+/** Module-private immutable registry of trusted built-in errors (resistant to post-throw message mutation). */
+const trustedErrorSnapshots = new WeakMap<
+  AgentStepExecutionError,
+  { readonly code: AgentStepExecutionErrorCode; readonly message: string }
+>();
+
+const SAFE_ERROR_MESSAGE_BY_CODE: Record<AgentStepExecutionErrorCode, string> = {
+  invalid_options: "Invalid agent step options.",
+  driver_failed: "Agent driver failed during execution.",
+  timeout: "Agent step exceeded timeout or was aborted.",
+  max_steps_exceeded: "Agent step exceeded maxSteps budget.",
+  max_tool_calls_exceeded: "Agent step exceeded maxToolCalls budget.",
+  disallowed_tool: "Agent requested a disallowed tool.",
+  tool_failed: "Agent tool execution failed.",
+  invalid_verdict: "Agent returned an invalid structured verdict.",
+  uncertain_verdict: "Agent returned an inconclusive 'uncertain' verdict.",
+  unverified_evidence: "Agent verdict referenced unverified evidence.",
+};
+
+const VALID_ERROR_CODES = new Set<string>(Object.keys(SAFE_ERROR_MESSAGE_BY_CODE));
+
+export function createTrustedAgentStepError(
+  code: AgentStepExecutionErrorCode,
+  message: string,
+): AgentStepExecutionError {
+  const err = new AgentStepExecutionError(code, message);
+  trustedErrorSnapshots.set(err, Object.freeze({ code, message }));
+  return err;
+}
+
+export function sanitizeAgentStepError(err: unknown): AgentStepExecutionError {
+  if (err instanceof AgentStepExecutionError) {
+    const trusted = trustedErrorSnapshots.get(err);
+    if (trusted) {
+      // Rebuild from immutable snapshot so post-throw `err.message = "..."` mutation cannot leak.
+      return createTrustedAgentStepError(trusted.code, trusted.message);
+    }
+    const safeCode: AgentStepExecutionErrorCode = VALID_ERROR_CODES.has(err.code)
+      ? err.code
+      : "driver_failed";
+    return createTrustedAgentStepError(safeCode, SAFE_ERROR_MESSAGE_BY_CODE[safeCode]);
+  }
+  return createTrustedAgentStepError("driver_failed", "Agent driver failed during execution.");
+}
+
 export type JsonPrimitive = string | number | boolean | null;
 export type JsonValue = JsonPrimitive | readonly JsonValue[] | { readonly [key: string]: JsonValue };
 
@@ -154,6 +199,8 @@ export interface CliAgentDriverOptions {
   readonly args?: readonly string[] | ((input: AgentStepExecutionInput) => readonly string[]);
   readonly cwd?: string;
   readonly env?: Record<string, string | undefined>;
+  /** When false, does not inherit process.env and requires an absolute command path (default: true). */
+  readonly inheritEnv?: boolean;
   readonly stdin?: string | ((input: AgentStepExecutionInput) => string);
   /** Grace period before SIGKILL on POSIX (ms, 50..30000, default: 2000). */
   readonly killGraceMs?: number;

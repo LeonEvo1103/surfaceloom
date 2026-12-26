@@ -42,6 +42,7 @@ export {
 export {
   createMcpHttpDriver,
   createMcpStdioDriver,
+  type McpCallOptions,
   type McpDriver,
   type McpHttpDriverOptions,
   type McpStdioDriverOptions,
